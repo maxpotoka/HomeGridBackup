@@ -2,6 +2,9 @@ name: Build HomeGrid Backup Windows 10/11 (folder + installer)
 
 on:
   workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
 
 concurrency:
   group: build-win10-${{ github.ref }}
