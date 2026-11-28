@@ -24,6 +24,26 @@ jobs:
           python-version: "3.12"
           architecture: "x64"
 
+      - name: Read app version
+        id: meta
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $m = Select-String -Path 'core\config.py' -Pattern "SCRIPT_VER\s*=\s*'([^']+)'"
+          if (-not $m) { throw 'SCRIPT_VER not found in core/config.py' }
+          $ver = $m.Matches[0].Groups[1].Value
+          $parts = $ver.Split('.')
+          $short = if ($parts.Count -ge 2) { "$($parts[0]).$($parts[1])" } else { $ver }
+          $quad = switch ($parts.Count) {
+            1 { "$ver.0.0.0" }
+            2 { "$ver.0.0" }
+            3 { "$ver.0" }
+            default { ($parts[0..3] -join '.') }
+          }
+          "ver=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "short=$short" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "quad=$quad" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
       - name: Install Python dependencies
         shell: pwsh
         run: |
@@ -47,7 +67,7 @@ jobs:
             '--python-flag=no_site', '--python-flag=no_asserts', '--python-flag=no_docstrings',
             '--enable-plugin=tk-inter', '--windows-console-mode=attach', '--assume-yes-for-downloads',
             '--company-name=HomeGrid', '--product-name=HomeGrid Backup',
-            '--file-version=3.04.0.0', '--product-version=3.04.0.0',
+            '--file-version=${{ steps.meta.outputs.quad }}', '--product-version=${{ steps.meta.outputs.quad }}',
             '--file-description=HomeGrid Backup Utility (Windows 10/11 x64)',
             '--include-data-files=icon.ico=icon.ico', '--windows-icon-from-ico=icon.ico',
             '--include-package=core', '--include-package=console', '--include-package=gui',
@@ -81,7 +101,7 @@ jobs:
           $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
           if (-not (Test-Path $iscc)) { throw "Inno Setup not found: $iscc" }
           New-Item -ItemType Directory -Force -Path 'release' | Out-Null
-          & $iscc '/DAppVersion=3.04' '/DOutputBaseFilename=HomeGridBackup_Win10_x64_Setup' '/Orelease' 'packaging\windows_user_setup.iss'
+          & $iscc '/DAppVersion=${{ steps.meta.outputs.short }}' '/DOutputBaseFilename=HomeGridBackup_Win10_x64_Setup' '/Orelease' 'packaging\windows_user_setup.iss'
           if ($LASTEXITCODE -ne 0) { throw "ISCC failed: $LASTEXITCODE" }
           if (-not (Test-Path 'release\HomeGridBackup_Win10_x64_Setup.exe')) { throw 'Installer was not created' }
 
@@ -97,6 +117,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           token: ${{ secrets.RELEASE_TOKEN || github.token }}
-          tag_name: v3.04-win10-x64-${{ github.run_number }}
-          name: HomeGrid Backup 3.04 (Windows 10/11 x64)
+          tag_name: v${{ steps.meta.outputs.short }}-win10-x64-${{ github.run_number }}
+          name: HomeGrid Backup ${{ steps.meta.outputs.ver }} (Windows 10/11 x64)
+          body: |
+            Version ${{ steps.meta.outputs.ver }} (Windows 10/11 x64)
+            Build #${{ github.run_number }}
           files: release/HomeGridBackup_Win10_x64_Setup.exe

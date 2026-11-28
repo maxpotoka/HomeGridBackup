@@ -118,4 +118,7 @@ jobs:
           token: ${{ secrets.RELEASE_TOKEN || github.token }}
           tag_name: v${{ steps.meta.outputs.short }}-win7-x86-${{ github.run_number }}
           name: HomeGrid Backup ${{ steps.meta.outputs.ver }} (Windows 7 x86)
+          body: |
+            Version ${{ steps.meta.outputs.ver }} (Windows 7 x86)
+            Build #${{ github.run_number }}
           files: release/HomeGridBackup_Win7_x86_Setup.exe
