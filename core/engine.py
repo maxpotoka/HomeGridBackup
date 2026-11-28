@@ -195,11 +195,17 @@ class BackupEngine:
 	def get_backup_size_series(A,limit=60):
 		from core.config import get_logs_dir
 		pts=[];seen=set()
+		def _fn_ts(name_s,fallback_ts):
+			m_fn=re.search(r'(\d{8})[_-](\d{6})',name_s)
+			if m_fn:
+				try:return datetime.strptime(m_fn.group(1)+m_fn.group(2),'%Y%m%d%H%M%S').timestamp()
+				except Exception:pass
+			return fallback_ts
 		for it in A.get_archive_snapshot():
 			fn=it.get('name')or'';mb=round(float(it.get(_T)or 0)/1048576.0,1)
 			if not fn or fn in seen or mb<=0:continue
-			seen.add(fn);ts_v=float(it.get(_V)or 0);dt_o=datetime.fromtimestamp(ts_v)
-			pts.append((ts_v,dt_o.strftime('%d.%m'),mb,fn,dt_o.strftime(_W)))
+			seen.add(fn);ts_v=_fn_ts(fn,float(it.get(_V)or 0));dt_o=datetime.fromtimestamp(ts_v)
+			pts.append((ts_v,dt_o.strftime('%d.%m'),mb,fn,dt_o.strftime('%d.%m.%Y %H:%M:%S')))
 		for op in(getattr(A,_I,[])or[]):
 			if not isinstance(op,dict)or op.get(_L)!=_Q:continue
 			if '.part'in str(op.get(_X)or'').lower():continue
@@ -221,12 +227,15 @@ class BackupEngine:
 					if '.part'in ln.lower():continue
 					m1=re.search(r'\[(\d{4}-(\d{2})-(\d{2})\s+(\d{2}:\d{2})[^\]]*)\].*?([a-za-z0-9_.-]+\.(?:zip|tar\.zst)).*?([0-9]+(?:\.[0-9]+)?)\s*(?:\u041c\u0411|mb)',ln,re.I)
 					if m1 and m1.group(5)not in seen:
-						seen.add(m1.group(5));lbl=f'{m1.group(3)}.{m1.group(2)}'
-						try:dt_l=datetime.strptime(m1.group(1)[:16],'%Y-%m-%d %H:%M');ts_v=dt_l.timestamp();ts_f=dt_l.strftime(_W)
-						except Exception:ts_v=0.0;ts_f=m1.group(1)
+						seen.add(m1.group(5));lbl=f'{m1.group(3)}.{m1.group(2)}';raw_dt=m1.group(1).strip()
+						try:dt_l=datetime.strptime(raw_dt[:19],'%Y-%m-%d %H:%M:%S');ts_v=dt_l.timestamp();ts_f=dt_l.strftime('%d.%m.%Y %H:%M:%S')
+						except Exception:
+							try:dt_l=datetime.strptime(raw_dt[:16],'%Y-%m-%d %H:%M');ts_v=dt_l.timestamp();ts_f=dt_l.strftime(_W)
+							except Exception:ts_v=0.0;ts_f=raw_dt
+						ts_v=_fn_ts(m1.group(5),ts_v)
 						pts.append((ts_v,lbl,round(float(m1.group(6)),1),m1.group(5),ts_f))
 			except Exception:0
-		pts.sort()
+		pts.sort(key=lambda x:(x[0],x[4],x[3]))
 		if limit and len(pts)>limit:pts=pts[-limit:]
 		return tuple((lbl,mb,fn,ts_s)for(_,lbl,mb,fn,ts_s)in pts)
 	def get_monthly_log_series(A):
