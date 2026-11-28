@@ -26,6 +26,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Read app version
+        id: meta
+        run: |
+          set -euo pipefail
+          VER="$(sed -nE "s/^SCRIPT_VER[[:space:]]*=[[:space:]]*'([^']+)'.*/\1/p" core/config.py | head -n 1)"
+          test -n "$VER" || { echo "SCRIPT_VER not found in core/config.py"; exit 1; }
+          echo "ver=$VER" >> "$GITHUB_OUTPUT"
+
       - name: Check that the container userspace is 32-bit
         run: |
           docker version --format '{{.Server.Version}}'
@@ -279,8 +287,10 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: linux-32bit-latest
-          name: HomeGrid Backup 3.04 — Linux 32-bit Legacy (i686)
+          name: HomeGrid Backup ${{ steps.meta.outputs.ver }} — Linux 32-bit Legacy (i686)
           body: |
+            Версія ${{ steps.meta.outputs.ver }} · збірка #${{ github.run_number }}
+
             Комплект містить 32-бітний виконуваний файл **HomeGridBackup** (ELF i686, Ubuntu 18.04 / glibc 2.27) і rclone 1.76.0.
 
             - Запустіть `./install.sh` для встановлення поточному користувачу в `~/.local/opt/HomeGridBackup` і створення ярлика меню.
