@@ -349,15 +349,25 @@ def _copy_to_network(engine,out_file,sha_file):
 	except Exception as W:B.log(f"Попередження: не вдалося скопіювати у мережеву папку ({E}): {W}",_E)
 def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 	AQ='archive_download';AP='download_url';u='timeout';a=bdir;Z=job_id;S=operation_id;R='ready';I=srv;C=srv_label;A=engine;A.log(f"Збірка архіву на сервері {C}...",_H);E='';b=time.time();T={'db':_C,_h:_C,_x:_C,'history':_C,_b:_C,_i:_C,_c:_C};H=0;U=0;J=0;v=1.5
-	_pk=0
+	_pk=0;_lost=False;_rst=0
 	while _A:
 		time.sleep(v);B,h,c,B,w,B=invoke_http(f"{I}/api/migration/export/status?job_id={Z}",A.state,timeout=45.)
 		if not c or not c.strip():
-			J+=1
+			J+=1;_lost=True
 			if J in(1,5,15,30):A.log(f"Втрачено зв'язок із {C} під час збірки (HTTP {h}: {w}). Повтор {J}/45...",_E)
 			A.set_progress(_D,f"[{C}] Очікування мережі ({J}/45)...")
 			if J>=45:raise RuntimeError(f"Сервер {C} перестав відповідати під час збірки (HTTP {h}): {w}")
 			time.sleep(2.5);continue
+		if _lost:
+			_lost=False;_rst+=1
+			if _rst>3:raise RuntimeError(f"Сервер {C} не відновив збірку після 3 перезапусків")
+			A.log(f"Зв'язок із {C} відновлено. Перезапуск задачі збірки архіву ({_rst}/3)...",_E)
+			fmt_q='tar.zst';B,B,K,B,y,B=invoke_http(f"{I}/api/migration/export/prepare?format={fmt_q}",A.state,_L,json.dumps({'format':fmt_q}),timeout=2e1)
+			if not K or not K.strip():raise RuntimeError(f"Помилка перезапуску збірки: {y}")
+			try:Z=json.loads(K).get(_q)
+			except Exception:raise RuntimeError('Сервер повернув некоректну відповідь під час перезапуску збірки.')
+			if not Z:raise RuntimeError(f"Сервер не створив нове завдання після перезапуску: {K[:140]}")
+			E='';J=0;continue
 		try:D=json.loads(c);J=0
 		except Exception:
 			J+=1
