@@ -97,3 +97,5 @@ __pycache__/
 
 patch_rules_local.md
 !requirements.txt
+config.json
+.env
