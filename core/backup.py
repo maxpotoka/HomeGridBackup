@@ -494,6 +494,14 @@ def run_backup_task(engine,raw_url=_D,force_skip=_B,skip_cleanup=_B,auto_quiet=_
 		if not L and not R:raise RuntimeError('\u041d\u0435 \u0443\u0432\u0456\u043c\u043a\u043d\u0435\u043d\u043e \u0436\u043e\u0434\u043d\u043e\u0433\u043e \u0441\u0445\u043e\u0432\u0438\u0449\u0430 (\u041b\u043e\u043a\u0430\u043b\u044c\u043d\u0435 \u0442\u0430 \u041c\u0435\u0440\u0435\u0436\u0435\u0432\u0435 \u0432\u0438\u043c\u043a\u043d\u0435\u043d\u043e).')
 		AK=bool(A.state.get(_O,_A));j=A.state[_e]if AK else os.path.expanduser((A.state.get(_K)or'').strip())if L else __import__('tempfile').gettempdir();AL=([f"\u041b\u043e\u043a\u0430\u043b\u044c\u043d\u043e: {j}"]if L else[])+([f"\u041c\u0435\u0440\u0435\u0436\u0430: {A.state.get(_K)}"]if R else[]);A.log('\u041f\u0440\u0438\u0437\u043d\u0430\u0447\u0435\u043d\u043d\u044f: '+' | '.join(AL),_H)
 		if L and R:A.log('Режим 2 сховищ: 1) завантаження локально → 2) копіювання у мережу.',_H)
+		try:
+			_now_p=time.time();_rm_p=0
+			for _fn_p in(os.listdir(j)if j and os.path.isdir(j)else()):
+				if _fn_p.lower().endswith('.part'):
+					_fp_p=os.path.join(j,_fn_p)
+					if os.path.isfile(_fp_p)and(_now_p-os.path.getmtime(_fp_p))>86400:os.remove(_fp_p);_rm_p+=1
+			if _rm_p:A.log(f"Очищено застарілих недокачаних файлів (.part): {_rm_p}",_H)
+		except Exception:0
 		AM=time.time();_record_cloud_event(A,C,_M,stage=AC);k,AN,AO=_backup_stage1_prepare(A,raw_url,force_skip);_record_cloud_event(A,C,_J,stage=AC,duration_sec=time.time()-AM,result=g);AP=time.time();_record_cloud_event(A,C,'milestone',stage='server_job_ready');AQ,H,l=_download_backup_zip(A,k,AN,AO,j,C);B=AQ;S=time.time();M=os.path.getsize(B);D=M/1048576.;_record_cloud_event(A,C,_M,stage=AD,archive=B);_record_cloud_event(A,C,_M,stage=AE,archive=B);m,AR=(1,97);A.set_progress(m,f"Перевірка CRC32 + SHA-256: 0.0 / {D:.1f} МБ");AS=0;n=time.time()
 		_vbuf=65536
 		with open(B,'rb',buffering=_vbuf)as AT:

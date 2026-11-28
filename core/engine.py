@@ -202,6 +202,7 @@ class BackupEngine:
 			pts.append((ts_v,dt_o.strftime('%d.%m'),mb,fn,dt_o.strftime(_W)))
 		for op in(getattr(A,_I,[])or[]):
 			if not isinstance(op,dict)or op.get(_L)!=_Q:continue
+			if '.part'in str(op.get(_X)or'').lower():continue
 			mb=float(op.get(_Y)or 0.0)
 			if mb<=0:continue
 			det=os.path.basename(str(op.get(_X)or'').partition(' (').__getitem__(0).strip())
@@ -217,6 +218,7 @@ class BackupEngine:
 				with open(lp,'r',encoding='utf-8',errors='ignore')as f:lines=f.readlines()
 				for ln in reversed(lines):
 					if '.zip'not in ln and '.tar.zst'not in ln:continue
+					if '.part'in ln.lower():continue
 					m1=re.search(r'\[(\d{4}-(\d{2})-(\d{2})\s+(\d{2}:\d{2})[^\]]*)\].*?([a-za-z0-9_.-]+\.(?:zip|tar\.zst)).*?([0-9]+(?:\.[0-9]+)?)\s*(?:\u041c\u0411|mb)',ln,re.I)
 					if m1 and m1.group(5)not in seen:
 						seen.add(m1.group(5));lbl=f'{m1.group(3)}.{m1.group(2)}'

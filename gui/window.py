@@ -262,7 +262,7 @@ class HomeGridApp(DialogsMixin):
 		A.ent_dir.bind(Q,lambda e:A.save_dir_manual());A.ent_net.bind(Q,lambda e:A.save_net_manual());A.ent_cld.bind(Q,lambda e:A.save_cloud_path_manual());A.ent_cld.bind(g,lambda e:A.save_cloud_path_manual())
 		A.card_stat=tk.Frame(A.top_split,padx=F,pady=E,bd=0,highlightthickness=1);A.card_stat.grid(row=0,column=1,sticky=I,padx=(max(6,F//2),0))
 		A.lbl_c2=tk.Label(A.card_stat,text='\u0421\u0445\u043e\u0432\u0438\u0449\u0435 \u0442\u0430 \u0430\u043d\u0430\u043b\u0456\u0442\u0438\u043a\u0430',font=(A._base_fam,B,_C),anchor=_s);A.lbl_c2.pack(fill=D,pady=(0,6))
-		A.var_spark_lbl=tk.StringVar(value='');A.lbl_spark=tk.Label(A.card_stat,width=1,textvariable=A.var_spark_lbl,anchor=_J,font=(A._base_fam,max(7,B-2)));A.lbl_spark.pack(fill=D,pady=(0,1));A.spark_cv=tk.Canvas(A.card_stat,height=max(120,int(120*A.metrics.get('k',1.))),bd=0,highlightthickness=1);A.spark_cv.pack(fill=P,expand=_D,pady=(2,6));A.spark_cv.bind('<Configure>',lambda _e:setattr(A,'_last_spark_sig',_B));A._spark_nodes=[];A._spark_base_lbl='';A.spark_cv.bind('<Motion>',A._on_spark_hover);A.spark_cv.bind('<Leave>',A._on_spark_leave);A.dest_rows={}
+		A.var_spark_lbl=tk.StringVar(value='');A.lbl_spark=tk.Label(A.card_stat,width=1,textvariable=A.var_spark_lbl,anchor=_J,font=(A._base_fam,max(7,B-2)));A.lbl_spark.pack(fill=D,pady=(0,1));A.spark_cv=tk.Canvas(A.card_stat,height=max(120,int(120*A.metrics.get('k',1.))),bd=0,highlightthickness=1);A.spark_cv.pack(fill=P,expand=_D,pady=(2,6));A.spark_cv.bind('<Configure>',lambda _e:setattr(A,'_last_spark_sig',_B));A._spark_nodes=[];A._spark_base_lbl='';A.spark_cv.bind('<Motion>',A._on_spark_hover);A.spark_cv.bind('<Button-1>',lambda _e:A.open_chart_modal());A.spark_cv.configure(cursor='hand2');A.spark_cv.bind('<Leave>',A._on_spark_leave);A.dest_rows={}
 		for(a,i)in((_t,'МЕРЕЖА:'),(_g,'PCLOUD:')):
 			N=tk.Frame(A.card_stat);b=tk.StringVar(value='—');c=tk.Label(N,text=i,font=(A._base_fam,max(8,B-2),_C));c.pack(side=_E,padx=(0,5));d=tk.Label(N,textvariable=b,font=(A._base_fam,max(8,B-1),_C));d.pack(side=_E)
 			if a==_g:A.btn_refresh_cld=tk.Button(N,text=chr(8635),command=A._force_refresh_pcloud_stats,padx=5,pady=0,bd=0,highlightthickness=1,cursor=_G);A.btn_refresh_cld.pack(side=_E,padx=(6,0));ToolTip(A.btn_refresh_cld,'Оновити статистику pCloud')
@@ -412,6 +412,67 @@ class HomeGridApp(DialogsMixin):
 	def choose_dir(A):
 		B=choose_folder_native(A.engine.state[_R])
 		if B:A.engine.state[_R]=B;A.var_dir.set(B);commit_state(A.engine.state);A.engine._chart_rev=getattr(A.engine,'_chart_rev',0)+1;A.engine._archive_snapshot_cache_time=0;A.engine.log(f"Папку збереження змінено на: {B}",_Q)
+	def open_chart_modal(A):
+		old=getattr(A,'_chart_modal',None)
+		if old is not None:
+			try:
+				if old.winfo_exists():old.lift();return
+			except Exception:0
+		rows=[r for r in(A.engine.get_backup_size_series(limit=0)or())if r[1]>0]
+		if not rows:A.engine.log('Немає архівів для графіка.','warn');return
+		dark=A.engine.state.get('theme','dark')!='light';bg='#0b1220'if dark else'#ffffff';txt='#e5e7eb'if dark else'#111827';grid='#334155'if dark else'#d1d5db';fam=A._base_fam
+		bar_c,bar_top,bar_side,shadow='#10b981','#6ee7b7','#047857','#021a12'if dark else'#a7f3d0';up_c='#f59e0b';dn_c='#3b82f6'
+		RW,RH=A.root.winfo_width(),A.root.winfo_height();W=max(480,int(RW*0.8));H=max(360,int(RH*0.8))
+		dlg=tk.Toplevel(A.root,bg=bg);dlg.title('Розмір архівів');dlg.transient(A.root)
+		dlg.geometry(f"{W}x{H}+{A.root.winfo_rootx()+(RW-W)//2}+{A.root.winfo_rooty()+(RH-H)//2}")
+		A._chart_modal=dlg
+		def _close():
+			A._chart_modal=None;dlg.destroy()
+		dlg.protocol('WM_DELETE_WINDOW',_close)
+		mbs=[r[1] for r in rows];total=sum(mbs);avg=total/len(mbs)
+		hdr=tk.Frame(dlg,bg=bg,padx=14,pady=10);hdr.pack(fill='x')
+		tk.Label(hdr,text=f"Архівів: {len(rows)}   •   Всього: {total:.1f} МБ   •   Середній: {avg:.1f} МБ",bg=bg,fg=txt,font=(fam,12,'bold')).pack(side='left')
+		info=tk.StringVar(value='Наведіть на стовпець, щоб побачити файл')
+		tk.Label(dlg,textvariable=info,bg=bg,fg=txt,anchor='w',padx=14,font=(fam,10)).pack(fill='x')
+		cv=tk.Canvas(dlg,bg=bg,highlightthickness=0);sb=tk.Scrollbar(dlg,orient='horizontal',command=cv.xview);cv.configure(xscrollcommand=sb.set)
+		cv.pack(fill='both',expand=True,padx=14,pady=(6,0));sb.pack(fill='x',padx=14,pady=(0,12))
+		L=70;GAP=26;D=9;state={'step':1,'bw':1}
+		def _geom():
+			vw=max(200,cv.winfo_width());bw=max(30,min(76,(vw-L-40)//max(1,len(rows))-GAP));state['bw']=bw;state['step']=bw+GAP;return vw
+		def face(x0,y0,x1,y1,c,tag):
+			cv.create_rectangle(x0,y0,x1,y1,fill=c,outline='',tags=('col',tag))
+		def draw(_e=None):
+			cv.delete('all');vw=_geom();ch=max(240,cv.winfo_height());bw=state['bw'];step=state['step']
+			top=56;base=ch-70;span=max(1,base-top);mx=max(mbs)*1.12;total_w=L+step*len(rows)+40
+			cv.configure(scrollregion=(0,0,max(vw,total_w),ch))
+			for g in range(5):
+				y=base-span*g/4;cv.create_line(L-6,y,total_w,y,fill=grid,dash=(2,3));cv.create_text(L-12,y,text=f"{mx*g/4:.0f}",anchor='e',fill=txt,font=(fam,9))
+			cv.create_line(L-6,base,total_w,base,fill=txt)
+			prev=None;lbl_every=2 if step<90 else 1
+			for i,(lbl,mb,fn,ts)in enumerate(rows):
+				x=L+i*step;h=max(2,span*mb/mx);y=base-h
+				cv.create_rectangle(x+D,y+D,x+bw+D,base,fill=shadow,outline='',tags=('col',f"c{i}"))
+				cv.create_polygon(x,y,x+D,y-D,x+bw+D,y-D,x+bw,y,fill=bar_top,outline='',tags=('col',f"c{i}"))
+				cv.create_polygon(x+bw,y,x+bw+D,y-D,x+bw+D,base-D,x+bw,base,fill=bar_side,outline='',tags=('col',f"c{i}"))
+				face(x,y,x+bw,base,bar_c,f"c{i}")
+				cv.create_text(x+bw/2,y-D-6,text=f"{mb:.1f}",anchor='s',fill=txt,font=(fam,10,'bold'))
+				if prev is not None:
+					d=mb-prev;pct=(d/prev*100)if prev>0 else 0.0;sign='+'if d>=0 else'−'
+					col=up_c if d>0 else dn_c if d<0 else txt
+					cv.create_text(x+bw/2,base+16,text=f"{sign}{abs(d):.1f}",fill=col,font=(fam,9,'bold'))
+					cv.create_text(x+bw/2,base+32,text=f"{sign}{abs(pct):.0f}%",fill=col,font=(fam,9))
+				if i%lbl_every==0:cv.create_text(x+bw/2,base+52,text=lbl,fill=txt,font=(fam,9))
+				prev=mb
+		def hover(e):
+			x=cv.canvasx(e.x)-L;step=state['step'];i=int(x//step)if x>=0 else -1
+			if 0<=i<len(rows)and (x-i*step)<=state['bw']:
+				lbl,mb,fn,ts=rows[i];info.set(f"{fn}   •   {ts}   •   {mb:.2f} МБ")
+			else:info.set('Наведіть на стовпець, щоб побачити файл')
+		cv.bind('<Configure>',draw);cv.bind('<Motion>',hover)
+		def wheel(e):
+			cv.xview_scroll(-1 if(getattr(e,'delta',0)>0 or getattr(e,'num',0)==4)else 1,'units')
+		cv.bind('<MouseWheel>',wheel);cv.bind('<Button-4>',wheel);cv.bind('<Button-5>',wheel)
+		dlg.after(50,draw)
 	def reset_dir(A):A.engine.state[_R]=os.path.normpath(DEFAULT_BACKUP_DIR);A.var_dir.set(A.engine.state[_R]);commit_state(A.engine.state);A.engine._chart_rev=getattr(A.engine,'_chart_rev',0)+1;A.engine._archive_snapshot_cache_time=0;A.engine.log(f"Папку збереження встановлено: {A.engine.state[_R]}",_Q)
 	def save_dir_manual(A):
 		B=A.var_dir.get().strip()
