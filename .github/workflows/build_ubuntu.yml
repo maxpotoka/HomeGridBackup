@@ -3,16 +3,8 @@ name: Build HomeGrid Backup for Ubuntu (Linux x86_64, folder)
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
     tags:
       - 'v*'
-    paths:
-      - 'main.py'
-      - 'core/**'
-      - 'console/**'
-      - 'gui/**'
-      - '.github/workflows/build_ubuntu.yml'
 
 permissions:
   contents: write
@@ -29,6 +21,14 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Read app version
+        id: meta
+        run: |
+          set -euo pipefail
+          VER="$(sed -nE "s/^SCRIPT_VER[[:space:]]*=[[:space:]]*'([^']+)'.*/\1/p" core/config.py | head -n 1)"
+          test -n "$VER" || { echo "SCRIPT_VER not found in core/config.py"; exit 1; }
+          echo "ver=$VER" >> "$GITHUB_OUTPUT"
 
       - name: Install system build dependencies
         run: |
@@ -173,8 +173,10 @@ jobs:
         with:
           tag_name: ubuntu-x64-latest
           target_commitish: ${{ github.sha }}
-          name: HomeGrid Backup 4.10 — Ubuntu (Linux x86_64, folder)
+          name: HomeGrid Backup ${{ steps.meta.outputs.ver }} — Ubuntu (Linux x86_64, folder)
           body: |
+            Версія ${{ steps.meta.outputs.ver }} · збірка #${{ github.run_number }}
+
             Папка **HomeGridBackup/** з виконуваним файлом **homegrid-backup** для Linux x86_64 (режим standalone).
             - Розпакуйте архів, перейдіть у папку `HomeGridBackup` і запустіть: `./homegrid-backup --gui`
             - Створити ярлик у меню програм та на робочому столі: `./install_shortcut.sh`

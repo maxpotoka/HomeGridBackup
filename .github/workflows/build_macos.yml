@@ -3,15 +3,8 @@ name: Build HomeGrid Backup for macOS (Intel x86_64)
 on:
   workflow_dispatch:
   push:
-    branches: [ main, master ]
-    paths:
-      - 'main.py'
-      - 'core/**'
-      - 'console/**'
-      - 'gui/**'
-      - 'icon.ico'
-      - 'icon.png'
-      - '.github/workflows/build_macos.yml'
+    tags:
+      - 'v*'
 
 permissions:
   contents: write
@@ -23,6 +16,14 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Read app version
+        id: meta
+        run: |
+          set -euo pipefail
+          VER="$(sed -nE "s/^SCRIPT_VER[[:space:]]*=[[:space:]]*'([^']+)'.*/\1/p" core/config.py | head -n 1)"
+          test -n "$VER" || { echo "SCRIPT_VER not found in core/config.py"; exit 1; }
+          echo "ver=$VER" >> "$GITHUB_OUTPUT"
 
       - name: Set up Python 3.11 (Intel x86_64)
         uses: actions/setup-python@v5
@@ -146,8 +147,10 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: macos-intel-latest
-          name: HomeGrid Backup 3.04 — macOS Intel (x86_64)
+          name: HomeGrid Backup ${{ steps.meta.outputs.ver }} — macOS Intel (x86_64)
           body: |
+            Версія ${{ steps.meta.outputs.ver }} · збірка #${{ github.run_number }}
+
             Архів **HomeGridBackup_macOS_Intel.7z** збережений. Також доданий пер-користувацький образ **HomeGridBackup_macOS_Intel.dmg**.
             В образі запустіть `Install HomeGridBackup.command`; програма встановиться в `/Applications/HomeGridBackup.app` (або `~/Applications/HomeGridBackup.app`, якщо немає прав запису в `/Applications`). Rclone 1.76.0 входить у комплект.
           files: |
