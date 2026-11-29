@@ -1,3 +1,4 @@
+# patch-id: dashboard-chart-modal-and-restore-spark-cv-4.16.2
 # patch-id: area-chart-period-btns-and-1row-actions-4.16
 # patch-id: footer-logo-subsample-fallback-4.15.1
 # patch-id: window-layout-grid-fix-4.15
@@ -11,7 +12,7 @@
 # patch-id: server-inverter-image-preview-3.91
 # patch-id: pingpong-and-3stage-1-100-3.83
 # patch-id: disk-gauge-order-2.42
-# [\u0424\u0410\u0419\u041b: gui/window.py (v2.60 | 29.11.2026 12:15) \u2014 \u0413\u041b\u0410\u0412\u041d\u041e\u0415 \u041e\u041a\u041d\u041e HOMEGRIDAPP \u0418 \u0424\u041e\u041d\u041e\u0412\u042b\u0419 \u0426\u0418\u041a\u041b UI]
+# [\u0424\u0410\u0419\u041b: gui/window.py (v2.60 | 29.11.2026 12:20) \u2014 \u0413\u041b\u0410\u0412\u041d\u041e\u0415 \u041e\u041a\u041d\u041e HOMEGRIDAPP \u0418 \u0424\u041e\u041d\u041e\u0412\u042b\u0419 \u0426\u0418\u041a\u041b UI]
 _AR='discovered_servers'
 _AQ='dest_rows'
 _AP='\U0001f6e1 \u041f\u0435\u0440\u0435\u0432\u0456\u0440\u043a\u0430 SHA'
@@ -262,13 +263,18 @@ class HomeGridApp(DialogsMixin):
 		A.ent_srv.bind(g,lambda e:(A._apply_srv_autofill(),A.do_connect()));A.ent_srv.bind(Q,lambda e:(A._apply_srv_autofill(),A._render_fav_servers()));A.ent_srv.bind('<KeyRelease>',A._on_srv_key_release)
 		A.ent_dir.bind(Q,lambda e:A.save_dir_manual());A.ent_net.bind(Q,lambda e:A.save_net_manual());A.ent_cld.bind(Q,lambda e:A.save_cloud_path_manual());A.ent_cld.bind(g,lambda e:A.save_cloud_path_manual())
 		A.card_stat=tk.Frame(A.top_split,padx=F,pady=E,bd=0,highlightthickness=1);A.card_stat.grid(row=0,column=1,sticky=I,padx=(max(6,F//2),0))
-		A.lbl_c2=tk.Label(A.card_stat,text='\u0421\u0445\u043e\u0432\u0438\u0449\u0435 \u0442\u0430 \u0430\u043d\u0430\u043b\u0456\u0442\u0438\u043a\u0430',font=(A._base_fam,B,_C),anchor=_s);A.lbl_c2.pack(fill=D,pady=(0,6))
+		A.lbl_c2=tk.Label(A.card_stat,text='\u0421\u0445\u043e\u0432\u0438\u0449\u0435 \u0442\u0430 \u0430\u043d\u0430\u043b\u0456\u0442\u0438\u043a\u0430',font=(A._base_fam,B+1,_C),anchor=_J);A.lbl_c2.pack(fill=D,pady=(0,6))
 		A.var_spark_lbl=tk.StringVar(value='');A.lbl_spark=tk.Label(A.card_stat,width=1,textvariable=A.var_spark_lbl,anchor=_J,font=(A._base_fam,max(7,B-2)));A._chart_period=30;A.period_btns={}
 		A.period_bar=tk.Frame(A.card_stat);A.period_bar.pack(fill=D,pady=(0,4))
 		A.lbl_period=tk.Label(A.period_bar,text='Period:',font=(A._base_fam,max(8,B-1)));A.lbl_period.pack(side=_E,padx=(0,8))
 		for _pd,_pl in((7,'7 days'),(30,'30 days'),(90,'90 days'),(0,'All')):
 			_pb=tk.Button(A.period_bar,text=_pl,command=lambda d=_pd:A._set_chart_period(d),bd=1,relief=_A0,padx=6,pady=2,cursor=_G);_pb.pack(side=_E,expand=_D,fill=D,padx=2);A.period_btns[_pd]=_pb
-		A.spark_cv=tk.Canvas(A.card_stat,height=max(132,int(132*A.metrics.get('k',1.))),bd=0,highlightthickness=1);A.spark_cv.pack(fill=P,expand=_D,pady=(2,6));A.spark_cv.bind('<Configure>',lambda _e:setattr(A,'_last_spark_sig',_B));A._spark_nodes=[];A._spark_base_lbl='';A.spark_cv.bind('<Motion>',A._on_spark_hover);A.spark_cv.bind('<Button-1>',lambda _e:A.open_chart_modal());A.spark_cv.configure(cursor='hand2');A.spark_cv.bind('<Leave>',A._on_spark_leave);A.dest_rows={}
+		A.spark_cv=tk.Canvas(A.card_stat,height=max(132,int(132*A.metrics.get('k',1.))),bd=0,highlightthickness=1);A.spark_cv.pack(fill=P,expand=_D,pady=(2,6));A.spark_cv.bind('<Configure>',lambda _e:setattr(A,'_last_spark_sig',_B));A._spark_nodes=[];A._spark_base_lbl='';A.spark_cv.bind('<Motion>',A._on_spark_hover);A.spark_cv.bind('<Button-1>',lambda _e:A.open_chart_modal());A.spark_cv.configure(cursor='hand2');A.spark_cv.bind('<Leave>',A._on_spark_leave)
+		A.dest_rows={}
+		for(a,i)in((_t,'МЕРЕЖА:'),(_g,'PCLOUD:')):
+			N=tk.Frame(A.card_stat);b=tk.StringVar(value='—');c=tk.Label(N,text=i,font=(A._base_fam,max(8,B-2),_C));c.pack(side=_E,padx=(0,5));d=tk.Label(N,textvariable=b,font=(A._base_fam,max(8,B-1),_C));d.pack(side=_E)
+			if a==_g:A.btn_refresh_cld=tk.Button(N,text=chr(8635),command=A._force_refresh_pcloud_stats,padx=5,pady=0,bd=0,highlightthickness=1,cursor=_G);A.btn_refresh_cld.pack(side=_E,padx=(6,0));ToolTip(A.btn_refresh_cld,'Оновити статистику pCloud')
+			A.dest_rows[a]=N,c,d,b
 		A.stat_btns=tk.Frame(A.card_stat);A.stat_btns.pack(fill=D,pady=(4,0));[A.stat_btns.columnconfigure(_ci,weight=1,uniform='st_b4')for _ci in range(4)]
 		A.btn_stats=tk.Button(A.stat_btns,text='\U0001f4ca Local Stats',command=A.open_stats_modal,pady=5,bd=1,relief=_A0,cursor=_G);A.btn_stats.grid(row=0,column=0,sticky=H,padx=(0,3),pady=1)
 		A.btn_cstats=tk.Button(A.stat_btns,text='\u26a1 Work Speed',command=A.open_cloud_stats_modal,pady=5,bd=1,relief=_A0,cursor=_G);A.btn_cstats.grid(row=0,column=1,sticky=H,padx=3,pady=1)
@@ -419,67 +425,89 @@ class HomeGridApp(DialogsMixin):
 	def choose_dir(A):
 		B=choose_folder_native(A.engine.state[_R])
 		if B:A.engine.state[_R]=B;A.var_dir.set(B);commit_state(A.engine.state);A.engine._chart_rev=getattr(A.engine,'_chart_rev',0)+1;A.engine._archive_snapshot_cache_time=0;A.engine.log(f"Папку збереження змінено на: {B}",_Q)
+	def _chart_series(A):
+		pd=int(getattr(A,'_chart_period',30)or 0)
+		return A.engine.get_backup_size_series(limit=0 if pd==0 else 120,days=pd)if hasattr(A.engine,'get_backup_size_series')else()
 	def open_chart_modal(A):
 		old=getattr(A,'_chart_modal',None)
 		if old is not None:
 			try:
 				if old.winfo_exists():old.lift();return
 			except Exception:0
-		rows=[r for r in(A.engine.get_backup_size_series(limit=0)or())if r[1]>0]
-		if not rows:A.engine.log('Немає архівів для графіка.','warn');return
-		dark=A.engine.state.get('theme','dark')!='light';bg='#0b1220'if dark else'#ffffff';txt='#e5e7eb'if dark else'#111827';grid='#334155'if dark else'#d1d5db';fam=A._base_fam
-		bar_c,bar_top,bar_side,shadow='#10b981','#6ee7b7','#047857','#021a12'if dark else'#a7f3d0';up_c='#f59e0b';dn_c='#3b82f6'
-		RW,RH=A.root.winfo_width(),A.root.winfo_height();W=max(480,int(RW*0.8));H=max(360,int(RH*0.8))
-		dlg=tk.Toplevel(A.root,bg=bg);dlg.title('Розмір архівів');dlg.transient(A.root)
+		if not A.engine.get_backup_size_series(0):A.engine.log('\u041d\u0435\u043c\u0430\u0454 \u0430\u0440\u0445\u0456\u0432\u0456\u0432 \u0434\u043b\u044f \u0433\u0440\u0430\u0444\u0456\u043a\u0430.','warn');return
+		lang=A.engine.state.get('lang','en');_tx=lambda s:tr(s,lang)
+		dark=A.engine.state.get('theme','dark')!='light'
+		bg='#0b1220'if dark else'#ffffff';card='#131c31'if dark else'#f1f5f9';txt='#e5e7eb'if dark else'#111827';sub='#94a3b8'if dark else'#64748b';grid='#1e293b'if dark else'#e2e8f0';fam=A._base_fam
+		c_up='#22c55e';c_dn='#3b82f6';c_eq='#64748b';c_line='#7dd3fc';c_avg='#38bdf8';c_acc='#2563eb'
+		RW,RH=A.root.winfo_width(),A.root.winfo_height();W=max(560,int(RW*0.8));H=max(420,int(RH*0.8))
+		dlg=tk.Toplevel(A.root,bg=bg);dlg.title(_tx('\u0414\u0438\u043d\u0430\u043c\u0456\u043a\u0430 \u0440\u043e\u0437\u043c\u0456\u0440\u0456\u0432 \u0430\u0440\u0445\u0456\u0432\u0456\u0432'));dlg.transient(A.root)
 		dlg.geometry(f"{W}x{H}+{A.root.winfo_rootx()+(RW-W)//2}+{A.root.winfo_rooty()+(RH-H)//2}")
 		A._chart_modal=dlg
 		def _close():
 			A._chart_modal=None;dlg.destroy()
 		dlg.protocol('WM_DELETE_WINDOW',_close)
-		mbs=[r[1] for r in rows];total=sum(mbs);avg=total/len(mbs)
-		hdr=tk.Frame(dlg,bg=bg,padx=14,pady=10);hdr.pack(fill='x')
-		tk.Label(hdr,text=f"Архівів: {len(rows)}   •   Всього: {total:.1f} МБ   •   Середній: {avg:.1f} МБ",bg=bg,fg=txt,font=(fam,12,'bold')).pack(side='left')
-		info=tk.StringVar(value='Наведіть на стовпець, щоб побачити файл')
-		tk.Label(dlg,textvariable=info,bg=bg,fg=txt,anchor='w',padx=14,font=(fam,10)).pack(fill='x')
-		cv=tk.Canvas(dlg,bg=bg,highlightthickness=0);sb=tk.Scrollbar(dlg,orient='horizontal',command=cv.xview);cv.configure(xscrollcommand=sb.set)
-		cv.pack(fill='both',expand=True,padx=14,pady=(6,0));sb.pack(fill='x',padx=14,pady=(0,12))
-		L=70;GAP=26;D=9;state={'step':1,'bw':1}
-		def _geom():
-			vw=max(200,cv.winfo_width());bw=max(30,min(76,(vw-L-40)//max(1,len(rows))-GAP));state['bw']=bw;state['step']=bw+GAP;return vw
-		def face(x0,y0,x1,y1,c,tag):
-			cv.create_rectangle(x0,y0,x1,y1,fill=c,outline='',tags=('col',tag))
-		def draw(_e=None):
-			cv.delete('all');vw=_geom();ch=max(240,cv.winfo_height());bw=state['bw'];step=state['step']
-			top=56;base=ch-70;span=max(1,base-top);mx=max(mbs)*1.12;total_w=L+step*len(rows)+40
-			cv.configure(scrollregion=(0,0,max(vw,total_w),ch))
-			for g in range(5):
-				y=base-span*g/4;cv.create_line(L-6,y,total_w,y,fill=grid,dash=(2,3));cv.create_text(L-12,y,text=f"{mx*g/4:.0f}",anchor='e',fill=txt,font=(fam,9))
-			cv.create_line(L-6,base,total_w,base,fill=txt)
-			prev=None;lbl_every=2 if step<90 else 1
+		hdr=tk.Frame(dlg,bg=bg,padx=16,pady=10);hdr.pack(fill='x')
+		tk.Label(hdr,text='\U0001f4ca  '+_tx('\u0414\u0438\u043d\u0430\u043c\u0456\u043a\u0430 \u0440\u043e\u0437\u043c\u0456\u0440\u0456\u0432 \u0430\u0440\u0445\u0456\u0432\u0456\u0432'),bg=bg,fg=txt,font=(fam,14,'bold')).pack(side='left')
+		pbar=tk.Frame(hdr,bg=bg);pbar.pack(side='right');pbtns={}
+		def _set_p(d):
+			A._chart_period=d;A._last_spark_sig=None;redraw()
+		for pd,pl in((7,_tx('7 \u0434\u043d\u0456\u0432')),(30,_tx('30 \u0434\u043d\u0456\u0432')),(90,_tx('90 \u0434\u043d\u0456\u0432')),(0,_tx('\u0423\u0441\u0456'))):
+			b=tk.Button(pbar,text=pl,command=lambda d=pd:_set_p(d),bd=0,padx=12,pady=5,cursor='hand2');b.pack(side='left',padx=3);pbtns[pd]=b
+		cards=tk.Frame(dlg,bg=bg,padx=16);cards.pack(fill='x');card_vars=[]
+		for _k in range(4):
+			f=tk.Frame(cards,bg=card,padx=14,pady=8);f.pack(side='left',fill='x',expand=True,padx=4)
+			t=tk.Label(f,bg=card,fg=sub,font=(fam,9));t.pack(anchor='w')
+			v=tk.Label(f,bg=card,fg=txt,font=(fam,14,'bold'));v.pack(anchor='w')
+			card_vars.append((t,v))
+		cv=tk.Canvas(dlg,bg=bg,highlightthickness=0);cv.pack(fill='both',expand=True,padx=16,pady=(10,0))
+		leg=tk.Frame(dlg,bg=bg,padx=16);leg.pack(fill='x',pady=(6,12))
+		tk.Label(leg,text='\u25a0 '+_tx('\u0417\u0431\u0456\u043b\u044c\u0448\u0435\u043d\u043d\u044f'),bg=bg,fg=c_up,font=(fam,10)).pack(side='left',padx=(0,12))
+		tk.Label(leg,text='\u25a0 '+_tx('\u0417\u043c\u0435\u043d\u0448\u0435\u043d\u043d\u044f'),bg=bg,fg=c_dn,font=(fam,10)).pack(side='left',padx=(0,12))
+		tk.Label(leg,text='\u25a0 '+('No change / first'if lang!='uk'else'\u0411\u0435\u0437 \u0437\u043c\u0456\u043d / \u043f\u0435\u0440\u0448\u0438\u0439 \u0430\u0440\u0445\u0456\u0432'),bg=bg,fg=c_eq,font=(fam,10)).pack(side='left',padx=(0,12))
+		tk.Label(leg,text='--- '+('average size'if lang!='uk'else'\u0441\u0435\u0440\u0435\u0434\u043d\u0456\u0439 \u0440\u043e\u0437\u043c\u0456\u0440'),bg=bg,fg=c_avg,font=(fam,10)).pack(side='left')
+		nodes=[]
+		def redraw(_e=None):
+			for pd,b in pbtns.items():
+				on=pd==getattr(A,'_chart_period',30)
+				b.configure(bg=c_acc if on else card,fg='#ffffff'if on else txt,activebackground=c_acc,activeforeground='#ffffff')
+			rows=A._chart_series();cw,ch=cv.winfo_width(),cv.winfo_height()
+			if not rows or cw<200 or ch<120:return
+			mbs=[r[1] for r in rows];n=len(rows);total=sum(mbs);avg=total/n;chg=mbs[-1]-mbs[0] if n>1 else 0.0;pct=chg/mbs[0]*100 if n>1 and mbs[0]>0 else 0.0
+			sg='+'if chg>=0 else'\u2212';ccol=c_up if chg>0 else c_dn if chg<0 else txt;tot_s=f"{total/1024:.2f} GB"if total>=1024 else f"{total:.1f} MB"
+			cvals=[(_tx('\u041a\u0456\u043b\u044c\u043a\u0456\u0441\u0442\u044c \u0430\u0440\u0445\u0456\u0432\u0456\u0432'),str(n),txt),(_tx('\u0417\u0430\u0433\u0430\u043b\u044c\u043d\u0438\u0439 \u0440\u043e\u0437\u043c\u0456\u0440'),tot_s,txt),(_tx('\u0421\u0435\u0440\u0435\u0434\u043d\u0456\u0439 \u0440\u043e\u0437\u043c\u0456\u0440'),f"{avg:.1f} MB",txt),(_tx('\u0417\u043c\u0456\u043d\u0430 \u0437\u0430 \u043f\u0435\u0440\u0456\u043e\u0434'),f"{sg}{abs(chg):.1f} MB ({sg}{abs(pct):.1f}%)",ccol)]
+			for(lt,lv),(tt,vv,vc)in zip(card_vars,cvals):lt.configure(text=tt);lv.configure(text=vv,fg=vc)
+			cv.delete('all');nodes.clear();L,R,T,Bm=64,20,30,40;base=ch-Bm;top=T;span=max(1,base-top);mx=max(mbs)*1.15
+			cv.create_text(L-8,8,text=_tx('\u0420\u043e\u0437\u043c\u0456\u0440')+', MB',anchor='nw',fill=sub,font=(fam,9))
+			for g in range(5):y=base-span*g/4;cv.create_line(L,y,cw-R,y,fill=grid,dash=(2,3));cv.create_text(L-10,y,text=f"{mx*g/4:.0f}",anchor='e',fill=sub,font=(fam,9))
+			slot=(cw-L-R)/n;bw=max(6,min(60,int(slot*0.64)));lbl_step=max(1,-(-n*40//max(60,int(cw-L-R))));tops=[];avg_y=base-span*avg/mx;prev=None
 			for i,(lbl,mb,fn,ts)in enumerate(rows):
-				x=L+i*step;h=max(2,span*mb/mx);y=base-h
-				cv.create_rectangle(x+D,y+D,x+bw+D,base,fill=shadow,outline='',tags=('col',f"c{i}"))
-				cv.create_polygon(x,y,x+D,y-D,x+bw+D,y-D,x+bw,y,fill=bar_top,outline='',tags=('col',f"c{i}"))
-				cv.create_polygon(x+bw,y,x+bw+D,y-D,x+bw+D,base-D,x+bw,base,fill=bar_side,outline='',tags=('col',f"c{i}"))
-				face(x,y,x+bw,base,bar_c,f"c{i}")
-				cv.create_text(x+bw/2,y-D-6,text=f"{mb:.1f}",anchor='s',fill=txt,font=(fam,10,'bold'))
-				if prev is not None:
-					d=mb-prev;pct=(d/prev*100)if prev>0 else 0.0;sign='+'if d>=0 else'−'
-					col=up_c if d>0 else dn_c if d<0 else txt
-					cv.create_text(x+bw/2,base+16,text=f"{sign}{abs(d):.1f}",fill=col,font=(fam,9,'bold'))
-					cv.create_text(x+bw/2,base+32,text=f"{sign}{abs(pct):.0f}%",fill=col,font=(fam,9))
-				if i%lbl_every==0:cv.create_text(x+bw/2,base+52,text=lbl,fill=txt,font=(fam,9))
-				prev=mb
+				cx=L+(i+0.5)*slot;h=max(2,span*mb/mx);y=base-h;tops.append((cx,y));d=mb-prev if prev is not None else None;col=c_eq if d is None or abs(d)<0.05 else(c_up if d>0 else c_dn)
+				cv.create_rectangle(cx-bw/2,y,cx+bw/2,base,fill=col,outline='',tags=('bar',))
+				if bw>=20:cv.create_text(cx,y-6,text=f"{mb:.1f}",anchor='s',fill=txt,font=(fam,9,'bold'))
+				if i%lbl_step==0 or i==n-1:cv.create_text(cx,base+16,text=lbl,fill=sub,font=(fam,9))
+				nodes.append((cx,y,mb,fn,ts,d,((d/prev*100)if(prev and prev>0 and d is not None)else None),slot));prev=mb
+			if n>=3:cv.create_line(*[c for xy in tops for c in xy],fill=c_line,width=2,smooth=True)
+			else:cv.create_line(*[c for xy in tops for c in xy],fill=c_line,width=2)
+			for cx,y in tops:cv.create_oval(cx-3,y-3,cx+3,y+3,fill=c_line,outline=bg)
+			cv.create_line(L,avg_y,cw-R,avg_y,fill=c_avg,dash=(6,4),width=1)
+			avg_txt='avg'if lang!='uk'else'\u0441\u0435\u0440\u0435\u0434\u043d\u0456\u0439'
+			cv.create_text(cw-R,avg_y-6,text=f"{avg_txt} {avg:.1f} MB",anchor='e',fill=c_avg,font=(fam,9))
 		def hover(e):
-			x=cv.canvasx(e.x)-L;step=state['step'];i=int(x//step)if x>=0 else -1
-			if 0<=i<len(rows)and (x-i*step)<=state['bw']:
-				lbl,mb,fn,ts=rows[i];info.set(f"{fn}   •   {ts}   •   {mb:.2f} МБ")
-			else:info.set('Наведіть на стовпець, щоб побачити файл')
-		cv.bind('<Configure>',draw);cv.bind('<Motion>',hover)
-		def wheel(e):
-			cv.xview_scroll(-1 if(getattr(e,'delta',0)>0 or getattr(e,'num',0)==4)else 1,'units')
-		cv.bind('<MouseWheel>',wheel);cv.bind('<Button-4>',wheel);cv.bind('<Button-5>',wheel)
-		dlg.after(50,draw)
+			cv.delete('tip')
+			if not nodes:return
+			near=min(nodes,key=lambda q:abs(next(iter(q))-e.x))
+			cx,y,mb,fn,ts,d,pc,slot=near
+			if abs(cx-e.x)>slot/2:return
+			lines=[(ts,txt),(f"{_tx('\u0420\u043e\u0437\u043c\u0456\u0440')}: {mb:.2f} MB",txt)]
+			if d is not None:
+				sg2='+'if d>=0 else'\u2212';col2=c_up if d>0.05 else c_dn if d<-0.05 else sub
+				lines.append((f"{_tx('\u0417\u043c\u0456\u043d\u0430')}: {sg2}{abs(d):.2f} MB ({sg2}{abs(pc or 0):.1f}%)",col2))
+			tw=230;th=14+len(lines)*18+8
+			tx=cx+12 if cx+tw+12<cv.winfo_width()else cx-tw-12;ty=max(4,min(y-th//2,cv.winfo_height()-th-4))
+			cv.create_rectangle(tx,ty,tx+tw,ty+th,fill=card,outline=grid,tags=('tip',))
+			for k,(s,c)in enumerate(lines):cv.create_text(tx+12,ty+10+k*18,text=s,anchor='nw',fill=c,font=(fam,9,'bold')if k==0 else(fam,9),tags=('tip',))
+		cv.bind('<Configure>',redraw);cv.bind('<Motion>',hover);cv.bind('<Leave>',lambda _e:cv.delete('tip'))
+		dlg.after(50,redraw)
 	def reset_dir(A):A.engine.state[_R]=os.path.normpath(DEFAULT_BACKUP_DIR);A.var_dir.set(A.engine.state[_R]);commit_state(A.engine.state);A.engine._chart_rev=getattr(A.engine,'_chart_rev',0)+1;A.engine._archive_snapshot_cache_time=0;A.engine.log(f"Папку збереження встановлено: {A.engine.state[_R]}",_Q)
 	def save_dir_manual(A):
 		B=A.var_dir.get().strip()
@@ -579,21 +607,24 @@ class HomeGridApp(DialogsMixin):
 	def _on_spark_hover(A,e):
 		ns=getattr(A,'_spark_nodes',[])
 		if not ns:return
-		px,py,v,ds,d_txt=min(ns,key=lambda n:abs(n-e.x));P=A._get_palette();C=A.engine.state.get(_U,_V)
+		px,py,v,ds,d_txt=min(ns,key=lambda n:abs(next(iter(n))-e.x));P=A._get_palette();C=A.engine.state.get(_U,_V)
 		ch_h=max(96,A.spark_cv.winfo_height()-max(22,int(A.metrics[_L]*1.8)))
 		sw=max(180,A.spark_cv.winfo_width());_unit='\u041c\u0411'if C=='uk'else'MB'
 		A.spark_cv.delete('hm')
-		A.spark_cv.create_line(px,10,px,ch_h,fill=P[_P],dash=(2,2),tags='hm')
-		A.spark_cv.create_oval(px-6,py-6,px+6,py+6,fill='',outline=P[_P],width=1,tags='hm')
-		A.spark_cv.create_oval(px-4,py-4,px+4,py+4,fill=P[_P],outline=_q,width=1,tags='hm')
-		d_only=str(ds).split(' ')
-		bw,bh=max(104,int(A.metrics[_L]*10.5)),max(36,int(A.metrics[_L]*3.4))
-		bx=min(sw-bw-6,max(54,px-bw//2));by=max(6,py-bh-10)
-		A.spark_cv.create_rectangle(bx,by,bx+bw,by+bh,fill=P[_A],outline=P[_P],width=1,tags='hm')
-		A.spark_cv.create_text(bx+bw//2,by+bh*0.34,text=f"{v} {_unit}",fill=P[_H],font=(A._base_fam,max(8,A.metrics[_L]-1),_C),tags='hm')
-		A.spark_cv.create_text(bx+bw//2,by+bh*0.72,text=d_only,fill=P[_I],font=(A._base_fam,max(7,A.metrics[_L]-2)),tags='hm')
+		A.spark_cv.create_line(px,12,px,ch_h,fill=P[_P],dash=(2,2),tags='hm')
+		A.spark_cv.create_oval(px-7,py-7,px+7,py+7,fill='',outline=P[_P],width=1,tags='hm')
+		A.spark_cv.create_oval(px-4,py-4,px+4,py+4,fill=P[_P],outline=_q,width=1.2,tags='hm')
+		d_only=next(iter(str(ds).split(' ')))
+		bw,bh=max(106,int(A.metrics[_L]*10.5)),max(38,int(A.metrics[_L]*3.5))
+		bx=min(sw-bw-6,max(54,px-bw//2));by=max(4,py-bh-12)
+		A.spark_cv.create_rectangle(bx,by,bx+bw,by+bh,fill='#0f172a',outline='#334155',width=1,tags='hm')
+		A.spark_cv.create_polygon(px-5,by+bh,px+5,by+bh,px,by+bh+6,fill='#0f172a',outline='#334155',tags='hm')
+		A.spark_cv.create_line(px-4,by+bh,px+4,by+bh,fill='#0f172a',width=2,tags='hm')
+		A.spark_cv.create_text(bx+bw//2,by+bh*0.33,text=f"{v:.1f} {_unit}",fill='#f8fafc',font=(A._base_fam,max(8,A.metrics[_L]-1),_C),tags='hm')
+		A.spark_cv.create_text(bx+bw//2,by+bh*0.73,text=d_only,fill='#94a3b8',font=(A._base_fam,max(7,A.metrics[_L]-2)),tags='hm')
 	def _on_spark_leave(A,e=_B):
 		A.spark_cv.delete('hm')
+		if getattr(A,'_spark_base_lbl',''):A.var_spark_lbl.set(A._spark_base_lbl)
 	def _poll_ui(A):
 		A4='progress_style';A3='pending';A2='reason';e='pill_ok_bg';d='idle';O='id'
 		try:
@@ -636,70 +667,45 @@ class HomeGridApp(DialogsMixin):
 			_sp_sig=(getattr(A.engine,'_chart_rev',0),_per_d,C,H,(A.spark_cv.winfo_width()if hasattr(A,'spark_cv')else 0),(A.spark_cv.winfo_height()if hasattr(A,'spark_cv')else 0))
 			if getattr(A,'_last_spark_sig',_B)!=_sp_sig and hasattr(A,'spark_cv')and A.spark_cv.winfo_exists():
 				A._last_spark_sig=_sp_sig;B_p=A._get_palette();_mser=A.engine.get_backup_size_series(limit=0 if _per_d==0 else 120,days=_per_d)if hasattr(A.engine,'get_backup_size_series')else()
-				A.spark_cv.delete('all');A._spark_nodes=[];sw=max(200,A.spark_cv.winfo_width());ch=max(120,A.spark_cv.winfo_height());pad_l=max(52,int(g*5.2));pad_r=14;top_y=max(18,int(g*1.6));bot_y=ch-max(22,int(g*1.9));lbl_y=ch-max(10,int(g*0.9));ax_f=(A._base_fam,max(8,g-2));ax_fb=(A._base_fam,max(8,g-2),_C);u_mb='\u041c\u0411'if C=='uk'else'MB'
-				for gy in(top_y,(top_y+bot_y)//2,bot_y):A.spark_cv.create_line(pad_l,gy,sw-pad_r,gy,fill=B_p[_O],width=1)
-				A.spark_cv.create_line(pad_l,top_y,pad_l,bot_y,fill=B_p[_O],width=1)
+				A.spark_cv.delete('all');A._spark_nodes=[];sw=max(220,A.spark_cv.winfo_width());ch=max(126,A.spark_cv.winfo_height())
+				cv_bg='#0b1324'if H==_Z else B_p[_N];grd_c='#152238'if H==_Z else B_p[_O]
+				A.spark_cv.configure(bg=cv_bg,highlightbackground=grd_c)
+				pad_l=max(64,int(g*6.2));pad_r=max(20,int(g*2.0));top_y=max(20,int(g*1.8));bot_y=ch-max(22,int(g*1.9));lbl_y=ch-max(10,int(g*0.9))
+				ax_f=(A._base_fam,max(8,g-2));ax_fb=(A._base_fam,max(8,g-2),_C);u_mb='\u041c\u0411'if C=='uk'else'MB'
+				for gy in(top_y,(top_y+bot_y)//2,bot_y):A.spark_cv.create_line(pad_l,gy,sw-pad_r,gy,fill=grd_c,width=1)
+				A.spark_cv.create_line(pad_l,top_y,pad_l,bot_y,fill=grd_c,width=1)
 				if _mser:
 					vals=[v for (_,v,_,_)in _mser];raw_mx=max(vals+[1.0]);step_u=50.0 if raw_mx<=250 else(100.0 if raw_mx<=600 else 250.0);mx=max(step_u,((int(raw_mx)//int(step_u))+1)*step_u)
-					def _fmt_d(cur_v,prv_v):
-						if prv_v is None or prv_v<=0:return''
-						df=round(cur_v-prv_v,1);pc=round((cur_v-prv_v)/prv_v*100.0,1);sg='+'if df>0 else''
-						return f" ({sg}{df} {u_mb} / {sg}{pc}%)"
-					n_p=len(_mser);plot_w=max(40,sw-pad_l-pad_r);step_x=max(1,-(-n_p*max(42,g*5)//max(60,plot_w)));coords=[];flat=[]
+					n_p=len(_mser);plot_w=max(40,sw-pad_l-pad_r);min_gap=max(62,g*6.5);step_x=max(1,-(-n_p*min_gap//max(60,plot_w)));coords=[];flat=[];last_lx=-999;end_x=pad_l+plot_w
 					for k,(ml,v_mb,det_s,ts_s)in enumerate(_mser):
 						px=pad_l+(plot_w//2 if n_p==1 else int(plot_w*(k/max(1,n_p-1))));py=bot_y-int((bot_y-top_y)*(v_mb/mx))if v_mb>0 else bot_y
-						coords.append((px,py));flat.extend((px,py));d_s=_fmt_d(v_mb,vals[k-1]if k>0 else None);A._spark_nodes.append((px,py,v_mb,str(ts_s),d_s))
-						if k%step_x==0 or k==n_p-1:
-							A.spark_cv.create_line(px,top_y,px,bot_y,fill=B_p[_O],width=1)
-							A.spark_cv.create_text(px,lbl_y,text=ml,fill=B_p[_H]if k==n_p-1 else B_p[_I],font=ax_fb if k==n_p-1 else ax_f)
+						coords.append((px,py));flat.extend((px,py));A._spark_nodes.append((px,py,v_mb,str(ts_s),''))
+						is_last=(k==n_p-1)
+						if is_last or(k%step_x==0 and(px-last_lx)>=min_gap and(end_x-px)>=min_gap*0.85):
+							last_lx=px;A.spark_cv.create_line(px,top_y,px,bot_y,fill=grd_c,width=1)
+							A.spark_cv.create_text(px,lbl_y,text=ml,fill=B_p[_H]if is_last else B_p[_I],font=ax_fb if is_last else ax_f)
 					if len(coords)>=2:
-						x0,y0=coords;xl,yl=coords[-1];poly=[x0,bot_y]+flat+[xl,bot_y]
-						A.spark_cv.create_polygon(*poly,fill='#1d4ed8'if H==_Z else'#93c5fd',stipple='gray50',outline='')
-						A.spark_cv.create_line(*flat,fill=B_p[_P],width=2.5)
+						x0,y0=next(iter(coords));xl,yl=coords[-1];poly=[x0,bot_y]+flat+[xl,bot_y]
+						A.spark_cv.create_polygon(*poly,fill='#2563eb'if H==_Z else'#93c5fd',stipple='gray12',outline='')
+						A.spark_cv.create_line(*flat,fill='#38bdf8',width=2.4)
 					else:
-						px,py=coords;A.spark_cv.create_line(pad_l,py,sw-pad_r,py,fill=B_p[_P],width=2)
+						px,py=next(iter(coords));A.spark_cv.create_line(pad_l,py,sw-pad_r,py,fill='#38bdf8',width=2.2)
+					avg_v=sum(vals)/max(1,len(vals))
+					if avg_v>0:
+						avg_y=bot_y-int((bot_y-top_y)*(avg_v/mx))
+						A.spark_cv.create_line(pad_l,avg_y,sw-pad_r,avg_y,fill='#0ea5e9'if H==_Z else'#0284c7',dash=(5,4),width=1.2)
+						A.spark_cv.create_text(sw-pad_r-2,max(top_y+8,avg_y-7),text=f"~{round(avg_v,1)} {u_mb}",anchor='e',fill='#38bdf8'if H==_Z else'#0369a1',font=(A._base_fam,max(7,g-3)))
 					for idx_p,(px,py)in enumerate(coords):
-						if n_p<=24 or idx_p==n_p-1 or idx_p%max(1,n_p//16)==0:
+						if n_p<=28 or idx_p==n_p-1 or idx_p%max(1,n_p//16)==0:
 							A.spark_cv.create_oval(px-5,py-5,px+5,py+5,fill='#1e3a8a'if H==_Z else'#dbeafe',outline='')
-							A.spark_cv.create_oval(px-3.5,py-3.5,px+3.5,py+3.5,fill=B_p[_P],outline=_q,width=1)
+							A.spark_cv.create_oval(px-3,py-3,px+3,py+3,fill='#38bdf8',outline='#e0f2fe',width=1)
 					mx_s=f"{round(mx/1024.0,1)} GB"if mx>=1024 else f"{int(round(mx))} {u_mb}"
 					md_s=f"{round(mx/2048.0,1)} GB"if mx>=2048 else f"{int(round(mx/2))} {u_mb}"
-					A.spark_cv.create_text(pad_l-6,top_y,text=mx_s,anchor='e',fill=B_p[_I],font=ax_f)
-					A.spark_cv.create_text(pad_l-6,(top_y+bot_y)//2,text=md_s,anchor='e',fill=B_p[_I],font=ax_f)
-					A.spark_cv.create_text(pad_l-6,bot_y,text='0',anchor='e',fill=B_p[_I],font=ax_f)
+					A.spark_cv.create_text(pad_l-8,top_y,text=mx_s,anchor='e',fill=B_p[_I],font=ax_f)
+					A.spark_cv.create_text(pad_l-8,(top_y+bot_y)//2,text=md_s,anchor='e',fill=B_p[_I],font=ax_f)
+					A.spark_cv.create_text(pad_l-8,bot_y,text='0',anchor='e',fill=B_p[_I],font=ax_f)
 				else:
 					A.spark_cv.create_text(sw//2,(top_y+bot_y)//2,text=('\u041d\u0435\u043c\u0430\u0454 \u0437\u0430\u043f\u0438\u0441\u0456\u0432'if C=='uk'else'No records'),fill=B_p[_I],font=ax_f)
-					pad_l,pad_r=16,52;n_p=len(_mser);plot_w=max(40,sw-pad_l-pad_r);step_x=max(1,-(-n_p*max(40,g*6)//max(60,plot_w)));ax_f=(A._base_fam,max(8,g-2));ax_fb=(A._base_fam,max(8,g-2),_C)
-					if n_p<=12:
-						slot_w=plot_w/max(1,n_p);bar_w=max(8,min(32,int(slot_w*0.62)))
-						for k,(ml,v_mb,det_s,ts_s)in enumerate(_mser):
-							cx=pad_l+int((k+0.5)*slot_w);bar_h=max(4,int((bot_y-top_y)*(v_mb/mx)))if v_mb>0 else 0;by=bot_y-bar_h;x1=cx-bar_w//2;x2=x1+bar_w
-							b_col=B_p[_P]if k==n_p-1 else B_p[_K]
-							if bar_h>0:A.spark_cv.create_rectangle(x1,by,x2,bot_y,fill=b_col,outline='')
-							d_s=_fmt_d(v_mb,vals[k-1]if k>0 else None)
-							A._spark_nodes.append((cx,by,v_mb,str(ts_s),d_s))
-							val_s=f"{round(v_mb/1024.0,1)}G"if v_mb>=1024 else f"{int(round(v_mb))}"
-							if v_mb>0:A.spark_cv.create_text(cx,max(top_y-4,by-4),text=val_s,anchor='s',fill=B_p[_H]if k==n_p-1 else B_p[_I],font=ax_fb if k==n_p-1 else ax_f)
-							if k%step_x==0 or k==n_p-1:A.spark_cv.create_text(cx,lbl_y,text=ml,fill=B_p[_H]if k==n_p-1 else B_p[_I],font=ax_fb if k==n_p-1 else ax_f)
-					else:
-						coords=[];flat=[]
-						for k,(ml,v_mb,det_s,ts_s)in enumerate(_mser):
-							px=pad_l+int(plot_w*(k/max(1,n_p-1)));py=bot_y-int((bot_y-top_y)*(v_mb/mx))if v_mb>0 else bot_y
-							coords.append((px,py));flat.extend((px,py));d_s=_fmt_d(v_mb,vals[k-1]if k>0 else None)
-							A._spark_nodes.append((px,py,v_mb,str(ts_s),d_s))
-							if k%step_x==0 or k==n_p-1:A.spark_cv.create_text(px,lbl_y,text=ml,fill=B_p[_H]if k==n_p-1 else B_p[_I],font=ax_fb if k==n_p-1 else ax_f)
-						_p0=next(iter(coords));_pl=coords[-1];x0,y0=_p0;xl,yl=_pl;poly=[x0,bot_y]+flat+[xl,bot_y]
-						A.spark_cv.create_polygon(*poly,fill=B_p[_K],stipple='gray25',outline='')
-						A.spark_cv.create_line(*flat,fill=B_p[_K],width=2,smooth=len(coords)>=3)
-						for idx_p,(px,py)in enumerate(coords):
-							if idx_p==n_p-1 or idx_p%max(1,n_p//12)==0:
-								r_p=3 if idx_p==n_p-1 else 2;col_p=B_p[_P]if idx_p==n_p-1 else B_p[_K]
-								A.spark_cv.create_oval(px-r_p,py-r_p,px+r_p,py+r_p,fill=col_p,outline=B_p[_N])
-					lv=mx if mx>0 else 0.0;mx_s=f"{round(lv/1024.0,1)}G"if lv>=1024 else f"{int(round(lv))}M"
-					A.spark_cv.create_text(sw-4,top_y,text=mx_s,anchor='e',fill=B_p[_H],font=ax_fb)
-					A.spark_cv.create_text(sw-4,bot_y,text='0',anchor='e',fill=B_p[_I],font=ax_f)
-				else:
-					A._spark_base_lbl=('\u0420\u043e\u0437\u043c\u0456\u0440 \u0444\u0430\u0439\u043b\u0456\u0432: \u043d\u0435\u043c\u0430\u0454 \u0437\u0430\u043f\u0438\u0441\u0456\u0432'if C=='uk'else'File size: no records');A.var_spark_lbl.set(A._spark_base_lbl)
 			if hasattr(A,_AQ):
 				with A.engine.lock:A8=dict(getattr(A.engine,_A2,{})or{})
 				A9={_t:_F,_g:_F};B=A._get_palette()
