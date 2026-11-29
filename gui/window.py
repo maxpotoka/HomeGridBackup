@@ -498,10 +498,10 @@ class HomeGridApp(DialogsMixin):
 			near=min(nodes,key=lambda q:abs(next(iter(q))-e.x))
 			cx,y,mb,fn,ts,d,pc,slot=near
 			if abs(cx-e.x)>slot/2:return
-			lines=[(ts,txt),(f"{_tx('\u0420\u043e\u0437\u043c\u0456\u0440')}: {mb:.2f} MB",txt)]
+			lines=[(ts,txt),(f"{_tx('Розмір')}: {mb:.2f} MB",txt)]
 			if d is not None:
 				sg2='+'if d>=0 else'\u2212';col2=c_up if d>0.05 else c_dn if d<-0.05 else sub
-				lines.append((f"{_tx('\u0417\u043c\u0456\u043d\u0430')}: {sg2}{abs(d):.2f} MB ({sg2}{abs(pc or 0):.1f}%)",col2))
+				lines.append((f"{_tx('Зміна')}: {sg2}{abs(d):.2f} MB ({sg2}{abs(pc or 0):.1f}%)",col2))
 			tw=230;th=14+len(lines)*18+8
 			tx=cx+12 if cx+tw+12<cv.winfo_width()else cx-tw-12;ty=max(4,min(y-th//2,cv.winfo_height()-th-4))
 			cv.create_rectangle(tx,ty,tx+tw,ty+th,fill=card,outline=grid,tags=('tip',))
