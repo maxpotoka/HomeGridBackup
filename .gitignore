@@ -74,6 +74,11 @@ __pycache__/
 !/tests/test_tray_platforms.py
 
 !/packaging/windows_user_setup.iss
+!/requirements.txt
+!/packaging/installer_icon.ico
+!/packaging/installer_icon.png
+!/packaging/wizard_banner.bmp
+!/packaging/wizard_small.bmp
 .patch_bak/
 .version_bak/
 
@@ -96,6 +101,5 @@ __pycache__/
 !/.github/workflows/build_windows7.yml
 
 patch_rules_local.md
-!requirements.txt
 config.json
 .env
