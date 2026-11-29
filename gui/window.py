@@ -1,3 +1,4 @@
+# patch-id: area-chart-period-btns-and-1row-actions-4.16
 # patch-id: footer-logo-subsample-fallback-4.15.1
 # patch-id: window-layout-grid-fix-4.15
 # patch-id: hide-pcloud-status-row-4.13
@@ -10,7 +11,7 @@
 # patch-id: server-inverter-image-preview-3.91
 # patch-id: pingpong-and-3stage-1-100-3.83
 # patch-id: disk-gauge-order-2.42
-# [\u0424\u0410\u0419\u041b: gui/window.py (v2.59 | 28.11.2026 10:05) \u2014 \u0413\u041b\u0410\u0412\u041d\u041e\u0415 \u041e\u041a\u041d\u041e HOMEGRIDAPP \u0418 \u0424\u041e\u041d\u041e\u0412\u042b\u0419 \u0426\u0418\u041a\u041b UI]
+# [\u0424\u0410\u0419\u041b: gui/window.py (v2.60 | 29.11.2026 12:15) \u2014 \u0413\u041b\u0410\u0412\u041d\u041e\u0415 \u041e\u041a\u041d\u041e HOMEGRIDAPP \u0418 \u0424\u041e\u041d\u041e\u0412\u042b\u0419 \u0426\u0418\u041a\u041b UI]
 _AR='discovered_servers'
 _AQ='dest_rows'
 _AP='\U0001f6e1 \u041f\u0435\u0440\u0435\u0432\u0456\u0440\u043a\u0430 SHA'
@@ -327,7 +328,8 @@ class HomeGridApp(DialogsMixin):
 		A.pbar.configure(height=max(84,C*6+20));A.txt_log.configure(bg=B['log_bg'],fg=B[_H],font=(D,C));A.txt_log.tag_configure('dim',foreground=B[_I]);A.txt_log.tag_configure(_Q,foreground=B[_H]);A.txt_log.tag_configure(_S,foreground=B[_b]);A.txt_log.tag_configure(_z,foreground=B[_T]);A.txt_log.tag_configure(_e,foreground=B[_H]);A.txt_log.tag_configure('b_ok',background='#dcfce7',foreground='#15803d',font=(D,max(8,C-1),_C));A.txt_log.tag_configure('b_info',background='#dbeafe',foreground='#1d4ed8',font=(D,max(8,C-1),_C));A.txt_log.tag_configure('b_warn',background='#fef3c7',foreground='#b45309',font=(D,max(8,C-1),_C));A.txt_log.tag_configure('b_err',background='#fee2e2',foreground='#b91c1c',font=(D,max(8,C-1),_C));H=B[_I]
 		for O in(A.btn_scan,A.btn_hist,A.btn_dir,A.btn_open_dir,A.btn_net,A.btn_cld_cfg,A.btn_about):O.configure(highlightbackground=B[_O],relief=_A0,bd=1);O.configure(bg=B[_N],fg=B[_H],disabledforeground=H,activebackground=B[_O],activeforeground=B[_H],font=G,padx=max(6,I-2),pady=max(0,J-1))
 		A.btn_clear_log.configure(bg=B[_N],fg=B[_I],disabledforeground=H,activebackground=B[_O],activeforeground=B[_H],font=G,padx=max(6,I-2),pady=1);A.btn_conn.configure(bg=B[_f],fg=_q,activebackground=B[_P],activeforeground=_q,disabledforeground=H,font=F,padx=I+8,pady=max(1,J-1));_fy=max(10,J+8);_ff=(D,C+1,_C);A.btn_start.configure(bg=B[_K],fg=B[_AM],activebackground='#34d399',activeforeground=B[_AM],disabledforeground=H,font=_ff,padx=I+20,pady=_fy)
-		for O in(A.btn_analyze,A.btn_ops_hist,A.btn_stats,A.btn_cstats):O.configure(bg=B[_N],fg=B[_P],activebackground=B[_O],activeforeground=B[_H],highlightbackground=B[_O],relief=_A0,bd=1,disabledforeground=H,font=F,padx=max(8,I),pady=max(6,J+2))
+		A._style_period_btns(B,G)
+		for O in(A.btn_analyze,A.btn_ops_hist,A.btn_stats,A.btn_cstats):O.configure(bg=B[_N],fg=B[_H],activebackground=B[_O],activeforeground=B[_H],highlightbackground=B[_O],relief=_A0,bd=1,disabledforeground=H,font=G,padx=max(4,I-4),pady=max(5,J+1))
 		for O in(A.btn_strat,A.btn_about):O.configure(bg=B[_N],fg=B[_I],activebackground=B[_O],activeforeground=B[_H],highlightbackground=B[_O],relief=_A0,bd=1,disabledforeground=H,font=(D,C+1),padx=I+14,pady=_fy)
 		A.btn_exit.configure(bg=B[_N],fg=B[_T],activebackground=B[_T],activeforeground=_q,highlightbackground=B[_O],relief=_A0,bd=1,disabledforeground=H,font=(D,C+1),padx=I+14,pady=_fy)
 		if hasattr(A,'btn_refresh_cld'):A.btn_refresh_cld.configure(bg=B[_N],fg=B[_P],highlightbackground=B[_O],font=G)
@@ -338,7 +340,7 @@ class HomeGridApp(DialogsMixin):
 			if Q:A._ignore_resize_until=time.time()+.5
 			A.root.update_idletasks();A.root.minsize(620,420)
 		except Exception:0
-		L=A.engine.state.get(_U,_V);A.root._cur_lang=L;A.root.title(tr(f"HomeGrid Backup v{SCRIPT_VER} (від {BUILD_DATE})",L));apply_widget_i18n(A.root,L);A.btn_cstats.configure(text='⚡ Швидкість роботи'if L=='uk'else'⚡ Work Speed');A.l_dir.configure(text='Локальна папка:'if L=='uk'else'Local Folder:');A.btn_analyze.configure(text=_AP if L=='uk'else'🛡 Verify SHA');fix_mac_buttons(A.root,B)
+		L=A.engine.state.get(_U,_V);A.root._cur_lang=L;A.root.title(tr(f"HomeGrid Backup v{SCRIPT_VER} (від {BUILD_DATE})",L));apply_widget_i18n(A.root,L);A.btn_stats.configure(text='\U0001f4ca \u041b\u043e\u043a\u0430\u043b\u044c\u043d\u043e'if L=='uk'else'\U0001f4ca Local Stats');A.btn_cstats.configure(text='\u26a1 \u0428\u0432\u0438\u0434\u043a\u0456\u0441\u0442\u044c'if L=='uk'else'\u26a1 Work Speed');A.btn_ops_hist.configure(text='\U0001f4cb \u0416\u0443\u0440\u043d\u0430\u043b'if L=='uk'else'\U0001f4cb Journal');A.btn_analyze.configure(text='\u2714 \u041f\u0435\u0440\u0435\u0432\u0456\u0440\u043a\u0430 SHA'if L=='uk'else'\u2714 Verify SHA');A.l_dir.configure(text='\u041b\u043e\u043a\u0430\u043b\u044c\u043d\u0430 \u043f\u0430\u043f\u043a\u0430:'if L=='uk'else'Local Folder:');fix_mac_buttons(A.root,B)
 		if hasattr(A,'_setup_native_menubar'):A._setup_native_menubar()
 	def on_scan_btn_click(A):
 		D=getattr(A.engine,_AR,[])or[]
@@ -630,23 +632,43 @@ class HomeGridApp(DialogsMixin):
 						tot_gb=(i/1024.0)+max(0.0,float(Q));pct_f=int(round((i/1024.0)/max(0.1,tot_gb)*100))if tot_gb>0 else 0;fill_w=max(4,int(round(iw*min(1.0,(i/1024.0)/max(0.1,tot_gb)))))if i>0 else 0
 						if fill_w>0:A.disk_bar.create_rectangle(1,1,1+fill_w,bh-1,fill=B_p[_K],outline='')
 						A.var_disk_pct.set(f"{_lbl_b}: {pct_f}%");A.var_disk_det.set(f"{_lbl_b}: {sz_s}  \u2022  {_lbl_f}: {fr_s}")
-			_sp_sig=(getattr(A.engine,'_chart_rev',0),C,H,(A.spark_cv.winfo_width()if hasattr(A,'spark_cv')else 0),(A.spark_cv.winfo_height()if hasattr(A,'spark_cv')else 0))
-			if getattr(A,'_last_spark_sig',_B)!=_sp_sig and hasattr(A,'lbl_spark')and hasattr(A,'spark_cv')and A.spark_cv.winfo_exists():
-				A._last_spark_sig=_sp_sig;B_p=A._get_palette();_mser=A.engine.get_backup_size_series(60)if hasattr(A.engine,'get_backup_size_series')else()
-				A.spark_cv.delete('all');A._spark_nodes=[];sw=max(160,A.spark_cv.winfo_width());ch=max(116,A.spark_cv.winfo_height());top_y=max(26,int(g*2.1));bot_y=ch-max(22,int(g*1.8));lbl_y=ch-max(10,int(g*0.9))
-				for gy in(top_y,(top_y+bot_y)//2,bot_y):A.spark_cv.create_line(8,gy,sw-48,gy,fill=B_p[_O],dash=(2,3))
+			_per_d=getattr(A,'_chart_period',30)
+			_sp_sig=(getattr(A.engine,'_chart_rev',0),_per_d,C,H,(A.spark_cv.winfo_width()if hasattr(A,'spark_cv')else 0),(A.spark_cv.winfo_height()if hasattr(A,'spark_cv')else 0))
+			if getattr(A,'_last_spark_sig',_B)!=_sp_sig and hasattr(A,'spark_cv')and A.spark_cv.winfo_exists():
+				A._last_spark_sig=_sp_sig;B_p=A._get_palette();_mser=A.engine.get_backup_size_series(limit=0 if _per_d==0 else 120,days=_per_d)if hasattr(A.engine,'get_backup_size_series')else()
+				A.spark_cv.delete('all');A._spark_nodes=[];sw=max(200,A.spark_cv.winfo_width());ch=max(120,A.spark_cv.winfo_height());pad_l=max(52,int(g*5.2));pad_r=14;top_y=max(18,int(g*1.6));bot_y=ch-max(22,int(g*1.9));lbl_y=ch-max(10,int(g*0.9));ax_f=(A._base_fam,max(8,g-2));ax_fb=(A._base_fam,max(8,g-2),_C);u_mb='\u041c\u0411'if C=='uk'else'MB'
+				for gy in(top_y,(top_y+bot_y)//2,bot_y):A.spark_cv.create_line(pad_l,gy,sw-pad_r,gy,fill=B_p[_O],width=1)
+				A.spark_cv.create_line(pad_l,top_y,pad_l,bot_y,fill=B_p[_O],width=1)
 				if _mser:
-					vals=[v for (_,v,_,_)in _mser];mx=max(vals+[0.1]);u_mb='\u041c\u0411'if C=='uk'else'MB'
+					vals=[v for (_,v,_,_)in _mser];raw_mx=max(vals+[1.0]);step_u=50.0 if raw_mx<=250 else(100.0 if raw_mx<=600 else 250.0);mx=max(step_u,((int(raw_mx)//int(step_u))+1)*step_u)
 					def _fmt_d(cur_v,prv_v):
 						if prv_v is None or prv_v<=0:return''
-						df=round(cur_v-prv_v,1);pc=round((cur_v-prv_v)/prv_v*100.0,1)
-						sg='+'if df>0 else''
+						df=round(cur_v-prv_v,1);pc=round((cur_v-prv_v)/prv_v*100.0,1);sg='+'if df>0 else''
 						return f" ({sg}{df} {u_mb} / {sg}{pc}%)"
-					if len(vals)>=2 and vals[-2]>0:
-						A._spark_base_lbl=f"{vals[-2]} \u2192 {vals[-1]} {u_mb}{_fmt_d(vals[-1],vals[-2])}"
+					n_p=len(_mser);plot_w=max(40,sw-pad_l-pad_r);step_x=max(1,-(-n_p*max(42,g*5)//max(60,plot_w)));coords=[];flat=[]
+					for k,(ml,v_mb,det_s,ts_s)in enumerate(_mser):
+						px=pad_l+(plot_w//2 if n_p==1 else int(plot_w*(k/max(1,n_p-1))));py=bot_y-int((bot_y-top_y)*(v_mb/mx))if v_mb>0 else bot_y
+						coords.append((px,py));flat.extend((px,py));d_s=_fmt_d(v_mb,vals[k-1]if k>0 else None);A._spark_nodes.append((px,py,v_mb,str(ts_s),d_s))
+						if k%step_x==0 or k==n_p-1:
+							A.spark_cv.create_line(px,top_y,px,bot_y,fill=B_p[_O],width=1)
+							A.spark_cv.create_text(px,lbl_y,text=ml,fill=B_p[_H]if k==n_p-1 else B_p[_I],font=ax_fb if k==n_p-1 else ax_f)
+					if len(coords)>=2:
+						x0,y0=coords;xl,yl=coords[-1];poly=[x0,bot_y]+flat+[xl,bot_y]
+						A.spark_cv.create_polygon(*poly,fill='#1d4ed8'if H==_Z else'#93c5fd',stipple='gray50',outline='')
+						A.spark_cv.create_line(*flat,fill=B_p[_P],width=2.5)
 					else:
-						A._spark_base_lbl=(f"\u0420\u043e\u0437\u043c\u0456\u0440 \u0430\u0440\u0445\u0456\u0432\u0443: {vals[-1]} {u_mb}"if C=='uk'else f"Archive size: {vals[-1]} {u_mb}")
-					A.var_spark_lbl.set(A._spark_base_lbl)
+						px,py=coords;A.spark_cv.create_line(pad_l,py,sw-pad_r,py,fill=B_p[_P],width=2)
+					for idx_p,(px,py)in enumerate(coords):
+						if n_p<=24 or idx_p==n_p-1 or idx_p%max(1,n_p//16)==0:
+							A.spark_cv.create_oval(px-5,py-5,px+5,py+5,fill='#1e3a8a'if H==_Z else'#dbeafe',outline='')
+							A.spark_cv.create_oval(px-3.5,py-3.5,px+3.5,py+3.5,fill=B_p[_P],outline=_q,width=1)
+					mx_s=f"{round(mx/1024.0,1)} GB"if mx>=1024 else f"{int(round(mx))} {u_mb}"
+					md_s=f"{round(mx/2048.0,1)} GB"if mx>=2048 else f"{int(round(mx/2))} {u_mb}"
+					A.spark_cv.create_text(pad_l-6,top_y,text=mx_s,anchor='e',fill=B_p[_I],font=ax_f)
+					A.spark_cv.create_text(pad_l-6,(top_y+bot_y)//2,text=md_s,anchor='e',fill=B_p[_I],font=ax_f)
+					A.spark_cv.create_text(pad_l-6,bot_y,text='0',anchor='e',fill=B_p[_I],font=ax_f)
+				else:
+					A.spark_cv.create_text(sw//2,(top_y+bot_y)//2,text=('\u041d\u0435\u043c\u0430\u0454 \u0437\u0430\u043f\u0438\u0441\u0456\u0432'if C=='uk'else'No records'),fill=B_p[_I],font=ax_f)
 					pad_l,pad_r=16,52;n_p=len(_mser);plot_w=max(40,sw-pad_l-pad_r);step_x=max(1,-(-n_p*max(40,g*6)//max(60,plot_w)));ax_f=(A._base_fam,max(8,g-2));ax_fb=(A._base_fam,max(8,g-2),_C)
 					if n_p<=12:
 						slot_w=plot_w/max(1,n_p);bar_w=max(8,min(32,int(slot_w*0.62)))
