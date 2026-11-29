@@ -1,6 +1,7 @@
+# patch-id: backup-size-series-days-filter-4.16
 # patch-id: chart-journal-only-4.05
 # patch-id: fix-net-drive-status-and-build-retry-2.78
-# [ФАЙЛ: core/engine.py (v2.14 | 25.11.2026 14:42) — ЯДРО ДВИЖКА BACKUPENGINE]
+# [ФАЙЛ: core/engine.py (v2.15 | 29.11.2026 12:00) — ЯДРО ДВИЖКА BACKUPENGINE]
 _b='.sha256'
 _a='_dest_stats_started'
 _Z='pcloud'
@@ -192,7 +193,7 @@ class BackupEngine:
 					else:B=f"{I}\n{J} МБ{E}  •  Без .sha256",_N
 			except Exception:B='Невідомо',_K
 		A._last_backup_cache=B;A._last_backup_cache_time=G;A._last_backup_cache_dir=C;A._last_backup_cache_lang=A.state.get(_E,_H);return B
-	def get_backup_size_series(A,limit=60):
+	def get_backup_size_series(A,limit=60,days=0):
 		from core.config import get_logs_dir
 		pts=[];seen=set()
 		def _fn_ts(name_s,fallback_ts):
@@ -236,6 +237,10 @@ class BackupEngine:
 						pts.append((ts_v,lbl,round(float(m1.group(6)),1),m1.group(5),ts_f))
 			except Exception:0
 		pts.sort(key=lambda x:(x[0],x[4],x[3]))
+		if days and int(days)>0:
+			_cut=time.time()-int(days)*86400.0
+			_flt=[x for x in pts if x[0]>=_cut]
+			if _flt:pts=_flt
 		if limit and len(pts)>limit:pts=pts[-limit:]
 		return tuple((lbl,mb,fn,ts_s)for(_,lbl,mb,fn,ts_s)in pts)
 	def get_monthly_log_series(A):
