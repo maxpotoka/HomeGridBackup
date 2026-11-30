@@ -1,3 +1,5 @@
+# patch-id: settings-8tabs-4.28
+# [ФАЙЛ: gui/window.py (v2.63 | 01.12.2026 00:25)]
 # patch-id: instant-reflow-on-font-change-4.26
 # [ФАЙЛ: gui/window.py (v2.62 | 01.12.2026 00:20)]
 # patch-id: fix-manual-font-size-4.24
@@ -185,6 +187,7 @@ class HomeGridApp(DialogsMixin):
 		if sys.platform==_X:
 			if bool(A.engine.state.get(F,_D)):A.root.iconify();A.engine.log('\u0412\u0456\u043a\u043d\u043e \u0437\u0433\u043e\u0440\u043d\u0443\u0442\u043e \u0443 Dock (\u043f\u0440\u043e\u0433\u0440\u0430\u043c\u0430 \u043f\u0440\u043e\u0434\u043e\u0432\u0436\u0443\u0454 \u0440\u043e\u0431\u043e\u0442\u0443).',_e);return
 			if getattr(A,'_exit_confirm_open',_F):from gui.tray import _force_quit_app as G;G(A.engine);return
+			if not bool(A.engine.state.get('confirm_exit_prompt',_D)):from gui.tray import _force_quit_app as G;G(A.engine);return
 			A._exit_confirm_open=_D;A.confirm_exit();return
 		if NO_TRAY or not A.engine.state.get('tray_enabled',_D):A.root.iconify();A.engine.log('\u0412\u0456\u043a\u043d\u043e \u0437\u0433\u043e\u0440\u043d\u0443\u0442\u043e \u0432 \u043f\u0430\u043d\u0435\u043b\u044c \u0437\u0430\u0434\u0430\u0447 (\u0442\u0440\u0435\u0439 \u0432\u0438\u043c\u043a\u043d\u0435\u043d\u043e).',_e);return
 		C=bool(A.engine.state.get(F,_D))
@@ -202,6 +205,7 @@ class HomeGridApp(DialogsMixin):
 			A.engine.log('\u0417\u0430\u043f\u0443\u0441\u043a \u0442\u0440\u0435\u044e \u043d\u0435 \u043f\u0456\u0434\u0442\u0432\u0435\u0440\u0434\u0436\u0435\u043d\u043e; \u0432\u0456\u043a\u043d\u043e \u0437\u0433\u043e\u0440\u043d\u0443\u0442\u043e \u043d\u0430 \u043f\u0430\u043d\u0435\u043b\u044c \u0437\u0430\u0434\u0430\u0447.',_S)
 			if B:A.engine.log(f"[TRAY DETAIL] {B}",_S)
 			return
+		if not bool(A.engine.state.get('confirm_exit_prompt',_D)):from gui.tray import _force_quit_app as L;L(A.engine);return
 		A.confirm_exit()
 	def _get_palette(B):
 		A='#000000';C=B.engine.state.get(_r,_Z)
@@ -224,7 +228,7 @@ class HomeGridApp(DialogsMixin):
 		A.lbl_title=tk.Label(L,text=_AK,font=(A._base_fam,B+4,_C));A.lbl_title.pack(side=_E)
 		A.lbl_sub=tk.Label(L,text='',font=(A._base_fam,1))
 		M=tk.Frame(A.header);M.pack(side=G)
-		A.btn_cloud_badge=tk.Button(M,textvariable=A.var_cloud_st,command=lambda:A.open_settings(initial_tab=2),padx=10,pady=3,bd=0,cursor=_G)
+		A.btn_cloud_badge=tk.Button(M,textvariable=A.var_cloud_st,command=lambda:A.open_settings(initial_tab=4),padx=10,pady=3,bd=0,cursor=_G)
 		A.btn_theme=tk.Button(M,text=_AN,command=A.toggle_theme_quick,padx=10,pady=3,bd=0,cursor=_G);A.btn_theme.pack(side=_E,padx=(0,6))
 		A.btn_mode=tk.Button(M,text='\u0413\u0440\u0430\u0444\u0456\u043a\u0430 \u25be',command=A.open_mode_menu,padx=8,pady=3,bd=0,cursor=_G);A.btn_mode.pack(side=_E)
 		A.footer=tk.Frame(A.root,padx=F,pady=max(9,E+3),bd=0,highlightthickness=1);A.footer.pack(side=f,fill=D)
@@ -262,8 +266,8 @@ class HomeGridApp(DialogsMixin):
 		A.chk_cld_tog=HomeGridToggle(Z,variable=A.var_cld_en,command=A.toggle_cloud_quick,compact=_D,palette=A._get_palette(),font_sz=max(8,B-1));A.chk_cld_tog.pack(side=_E,padx=(0,5))
 		A.l_cld=tk.Label(Z,text='pCloud',anchor=_J,font=(A._base_fam,max(8,B-1)),cursor=_G);A.l_cld.pack(side=_E);A.l_cld.bind(K,lambda _e:A.chk_cld_tog._on_click_compact())
 		A.ent_cld=tk.Entry(C,width=1,textvariable=A.var_cloud_path,state=_W,bd=0,highlightthickness=1,font=(A._base_fam,B))
-		A.btn_cld_cfg=tk.Button(C,text='\u2699',command=lambda:A.open_settings(initial_tab=2),pady=1,bd=0,highlightthickness=1,cursor=_G)
-		A.var_cld_st=tk.StringVar(value='\u25cf \u0432\u0438\u043c\u043a\u043d\u0435\u043d\u043e');A.lbl_cld_st=tk.Label(C,textvariable=A.var_cld_st,anchor=_J,font=(A._base_fam,max(8,B-1)),cursor=_G);A.lbl_cld_st.bind(K,lambda _e:A.open_settings(initial_tab=2))
+		A.btn_cld_cfg=tk.Button(C,text='\u2699',command=lambda:A.open_settings(initial_tab=4),pady=1,bd=0,highlightthickness=1,cursor=_G)
+		A.var_cld_st=tk.StringVar(value='\u25cf \u0432\u0438\u043c\u043a\u043d\u0435\u043d\u043e');A.lbl_cld_st=tk.Label(C,textvariable=A.var_cld_st,anchor=_J,font=(A._base_fam,max(8,B-1)),cursor=_G);A.lbl_cld_st.bind(K,lambda _e:A.open_settings(initial_tab=4))
 		A.ent_srv.bind(g,lambda e:(A._apply_srv_autofill(),A.do_connect()));A.ent_srv.bind(Q,lambda e:(A._apply_srv_autofill(),A._render_fav_servers()));A.ent_srv.bind('<KeyRelease>',A._on_srv_key_release)
 		A.ent_dir.bind(Q,lambda e:A.save_dir_manual());A.ent_net.bind(Q,lambda e:A.save_net_manual());A.ent_cld.bind(Q,lambda e:A.save_cloud_path_manual());A.ent_cld.bind(g,lambda e:A.save_cloud_path_manual())
 		A.card_stat=tk.Frame(A.top_split,padx=F,pady=E,bd=0,highlightthickness=1);A.card_stat.grid(row=0,column=1,sticky=I,padx=(max(6,F//2),0))
