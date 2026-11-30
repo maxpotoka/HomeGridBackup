@@ -1,3 +1,7 @@
+# patch-id: instant-reflow-on-font-change-4.26
+# [ФАЙЛ: gui/window.py (v2.62 | 01.12.2026 00:20)]
+# patch-id: fix-manual-font-size-4.24
+# patch-id: ui-font-family-4.21
 # patch-id: dashboard-chart-modal-and-restore-spark-cv-4.16.2
 # patch-id: area-chart-period-btns-and-1row-actions-4.16
 # patch-id: footer-logo-subsample-fallback-4.15.1
@@ -167,7 +171,7 @@ class HomeGridApp(DialogsMixin):
 		A.root.after(200,A._watch_size)
 	def _on_live_resize_done(A,cw,ch):
 		C=A.metrics;D=cw+(C['outer_w']-C[_n]);E=ch+(C['outer_h']-C[_o]);B=A.engine.state
-		if B.get(_m,0)!=0 or B.get(_h,_i)!=_i:B[_m]=0;B[_h]=_i;commit_state(B)
+		if B.get(_h,_i)!=_i:B[_h]=_i;commit_state(B)
 		A.apply_theme_and_mode(resize_win=_F,live_outer_wh=(D,E));A.root.update_idletasks();A._last_live_wh=A.root.winfo_width(),A.root.winfo_height()
 	def show_window(A):
 		B='-topmost';import sys;A._ignore_resize_until=time.time()+.7
@@ -230,7 +234,7 @@ class HomeGridApp(DialogsMixin):
 		R=tk.Frame(A.card_conn,bd=0,highlightthickness=0);R.pack(fill=D,pady=(0,2))
 		A.lbl_c1=tk.Label(R,text='\u041f\u0456\u0434\u043a\u043b\u044e\u0447\u0435\u043d\u043d\u044f \u0442\u0430 \u043f\u0430\u043f\u043a\u0438',font=(A._base_fam,B,_C));A.lbl_c1.pack(side=_E)
 		A.var_srv_badge=tk.StringVar(value='');A.lbl_srv_badge=tk.Label(R,textvariable=A.var_srv_badge,font=(A._base_fam,max(8,B-1),_C));A.lbl_srv_badge.pack(side='top',anchor='e')
-		C=tk.Frame(A.card_conn,bd=0,highlightthickness=0);C.pack(fill=P,expand=_D);C.rowconfigure(5,weight=1)
+		C=tk.Frame(A.card_conn,bd=0,highlightthickness=0);A._conn_grid=C;C.pack(fill=P,expand=_D);C.rowconfigure(5,weight=1)
 		C.columnconfigure(0,minsize=max(106,B*11));C.columnconfigure(1,weight=1);C.columnconfigure(2,minsize=max(76,B*7),uniform='cc_mid');C.columnconfigure(3,minsize=max(128,B*13),uniform='cc_act')
 		A.l_srv=tk.Label(C,text='\u0421\u0435\u0440\u0432\u0435\u0440:',anchor=_J,font=(A._base_fam,B));A.l_srv.grid(row=0,column=0,sticky=_J,padx=(0,6),pady=3)
 		S=tk.Frame(C,bd=0,highlightthickness=0);S.grid(row=0,column=1,columnspan=2,sticky=H,padx=(0,4),pady=3)
@@ -301,6 +305,8 @@ class HomeGridApp(DialogsMixin):
 		if sys.platform==_X:D='Menlo'if K else _AD
 		elif sys.platform.startswith(_d):import tkinter.font as a;T=set(a.families(A.root))if not hasattr(A,'_lnx_f')else A._lnx_f;A._lnx_f=T;D=_AH if K else next((A for A in('Ubuntu',_AE,_AF,_AG)if A in T),'Sans')
 		else:D=_A5 if K else B.get('font',_A4)
+		if not K and A.engine.state.get('ui_font_family'):D=A.engine.state['ui_font_family']
+		A._base_fam=D
 		U=_A0 if K else B.get('relief',_A0);b=2 if U in('raised','groove')else 1;A.F_MAIN.configure(family=D,size=C);A.F_BOLD.configure(family=D,size=C);A.F_SUB.configure(family=D,size=max(8,C-1));A.F_CAP.configure(family=D,size=max(8,C-2));A.F_TITLE.configure(family=D,size=C+4);M,F,G,N=A.F_MAIN,A.F_BOLD,A.F_SUB,A.F_CAP
 		try:A.root.option_add('*TCombobox*Listbox.font',M)
 		except Exception:0
@@ -348,6 +354,18 @@ class HomeGridApp(DialogsMixin):
 		except Exception:0
 		L=A.engine.state.get(_U,_V);A.root._cur_lang=L;A.root.title(tr(f"HomeGrid Backup v{SCRIPT_VER} (від {BUILD_DATE})",L));apply_widget_i18n(A.root,L);A.btn_stats.configure(text='\U0001f4ca \u041b\u043e\u043a\u0430\u043b\u044c\u043d\u043e'if L=='uk'else'\U0001f4ca Local Stats');A.btn_cstats.configure(text='\u26a1 \u0428\u0432\u0438\u0434\u043a\u0456\u0441\u0442\u044c'if L=='uk'else'\u26a1 Work Speed');A.btn_ops_hist.configure(text='\U0001f4cb \u0416\u0443\u0440\u043d\u0430\u043b'if L=='uk'else'\U0001f4cb Journal');A.btn_analyze.configure(text='\u2714 \u041f\u0435\u0440\u0435\u0432\u0456\u0440\u043a\u0430 SHA'if L=='uk'else'\u2714 Verify SHA');A.l_dir.configure(text='\u041b\u043e\u043a\u0430\u043b\u044c\u043d\u0430 \u043f\u0430\u043f\u043a\u0430:'if L=='uk'else'Local Folder:');fix_mac_buttons(A.root,B)
 		if hasattr(A,'_setup_native_menubar'):A._setup_native_menubar()
+		if hasattr(A,'_conn_grid')and A._conn_grid.winfo_exists():A._conn_grid.columnconfigure(0,minsize=max(106,C*11));A._conn_grid.columnconfigure(2,minsize=max(76,C*7));A._conn_grid.columnconfigure(3,minsize=max(128,C*13))
+		for _sg in('_last_disk_sig','_last_spark_sig','_last_pill_sig','_last_lb_sig'):setattr(A,_sg,_B)
+		def _reflow_now():
+			try:
+				if not A.root.winfo_exists():return
+				A._ignore_resize_until=time.time()+.5;A.root.update_idletasks()
+				if not Q and A.root.state()==_Y:
+					_rw,_rh=A.root.winfo_width(),A.root.winfo_height();_rx,_ry=A.root.winfo_x(),A.root.winfo_y()
+					if _rw>=500 and _rh>=350:A.root.geometry(f'{_rw+1}x{_rh}+{_rx}+{_ry}');A.root.update_idletasks();A.root.geometry(f'{_rw}x{_rh}+{_rx}+{_ry}')
+				A._center_log_vertically()
+			except Exception:0
+		A.root.after(20,_reflow_now)
 	def on_scan_btn_click(A):
 		D=getattr(A.engine,_AR,[])or[]
 		if not D:A.do_scan();return

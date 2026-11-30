@@ -1,5 +1,7 @@
-# patch-id: tonal-contrast-layers-3.08
-# [ФАЙЛ: gui/styles.py (v2.03 | 25.11.2026 19:40) — ТЕМЫ ОФОРМЛЕНИЯ, МАСШТАБ ЭКРАНА (DPI WIN7) И TOOLTIP]
+# patch-id: cap-ui-font-size-16-4.25
+# [ФАЙЛ: gui/styles.py (v2.05 | 01.12.2026 00:15)
+# patch-id: fix-manual-font-size-4.24
+# patch-id: tonal-contrast-layers-3.08 — ТЕМЫ ОФОРМЛЕНИЯ, МАСШТАБ ЭКРАНА (DPI WIN7) И TOOLTIP]
 _d='darwin'
 _c='<Enter>'
 _b='#0f172a'
@@ -34,7 +36,7 @@ import ctypes,os,tkinter as tk
 if os.name=='nt':from ctypes import wintypes
 from core.config import VALID_SCALES
 UI_SCALE_LABELS=[(_C,'Авто (під монітор і DPI)'),('800x600','800 × 600 (SVGA)'),('1024x600','1024 × 600 (Нетбук)'),('1024x768','1024 × 768 (XGA)'),('1280x720','1280 × 720 (HD 720p)'),('1366x768','1366 × 768 (WXGA)'),('1600x900','1600 × 900 (HD+)'),('1920x1080','1920 × 1080 (Full HD)'),('2560x1440','2560 × 1440 (2K QHD)')]
-UI_FONT_LABELS=[(0,'Авто (за розміром вікна)'),(8,'8 pt (Дуже дрібний)'),(9,'9 pt (Дрібний)'),(10,'10 pt (Стандартний)'),(11,'11 pt (Середній)'),(12,'12 pt (Великий)'),(14,'14 pt (Дуже великий)'),(16,'16 pt (Підвищений)'),(18,'18 pt (Крупний)'),(20,'20 pt (Дуже крупний)'),(22,'22 pt (Суперкрупний)'),(24,'24 pt (Гігантський)'),(26,'26 pt (Максимальний)')]
+UI_FONT_LABELS=[(0,'Авто (за розміром вікна)'),(8,'8 pt (Дуже дрібний)'),(9,'9 pt (Дрібний)'),(10,'10 pt (Стандартний)'),(11,'11 pt (Середній)'),(12,'12 pt (Великий)'),(14,'14 pt (Дуже великий)'),(16,'Максимальний')]
 PBAR_STYLE_LABELS=[('v8','Адаптивний градієнт (v8)')]
 THEMES={'dark':{'bg':'#090e1a',_D:'#11192b','card':'#1e2b45',_M:'#334463','text':_J,'muted':_W,_E:_K,_F:_X,_G:_Y,_H:_Z,_I:'#60a5fa',_N:'#0d1526',_O:'#090e1a',_P:_B,_Q:_B,_R:_V,_S:'#3b4d6e','font':_L,_T:'flat'},'light':{'bg':'#eef2f8',_D:_B,'card':'#e6ecf5',_M:'#cbd5e1','text':_b,'muted':'#64748b',_E:_K,_F:'#059669',_G:'#d97706',_H:'#dc2626',_I:_K,_N:'#f8fafc',_O:_a,_P:_B,_Q:_B,_R:'#e2e8f0',_S:'#94a3b8','font':_L,_T:'flat'}}
 def _calc_screen_metrics(root,scale_pref=_C,font_pref=0,live_outer_wh=_A):
@@ -67,7 +69,7 @@ def _calc_screen_metrics(root,scale_pref=_C,font_pref=0,live_outer_wh=_A):
 		if M!=_C and'x'in M:k,l=M.split('x',1);C=min(E,int(k));H=min(F,int(l))
 		else:C=min(E,max(900,int(E*.72)));H=min(F,max(600,int(F*.75)))
 		S=round(max(.8,min(1.6,C/I/128e1)),2);T=max(9,min(16,int(round(1e1*S))));a=int(O)if isinstance(O,int)and 8<=O<=28 else T
-	m=max(620,C-P);n=max(440,H-Q);N=C/I;U=H/I;o=8 if N<860 else 9 if N<1060 else 10 if N<1260 else max(11,min(15,int(N/80)));p=8 if U<620 else 9 if U<720 else max(10,min(15,int(U/52)));q=max(8,min(o,p));b=max(8,min(a,q));J=round(max(.76,min(1.45,b/10.5)),2);r,s=max(5,int(round(9*J))),max(2,int(round(4*J)));t,u=max(5,int(round(8*J))),max(1,int(round(3*J)));v=K+max(0,(E-C)//2);w=L+max(0,(F-H)//2);return{'wa_x':K,'wa_y':L,'sw':E,'sh':F,'outer_w':C,'outer_h':H,'win_w':m,'win_h':n,'pos_x':v,'pos_y':w,'scale_code':M,'font_sz':b,'k':J,'pad_x':r,'pad_y':s,'btn_px':t,'btn_py':u}
+	m=max(620,C-P);n=max(440,H-Q);N=C/I;U=H/I;o=8 if N<860 else 9 if N<1060 else 10 if N<1260 else max(11,min(15,int(N/80)));p=8 if U<620 else 9 if U<720 else max(10,min(15,int(U/52)));q=max(8,min(o,p));_has_uf=(isinstance(O,int)and 8<=O<=16);b=max(8,min(16,a))if _has_uf else max(8,min(a,q));J=round(max(.76,min(1.45,b/10.5)),2);r,s=max(5,int(round(9*J))),max(2,int(round(4*J)));t,u=max(5,int(round(8*J))),max(1,int(round(3*J)));v=K+max(0,(E-C)//2);w=L+max(0,(F-H)//2);return{'wa_x':K,'wa_y':L,'sw':E,'sh':F,'outer_w':C,'outer_h':H,'win_w':m,'win_h':n,'pos_x':v,'pos_y':w,'scale_code':M,'font_sz':b,'k':J,'pad_x':r,'pad_y':s,'btn_px':t,'btn_py':u}
 class ToolTip:
 	def __init__(A,widget,text):
 		C='+';B=widget
