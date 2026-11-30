@@ -347,6 +347,31 @@ def _copy_to_network(engine,out_file,sha_file):
 		if os.path.exists(F):shutil.copy2(F,os.path.join(A,os.path.basename(F)))
 		N=round(max(.1,time.time()-U),1);V=round(I/N,1);B.log(f"Мережеву копію збережено у: {A} ({N} с, {V} МБ/с)",_F)
 	except Exception as W:B.log(f"Попередження: не вдалося скопіювати у мережеву папку ({E}): {W}",_E)
+def _check_archive_size(engine,new_path,size_bytes,min_ratio=None):
+	try:
+		if min_ratio is None:min_ratio=float((getattr(engine,'state',{})or{}).get('min_archive_size_ratio',0.85))
+		if min_ratio<=0:return True
+		folder=os.path.dirname(os.path.abspath(new_path))
+		items=[]
+		for name in os.listdir(folder):
+			low=name.lower()
+			if low.endswith('.part')or not low.endswith(('.zip','.tar.zst')):continue
+			fp=os.path.join(folder,name)
+			if os.path.abspath(fp)==os.path.abspath(new_path):continue
+			try:st=os.stat(fp);items.append((st.st_mtime,st.st_size))
+			except OSError:pass
+		items.sort()
+		sizes=[s for _,s in items[-3:]]
+		if len(sizes)<3:return True
+		median=sorted(sizes)[len(sizes)//2]
+		if median>0 and size_bytes<median*min_ratio:
+			msg=f"Архів підозріло малий: {size_bytes/1048576:.1f} МБ при типовому {median/1048576:.1f} МБ (ротацію старих копій пропущено)"
+			engine.log(msg,_E)
+			try:_desktop_notify(_n,msg)
+			except Exception:pass
+			return False
+	except Exception:pass
+	return True
 def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 	AQ='archive_download';AP='download_url';u='timeout';a=bdir;Z=job_id;S=operation_id;R='ready';I=srv;C=srv_label;A=engine;A.log(f"Збірка архіву на сервері {C}...",_H);E='';b=time.time();T={'db':_C,_h:_C,_x:_C,'history':_C,_b:_C,_i:_C,_c:_C};H=0;U=0;J=0;v=1.5
 	_pk=0;_lost=False;_rst=0
@@ -429,7 +454,7 @@ def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 		if not _is_slow_or_cloud_path(l)and AB>=AW:k=os.path.join(l,_y);os.makedirs(k,exist_ok=_A);A9=_A;A.log('Спершу завантажу та перевірю у тимчасову локальну папку, а потім перенесу у папку призначення.',_E);AX='увімкнено тільки мережеву папку'if AA else'папка знаходиться у хмарному або мережевому сховищі';A.log(f"Режим ({AX}): спершу завантажу та перевірю у тимчасовій папці на SSD, а потім перенесу в папку призначення.",_E)
 	m=os.path.join(k,os.path.basename(M))if A9 else M;G=m+'.part';AC=A.state['client_token']or DEFAULT_TOK;AY=A.state[_P];AZ=D.get('download_token')or AC;n=f"{I}{D[AP]}"if D.get(AP)else f"{I}/api/migration/export?_t={int(time.time()*1000)}&job_id={Z}&_download_token={AZ}";from core.network import set_socket_buffer_kb as Aa;Aa(64);A.log(f"Завантаження архіву TAR.ZST з {C}...",_H);Al=time.time();_record_cloud_event(A,S,_M,stage=AQ);o=float(H)if H>0 else _C;N=7;AD=10,15,20,25,25,25;_saved_r=(D.get('sha256')or'').strip().lower();_dl_base=0
 	for O in range(1,N+1):
-		_ex_sz=os.path.getsize(G)if os.path.exists(G)else 0
+		_ex_sz=os.path.getsize(G);		_size_ok=_check_archive_size(A,G,_ex_sz)if os.path.exists(G)else 0
 		if H>0 and _ex_sz>=H:
 			try:os.remove(G)
 			except OSError:0
