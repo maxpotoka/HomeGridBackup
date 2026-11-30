@@ -1,3 +1,7 @@
+# patch-id: auto-detect-archive-magic-4.19
+# [ФАЙЛ: core/config.py (v4.19.0 | 30.11.2026 11:50)]
+# patch-id: archive-format-selector-4.18
+# [ФАЙЛ: core/config.py (v4.18.0 | 30.11.2026 11:44)]
 # patch-id: auto-gui-mode-with-display-4.11
 # patch-id: smart-bottleneck-4.06
 # patch-id: chart-journal-only-4.05
@@ -150,8 +154,8 @@ try:
 	if IS_MAC and not os.environ.get('HGB_MAC_KEYCHAIN'):raise RuntimeError('macOS unsigned binary uses .env 0600')
 	import keyring;KEYRING_SERVICE=_AI;keyring.get_keyring();HAS_KEYRING=_A
 except Exception:keyring=_S;KEYRING_SERVICE=_AI;HAS_KEYRING=_B
-SCRIPT_VER='4.17.0'
-BUILD_DATE='29.11.2026 12:26'
+SCRIPT_VER='4.19.0'
+BUILD_DATE='30.11.2026 11:50'
 DEFAULT_TOK='pK5hquN9wdrSgIr55FR0WyL16qnpC_cEf1Y6jUjyd14'
 IS_ANDROID='ANDROID_ARGUMENT'in os.environ or'ANDROID_ROOT'in os.environ or os.path.exists('/system/build.prop')
 if IS_ANDROID:_and_dl='/storage/emulated/0/Download';_and_base=_and_dl if os.path.isdir(_and_dl)else os.path.expanduser('~');DEFAULT_BACKUP_DIR=os.path.join(_and_base,_q);SECURE_DIR=os.path.join(os.path.expanduser('~'),_AJ)

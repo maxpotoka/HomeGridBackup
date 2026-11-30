@@ -1,3 +1,5 @@
+# patch-id: auto-detect-archive-magic-4.19
+# [ФАЙЛ: core/backup.py (v2.42 | 30.11.2026 11:50)]
 # patch-id: compact-archive-name-hgb-4.10
 # patch-id: remove-corrupt-tarzst-4.08
 # patch-id: fix-network-backup-copy-4.08
@@ -244,8 +246,9 @@ def verify_single_archive(zip_path,progress_callback=_D,overall_start=0,overall_
 		K=B;C=int(min(99,(overall_start+I)*1e2/R))if R else 0;Q(C,f"{Y} {I/1048576.:.1f} МБ: {A}")
 	try:
 		with open(D,'rb',buffering=max(1048576,L))as a:
+			_m4=a.read(4);a.seek(0)
 			M=_HashingReader(a)
-			if D.lower().endswith('.tar.zst'):
+			if _m4==b'\x28\xb5\x2f\xfd'or D.lower().endswith('.tar.zst'):
 				N=1
 				try:
 					import zstandard as _zst,tarfile as _tf
@@ -458,7 +461,7 @@ def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 		except OSError:AB=0
 		AW=int(H*1.25)+104857600 if H>0 else 536870912
 		if not _is_slow_or_cloud_path(l)and AB>=AW:k=os.path.join(l,_y);os.makedirs(k,exist_ok=_A);A9=_A;A.log('Спершу завантажу та перевірю у тимчасову локальну папку, а потім перенесу у папку призначення.',_E);AX='увімкнено тільки мережеву папку'if AA else'папка знаходиться у хмарному або мережевому сховищі';A.log(f"Режим ({AX}): спершу завантажу та перевірю у тимчасовій папці на SSD, а потім перенесу в папку призначення.",_E)
-	m=os.path.join(k,os.path.basename(M))if A9 else M;G=m+'.part';AC=A.state['client_token']or DEFAULT_TOK;AY=A.state[_P];AZ=D.get('download_token')or AC;n=f"{I}{D[AP]}"if D.get(AP)else f"{I}/api/migration/export?_t={int(time.time()*1000)}&job_id={Z}&_download_token={AZ}";from core.network import set_socket_buffer_kb as Aa;Aa(64);A.log(f"Завантаження архіву TAR.ZST з {C}...",_H);Al=time.time();_record_cloud_event(A,S,_M,stage=AQ);o=float(H)if H>0 else _C;N=7;AD=10,15,20,25,25,25;_saved_r=(D.get('sha256')or'').strip().lower();_dl_base=0
+	m=os.path.join(k,os.path.basename(M))if A9 else M;G=m+'.part';AC=A.state['client_token']or DEFAULT_TOK;AY=A.state[_P];AZ=D.get('download_token')or AC;n=f"{I}{D[AP]}"if D.get(AP)else f"{I}/api/migration/export?_t={int(time.time()*1000)}&job_id={Z}&_download_token={AZ}";from core.network import set_socket_buffer_kb as Aa;Aa(64);_flbl=_archive_fmt(A.state).upper();A.log(f"Завантаження архіву {_flbl} з {C}...",_H);Al=time.time();_record_cloud_event(A,S,_M,stage=AQ);o=float(H)if H>0 else _C;N=7;AD=10,15,20,25,25,25;_saved_r=(D.get('sha256')or'').strip().lower();_dl_base=0
 	for O in range(1,N+1):
 		_ex_sz=os.path.getsize(G)if os.path.exists(G)else 0
 		if H>0 and _ex_sz>=H:
@@ -505,7 +508,23 @@ def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 			P=_B;X='SHA-256 не збігається з контрольним хешем сервера'
 			if os.path.exists(G):os.remove(G)
 		if P and s:
-			os.replace(G,m);t=max(.05,_net_t if _net_t>.05 else time.time()-p);_dl_got=max(1,L-_dl_base)
+			os.replace(G,m)
+			try:
+				with open(m,'rb')as _hf:_h4=_hf.read(4)
+				if _h4==b'\x28\xb5\x2f\xfd'and M.lower().endswith('.zip'):
+					_nb=M[:-4]+'.tar.zst';_ni=1
+					while os.path.exists(_nb):_nb=f"{M[:-4]}_{_ni}.tar.zst";_ni+=1
+					_nm=os.path.join(os.path.dirname(m),os.path.basename(_nb))
+					if _nm!=m:os.replace(m,_nm);m=_nm
+					M=_nb;A.log('Сервер повернув архів у форматі TAR.ZST (формат ZIP не підтримується сервером).',_E)
+				elif _h4[:2]==b'PK'and M.lower().endswith('.tar.zst'):
+					_nb=M[:-8]+'.zip';_ni=1
+					while os.path.exists(_nb):_nb=f"{M[:-8]}_{_ni}.zip";_ni+=1
+					_nm=os.path.join(os.path.dirname(m),os.path.basename(_nb))
+					if _nm!=m:os.replace(m,_nm);m=_nm
+					M=_nb
+			except OSError:0
+			t=max(.05,_net_t if _net_t>.05 else time.time()-p);_dl_got=max(1,L-_dl_base)
 			if hasattr(A,_z):A._last_srv_timings[_j]=t
 			A.log(f"Архів завантажено: {L/1048576.:.2f} МБ за {round(t,1)} с",_F);_record_cloud_event(A,S,_J,stage=AQ,archive=M,size_mb=L/1048576.,size_bytes=L,duration_sec=t,speed_mbps=_dl_got/1048576./max(t,.001));return m,M,AN
 		if P and not s:
@@ -536,8 +555,9 @@ def run_backup_task(engine,raw_url=_D,force_skip=_B,skip_cleanup=_B,auto_quiet=_
 		AM=time.time();_record_cloud_event(A,C,_M,stage=AC);k,AN,AO=_backup_stage1_prepare(A,raw_url,force_skip);_record_cloud_event(A,C,_J,stage=AC,duration_sec=time.time()-AM,result=g);AP=time.time();_record_cloud_event(A,C,'milestone',stage='server_job_ready');AQ,H,l=_download_backup_zip(A,k,AN,AO,j,C);B=AQ;S=time.time();M=os.path.getsize(B);D=M/1048576.;_record_cloud_event(A,C,_M,stage=AD,archive=B);_record_cloud_event(A,C,_M,stage=AE,archive=B);m,AR=(1,97);A.set_progress(m,f"Перевірка CRC32 + SHA-256: 0.0 / {D:.1f} МБ");AS=0;n=time.time()
 		_vbuf=65536
 		with open(B,'rb',buffering=_vbuf)as AT:
+			_m4b=AT.read(4);AT.seek(0)
 			K=_HashingReader(AT)
-			if B.lower().endswith('.tar.zst'):
+			if _m4b==b'\x28\xb5\x2f\xfd'or B.lower().endswith('.tar.zst'):
 				G=1
 				try:
 					import zstandard as _zst,tarfile as _tf

@@ -103,3 +103,5 @@ __pycache__/
 patch_rules_local.md
 config.json
 .env
+*.log
+crash.log
