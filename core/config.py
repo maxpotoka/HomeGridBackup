@@ -397,7 +397,7 @@ def load_state():
 			if isinstance(A.get(_H),int)and(A[_H]==0 or 8<=A[_H]<=28):B[_H]=A[_H]
 			if isinstance(A.get(_i),bool):B[_i]=A[_i]
 			if A.get(_l)in VALID_PBAR_STYLES:B[_l]=A[_l]
-			B['archive_format']='tar.zst'
+			B['archive_format']=A.get('archive_format')if A.get('archive_format')in('zip','tar.zst')else'tar.zst'
 			if A.get(_f)in(O,'direct','permanent'):B[_f]=A[_f]
 			if A.get(_j)in VALID_TRAY_BACKENDS:B[_j]=A[_j]
 			for F in(_s,_k,_AD,_AE,_AF,_AG,_AC,_A2,_A3,_A5,'global_speed_optin','d1_use_cache','show_bottleneck','direct_cloud_write','stats_min_archive_mb','stats_min_ratio'):
