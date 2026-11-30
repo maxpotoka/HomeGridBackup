@@ -1,5 +1,6 @@
+# patch-id: auto-detect-server-format-4.20
+# [ФАЙЛ: core/backup.py (v2.43 | 30.11.2026 12:00)]
 # patch-id: auto-detect-archive-magic-4.19
-# [ФАЙЛ: core/backup.py (v2.42 | 30.11.2026 11:50)]
 # patch-id: compact-archive-name-hgb-4.10
 # patch-id: remove-corrupt-tarzst-4.08
 # patch-id: fix-network-backup-copy-4.08
@@ -39,9 +40,24 @@ _j='dl_t0'
 _i='packing'
 _h='preparing'
 _g=('.zip','.tar.zst')
-def _archive_fmt(state):
-	f=str(state.get('archive_format')or'tar.zst').strip().lower()
-	return f if f in('zip','tar.zst')else'tar.zst'
+def _archive_fmt(state,base=''):
+	cached=(state.get('srv_fmt')or{}).get(base)if base else None
+	if cached in('zip','tar.zst'):return cached
+	return'zip'if str(state.get('archive_format')or'auto').lower()=='zip'else'tar.zst'
+def _prepare_export(A,base):
+	pref=str(A.state.get('archive_format')or'auto').strip().lower()
+	order=[_archive_fmt(A.state,base)]
+	if pref=='auto':order+=[f for f in('tar.zst','zip')if f not in order]
+	last=(order[0],0,'','')
+	for fmt in order:
+		ok,code,body,_,err,_=invoke_http(f"{base}/api/migration/export/prepare?format={fmt}",A.state,_L,json.dumps({'format':fmt}),timeout=15.)
+		try:jd=json.loads(body or'{}')
+		except Exception:jd={}
+		if isinstance(jd,dict)and jd.get(_q):
+			cache=dict(A.state.get('srv_fmt')or{});cache[base]=fmt;A.state['srv_fmt']=cache;A.state[_Z]=_A
+			return fmt,code,body,err
+		last=(fmt,code,body,err)
+	return last
 _f='stop'
 _e='backup_dir'
 _d='pcloud'
@@ -185,7 +201,7 @@ def _backup_stage1_prepare(engine,raw_url,force_skip):
 			if _fr0<_est_b:raise RuntimeError(f"\u041d\u0435\u0434\u043e\u0441\u0442\u0430\u0442\u043d\u044c\u043e \u0432\u0456\u043b\u044c\u043d\u043e\u0433\u043e \u043c\u0456\u0441\u0446\u044f \u043d\u0430 \u0434\u0438\u0441\u043a\u0443 ({_fr0/1048576.:.1f} \u041c\u0411, \u043f\u043e\u0442\u0440\u0456\u0431\u043d\u043e ~{_est_b/1048576.:.0f} \u041c\u0411).")
 	except RuntimeError:raise
 	except Exception:0
-	A.set_progress(_D,'\u0417\u0430\u043f\u0438\u0442 \u043d\u0430 \u043f\u0456\u0434\u0433\u043e\u0442\u043e\u0432\u043a\u0443 \u0440\u0435\u0437\u0435\u0440\u0432\u043d\u043e\u0457 \u043a\u043e\u043f\u0456\u0457...');fmt_q=_archive_fmt(A.state);B,L,D,B,V,B=invoke_http(f"{C}/api/migration/export/prepare?format={fmt_q}",A.state,_L,json.dumps({'format':fmt_q}),timeout=15.);M=_B
+	A.set_progress(_D,'\u0417\u0430\u043f\u0438\u0442 \u043d\u0430 \u043f\u0456\u0434\u0433\u043e\u0442\u043e\u0432\u043a\u0443 \u0440\u0435\u0437\u0435\u0440\u0432\u043d\u043e\u0457 \u043a\u043e\u043f\u0456\u0457...');_fmt_used,L,D,V=_prepare_export(A,C);M=_B
 	while D and _o in D:
 		if A.state[_V]:G=A.state[_V]
 		elif not M and A.state[_Q]:G=A.state[_Q];M=_A
@@ -200,7 +216,7 @@ def _backup_stage1_prepare(engine,raw_url,force_skip):
 			continue
 		A.state[_V]=G;save_server_auth(A.state,C);A.state[_Z]=_A
 		if X:A.state[_P]=X
-		fmt_q=_archive_fmt(A.state);B,L,D,B,V,B=invoke_http(f"{C}/api/migration/export/prepare?format={fmt_q}",A.state,_L,json.dumps({'format':fmt_q}),timeout=15.)
+		_fmt_used,L,D,V=_prepare_export(A,C)
 	if not D or not D.strip():raise RuntimeError(f"Помилка підготовки (порожня відповідь сервера, HTTP {L}): {V}")
 	try:l=json.loads(D)
 	except Exception:m=re.sub('\\s+',' ',re.sub(_p,' ',D)).strip()[:120];raise RuntimeError(f"\u0421\u0435\u0440\u0432\u0435\u0440 \u043f\u043e\u0432\u0435\u0440\u043d\u0443\u0432 \u043d\u0435\u043a\u043e\u0440\u0435\u043a\u0442\u043d\u0443 \u0432\u0456\u0434\u043f\u043e\u0432\u0456\u0434\u044c \u0437\u0430\u043c\u0456\u0441\u0442\u044c JSON (HTTP {L}): {m or 'порожньо'}. П\u0435\u0440\u0435\u0432\u0456\u0440\u0442\u0435 \u0430\u0434\u0440\u0435\u0441\u0443, \u043f\u043e\u0440\u0442 \u0441\u0435\u0440\u0432\u0435\u0440\u0430 \u0430\u0431\u043e \u043c\u0435\u0440\u0435\u0436\u0443.")
@@ -396,7 +412,7 @@ def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 			_lost=False;_rst+=1
 			if _rst>3:raise RuntimeError(f"Сервер {C} не відновив збірку після 3 перезапусків")
 			A.log(f"Зв'язок із {C} відновлено. Перезапуск задачі збірки архіву ({_rst}/3)...",_E)
-			fmt_q=_archive_fmt(A.state);B,B,K,B,y,B=invoke_http(f"{I}/api/migration/export/prepare?format={fmt_q}",A.state,_L,json.dumps({'format':fmt_q}),timeout=2e1)
+			fmt_q=_archive_fmt(A.state,I);B,B,K,B,y,B=invoke_http(f"{I}/api/migration/export/prepare?format={fmt_q}",A.state,_L,json.dumps({'format':fmt_q}),timeout=2e1)
 			if not K or not K.strip():raise RuntimeError(f"Помилка перезапуску збірки: {y}")
 			try:Z=json.loads(K).get(_q)
 			except Exception:raise RuntimeError('Сервер повернув некоректну відповідь під час перезапуску збірки.')
@@ -412,13 +428,13 @@ def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 			if d in('backup_job_not_found',u)and U<4:
 				U+=1;x=(15 if d==u else 4)*U;AS='Час збірки на сервері вичерпано'if d==u else'Сервер скинув завдання';A.log(f"{AS} ({C}). Повтор {U}/4 через {x} с...",_E)
 				for i in range(x,0,-1):A.set_progress(_D,f"[{C}] Перезапуск збірки ({U}/4) через {i} с...");time.sleep(1.)
-				fmt_q=_archive_fmt(A.state);B,B,K,B,y,B=invoke_http(f"{I}/api/migration/export/prepare?format={fmt_q}",A.state,_L,json.dumps({'format':fmt_q}),timeout=2e1)
+				fmt_q=_archive_fmt(A.state,I);B,B,K,B,y,B=invoke_http(f"{I}/api/migration/export/prepare?format={fmt_q}",A.state,_L,json.dumps({'format':fmt_q}),timeout=2e1)
 				if K and _o in K:
 					z=A.state.get(_V)or A.state.get(_Q)or''
 					if z:
 						B,B,B,A0,B,B=invoke_http(f"{I}/api/auth/editor/unlock",A.state,_L,json.dumps({_U:z}),I,f"{I}/service.html",1e1)
 						if A0:A.state[_P]=A0
-						fmt_q=_archive_fmt(A.state);B,B,K,B,y,B=invoke_http(f"{I}/api/migration/export/prepare?format={fmt_q}",A.state,_L,json.dumps({'format':fmt_q}),timeout=2e1)
+						fmt_q=_archive_fmt(A.state,I);B,B,K,B,y,B=invoke_http(f"{I}/api/migration/export/prepare?format={fmt_q}",A.state,_L,json.dumps({'format':fmt_q}),timeout=2e1)
 				if not K or not K.strip():raise RuntimeError(f"Помилка повторної підготовки: {y}")
 				try:Z=json.loads(K).get(_q)
 				except Exception:raise RuntimeError('Сервер повернув некоректну відповідь під час повторного запуску.')
@@ -452,7 +468,7 @@ def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 			if _fr_b<_need_b:raise RuntimeError(f"\u041d\u0435\u0434\u043e\u0441\u0442\u0430\u0442\u043d\u044c\u043e \u0432\u0456\u043b\u044c\u043d\u043e\u0433\u043e \u043c\u0456\u0441\u0446\u044f \u043d\u0430 \u0434\u0438\u0441\u043a\u0443 ({_fr_b/1048576.:.1f} \u041c\u0411).")
 	except RuntimeError:raise
 	except Exception:0
-	A7=format_backup_dt(datetime.now());_ext='.zip'if _archive_fmt(A.state)=='zip'else'.tar.zst';M=os.path.join(a,f"hgb_{A7}{_ext}");A8=1
+	A7=format_backup_dt(datetime.now());_ext='.zip'if _archive_fmt(A.state,I)=='zip'else'.tar.zst';M=os.path.join(a,f"hgb_{A7}{_ext}");A8=1
 	while os.path.exists(M):M=os.path.join(a,f"hgb_{A7}_{A8}{_ext}");A8+=1
 	import tempfile as AV;A9=_B;k=a;AA=not bool(A.state.get(_O,_A))and bool(A.state.get(_T))and bool((A.state.get(_K)or'').strip())
 	if not bool(A.state.get('direct_cloud_write',_B))and(_is_slow_or_cloud_path(a)or AA):
@@ -461,7 +477,7 @@ def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 		except OSError:AB=0
 		AW=int(H*1.25)+104857600 if H>0 else 536870912
 		if not _is_slow_or_cloud_path(l)and AB>=AW:k=os.path.join(l,_y);os.makedirs(k,exist_ok=_A);A9=_A;A.log('Спершу завантажу та перевірю у тимчасову локальну папку, а потім перенесу у папку призначення.',_E);AX='увімкнено тільки мережеву папку'if AA else'папка знаходиться у хмарному або мережевому сховищі';A.log(f"Режим ({AX}): спершу завантажу та перевірю у тимчасовій папці на SSD, а потім перенесу в папку призначення.",_E)
-	m=os.path.join(k,os.path.basename(M))if A9 else M;G=m+'.part';AC=A.state['client_token']or DEFAULT_TOK;AY=A.state[_P];AZ=D.get('download_token')or AC;n=f"{I}{D[AP]}"if D.get(AP)else f"{I}/api/migration/export?_t={int(time.time()*1000)}&job_id={Z}&_download_token={AZ}";from core.network import set_socket_buffer_kb as Aa;Aa(64);_flbl=_archive_fmt(A.state).upper();A.log(f"Завантаження архіву {_flbl} з {C}...",_H);Al=time.time();_record_cloud_event(A,S,_M,stage=AQ);o=float(H)if H>0 else _C;N=7;AD=10,15,20,25,25,25;_saved_r=(D.get('sha256')or'').strip().lower();_dl_base=0
+	m=os.path.join(k,os.path.basename(M))if A9 else M;G=m+'.part';AC=A.state['client_token']or DEFAULT_TOK;AY=A.state[_P];AZ=D.get('download_token')or AC;n=f"{I}{D[AP]}"if D.get(AP)else f"{I}/api/migration/export?_t={int(time.time()*1000)}&job_id={Z}&_download_token={AZ}";from core.network import set_socket_buffer_kb as Aa;Aa(64);_flbl=_archive_fmt(A.state,I).upper();A.log(f"Завантаження архіву {_flbl} з {C}...",_H);Al=time.time();_record_cloud_event(A,S,_M,stage=AQ);o=float(H)if H>0 else _C;N=7;AD=10,15,20,25,25,25;_saved_r=(D.get('sha256')or'').strip().lower();_dl_base=0
 	for O in range(1,N+1):
 		_ex_sz=os.path.getsize(G)if os.path.exists(G)else 0
 		if H>0 and _ex_sz>=H:
