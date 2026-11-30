@@ -364,7 +364,7 @@ def _dir_usable(path):
 		return True
 	except OSError:return False
 def load_state():
-	A={};O='trash';J='pcloud';B={_E:'',_F:[],_T:[],'server_pins_json':'',_U:[],_L:0,_M:.0,_x:'',_y:'',_z:'',_A0:'',_D:DEFAULT_BACKUP_DIR,_K:'',_V:_A,_G:0,_N:'',_W:_B,_O:'',_X:_B,_Y:0,_Z:.0,_a:_A,_b:_J,_c:_B,_d:J,_A2:_A,_A3:_A,_A4:0,_P:.0,_A5:_A,_e:_A1,_Q:uuid.uuid4().hex,_A6:5,_A7:7,_A8:2,_A9:4,_AA:12,_AB:3,_f:O,_g:'en',_R:'dark',_h:_J,_H:0,_i:_A,_AC:_A,_j:_J,_s:_B,_k:_B,'hw_auto_notice':'','global_speed_optin':_B,'d1_use_cache':_A,'show_bottleneck':_A,'direct_cloud_write':_B,'min_archive_size_ratio':0.85,_l:'v8','archive_format':'tar.zst',_AD:_A,_AE:_B,_t:'03:00',_m:_w,_AF:_A,_AG:_B,_n:6,_o:'none',_I:_B};K=os.path.join(DEFAULT_BACKUP_DIR,_AK);E=CFG_FILE if os.path.exists(CFG_FILE)else LEGACY_CFG_FILE if os.path.exists(LEGACY_CFG_FILE)else K if os.path.exists(K)else''
+	A={};O='trash';J='pcloud';B={_E:'',_F:[],_T:[],'server_pins_json':'',_U:[],_L:0,_M:.0,_x:'',_y:'',_z:'',_A0:'',_D:DEFAULT_BACKUP_DIR,_K:'',_V:_A,_G:0,_N:'',_W:_B,_O:'',_X:_B,_Y:0,_Z:.0,_a:_A,_b:_J,_c:_B,_d:J,_A2:_A,_A3:_A,_A4:0,_P:.0,_A5:_A,_e:_A1,_Q:uuid.uuid4().hex,_A6:5,_A7:7,_A8:2,_A9:4,_AA:12,_AB:3,_f:O,_g:'en',_R:'dark',_h:_J,_H:0,_i:_A,_AC:_A,_j:_J,_s:_B,_k:_B,'hw_auto_notice':'','global_speed_optin':_B,'d1_use_cache':_A,'show_bottleneck':_A,'direct_cloud_write':_B,'stats_min_archive_mb':10.0,'stats_min_ratio':0.5,'min_archive_size_ratio':0.85,_l:'v8','archive_format':'tar.zst',_AD:_A,_AE:_B,_t:'03:00',_m:_w,_AF:_A,_AG:_B,_n:6,_o:'none',_I:_B};K=os.path.join(DEFAULT_BACKUP_DIR,_AK);E=CFG_FILE if os.path.exists(CFG_FILE)else LEGACY_CFG_FILE if os.path.exists(LEGACY_CFG_FILE)else K if os.path.exists(K)else''
 	if E:
 		try:
 			with open(E,'r',encoding=_C)as P:A=json.load(P)
@@ -400,7 +400,7 @@ def load_state():
 			B['archive_format']='tar.zst'
 			if A.get(_f)in(O,'direct','permanent'):B[_f]=A[_f]
 			if A.get(_j)in VALID_TRAY_BACKENDS:B[_j]=A[_j]
-			for F in(_s,_k,_AD,_AE,_AF,_AG,_AC,_A2,_A3,_A5,'global_speed_optin','d1_use_cache','show_bottleneck','direct_cloud_write'):
+			for F in(_s,_k,_AD,_AE,_AF,_AG,_AC,_A2,_A3,_A5,'global_speed_optin','d1_use_cache','show_bottleneck','direct_cloud_write','stats_min_archive_mb','stats_min_ratio'):
 				if isinstance(A.get(F),bool):B[F]=A[F]
 			L=str(A.get(_t)or'').strip()
 			if':'in L:
@@ -409,6 +409,8 @@ def load_state():
 			if A.get(_m)in(_w,'--silent'):B[_m]=A[_m]
 			if A.get(_n)in(2,4,5,6,7,8,9):B[_n]=A[_n]
 			if isinstance(A.get(_P),(int,float))and A[_P]>=0:B[_P]=round(float(A[_P]),2)
+			if isinstance(A.get('stats_min_archive_mb'),(int,float))and float(A['stats_min_archive_mb'])>=0:B['stats_min_archive_mb']=round(float(A['stats_min_archive_mb']),1)
+			if isinstance(A.get('stats_min_ratio'),(int,float))and 0<=float(A['stats_min_ratio'])<=0.99:B['stats_min_ratio']=round(float(A['stats_min_ratio']),2)
 			if isinstance(A.get('min_archive_size_ratio'),(int,float))and 0<=float(A['min_archive_size_ratio'])<=0.99:B['min_archive_size_ratio']=round(float(A['min_archive_size_ratio']),2)
 			for D in(_A6,_A4,_A7,_A8,_A9,_AA,_AB):
 				if D in A and isinstance(A[D],int)and A[D]>=0:B[D]=A[D]

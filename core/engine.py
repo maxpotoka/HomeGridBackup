@@ -139,6 +139,10 @@ class BackupEngine:
 				except Exception:C={_G:_B}
 			with A.lock:A._dest_stats={_R:G,_S:H,_Z:C}
 			A._dest_stats_event.wait(15e1)
+	def _stats_threshold_mb(A):
+		sizes=sorted(it[_T]for it in A.get_archive_snapshot()if it.get(_T,0)>0)
+		median_mb=(sizes[len(sizes)//2]/1048576.0)if len(sizes)>=3 else 0.0
+		return max(float(A.state.get('stats_min_archive_mb',10)or 0),median_mb*float(A.state.get('stats_min_ratio',0.5)or 0))
 	def get_storage_stats(A,force=_B):
 		B=A.state[_F];C=time.time();G=not force and A._storage_stats_cache is not _A and A._storage_stats_cache_dir==B and C-A._storage_stats_cache_time<12.
 		if G:return A._storage_stats_cache
@@ -195,7 +199,7 @@ class BackupEngine:
 		A._last_backup_cache=B;A._last_backup_cache_time=G;A._last_backup_cache_dir=C;A._last_backup_cache_lang=A.state.get(_E,_H);return B
 	def get_backup_size_series(A,limit=60,days=0):
 		from core.config import get_logs_dir
-		pts=[];seen=set()
+		pts=[];seen=set();skipped=set();thr=A._stats_threshold_mb()
 		def _fn_ts(name_s,fallback_ts):
 			m_fn=re.search(r'(\d{8})[_-](\d{6})',name_s)
 			if m_fn:
@@ -204,7 +208,8 @@ class BackupEngine:
 			return fallback_ts
 		for it in A.get_archive_snapshot():
 			fn=it.get('name')or'';mb=round(float(it.get(_T)or 0)/1048576.0,1)
-			if not fn or fn in seen or mb<=0:continue
+			if not fn or fn in seen or fn in skipped or mb<=0:continue
+			if mb<thr:skipped.add(fn);continue
 			seen.add(fn);ts_v=_fn_ts(fn,float(it.get(_V)or 0));dt_o=datetime.fromtimestamp(ts_v)
 			pts.append((ts_v,dt_o.strftime('%d.%m'),mb,fn,dt_o.strftime('%d.%m.%Y %H:%M:%S')))
 		for op in(getattr(A,_I,[])or[]):
@@ -213,7 +218,10 @@ class BackupEngine:
 			mb=float(op.get(_Y)or 0.0)
 			if mb<=0:continue
 			det=os.path.basename(str(op.get(_X)or'').partition(' (').__getitem__(0).strip())
-			if det and det in seen:continue
+			if det and(det in seen or det in skipped):continue
+			if mb<thr:
+				if det:skipped.add(det)
+				continue
 			if det:seen.add(det)
 			ts=str(op.get(_O,'')).strip();lbl=ts[:5]if len(ts)>=5 else ts
 			try:ts_v=datetime.strptime(ts,_W).timestamp()
@@ -227,14 +235,16 @@ class BackupEngine:
 					if '.zip'not in ln and '.tar.zst'not in ln:continue
 					if '.part'in ln.lower():continue
 					m1=re.search(r'\[(\d{4}-(\d{2})-(\d{2})\s+(\d{2}:\d{2})[^\]]*)\].*?([a-za-z0-9_.-]+\.(?:zip|tar\.zst)).*?([0-9]+(?:\.[0-9]+)?)\s*(?:\u041c\u0411|mb)',ln,re.I)
-					if m1 and m1.group(5)not in seen:
+					if m1 and m1.group(5)not in seen and m1.group(5)not in skipped:
+						_mb_l=round(float(m1.group(6)),1)
+						if _mb_l<thr:skipped.add(m1.group(5));continue
 						seen.add(m1.group(5));lbl=f'{m1.group(3)}.{m1.group(2)}';raw_dt=m1.group(1).strip()
 						try:dt_l=datetime.strptime(raw_dt[:19],'%Y-%m-%d %H:%M:%S');ts_v=dt_l.timestamp();ts_f=dt_l.strftime('%d.%m.%Y %H:%M:%S')
 						except Exception:
 							try:dt_l=datetime.strptime(raw_dt[:16],'%Y-%m-%d %H:%M');ts_v=dt_l.timestamp();ts_f=dt_l.strftime(_W)
 							except Exception:ts_v=0.0;ts_f=raw_dt
 						ts_v=_fn_ts(m1.group(5),ts_v)
-						pts.append((ts_v,lbl,round(float(m1.group(6)),1),m1.group(5),ts_f))
+						pts.append((ts_v,lbl,_mb_l,m1.group(5),ts_f))
 			except Exception:0
 		pts.sort(key=lambda x:(x[0],x[4],x[3]))
 		if days and int(days)>0:
@@ -249,12 +259,15 @@ class BackupEngine:
 		for _ in range(6):
 			keys.append(f"{y:04d}-{m:02d}");m-=1
 			if m==0:m,y=12,y-1
-		keys.reverse();by_m={k:[0.0,0]for k in keys};seen=set()
+		keys.reverse();by_m={k:[0.0,0]for k in keys};seen=set();skipped=set();thr=A._stats_threshold_mb()
 		for op in(getattr(A,'op_history',[])or[]):
 			if not isinstance(op,dict)or op.get(_L)!=_Q:continue
 			mb=float(op.get(_Y)or 0.0)
 			if mb<=0:continue
 			det=os.path.basename(str(op.get(_X)or'').split(' (')[0].strip())
+			if mb<thr:
+				if det:skipped.add(det)
+				continue
 			if det:seen.add(det)
 			try:ym=_dt.strptime(str(op.get(_O,'')),_W).strftime('%Y-%m')
 			except Exception:ym=''
@@ -266,13 +279,17 @@ class BackupEngine:
 					for ln in f:
 						if '.zip'not in ln and '.tar.zst'not in ln:continue
 						m1=re.search(r'\[(\d{4}-\d{2})-\d{2}.*?\].*?([A-Za-z0-9_.-]+\.(?:zip|tar\.zst)).*?([0-9]+(?:\.[0-9]+)?)\s*(?:МБ|MB)',ln)
-						if m1 and m1.group(2)not in seen and m1.group(1)in by_m:
-							seen.add(m1.group(2));by_m[m1.group(1)][0]+=float(m1.group(3));by_m[m1.group(1)][1]+=1
+						if m1 and m1.group(2)not in seen and m1.group(2)not in skipped and m1.group(1)in by_m:
+							_vm=float(m1.group(3))
+							if _vm<thr:skipped.add(m1.group(2));continue
+							seen.add(m1.group(2));by_m[m1.group(1)][0]+=_vm;by_m[m1.group(1)][1]+=1
 			except Exception:0
 		for it in A.get_archive_snapshot():
-			if it['name']in seen:continue
+			if it['name']in seen or it['name']in skipped:continue
+			_ms=it[_T]/1048576.0
+			if _ms<thr:skipped.add(it['name']);continue
 			ym=_dt.fromtimestamp(it[_V]).strftime('%Y-%m')
-			if ym in by_m:seen.add(it['name']);by_m[ym][0]+=it[_T]/1048576.0;by_m[ym][1]+=1
+			if ym in by_m:seen.add(it['name']);by_m[ym][0]+=_ms;by_m[ym][1]+=1
 		mn_uk={'01':'Січ','02':'Лют','03':'Бер','04':'Кві','05':'Тра','06':'Чер','07':'Лип','08':'Сер','09':'Вер','10':'Жов','11':'Лис','12':'Гру'}
 		mn_en={'01':'Jan','02':'Feb','03':'Mar','04':'Apr','05':'May','06':'Jun','07':'Jul','08':'Aug','09':'Sep','10':'Oct','11':'Nov','12':'Dec'}
 		mp=mn_uk if A.state.get(_E,_H)=='uk'else mn_en
@@ -282,14 +299,16 @@ class BackupEngine:
 		for _ in range(6):
 			P.append(f"{a:04d}-{Q:02d}");Q-=1
 			if Q==0:Q,a=12,a-1
-		P.reverse();G={A:0 for A in P};E=[]
+		P.reverse();G={A:0 for A in P};E=[];thr=B._stats_threshold_mb();A['excl_cnt']=0
 		if O and os.path.isdir(O):
 			try:
 				for H in os.listdir(O):
 					if H.startswith('.')or not H.lower().endswith(_P):continue
 					b=os.path.join(O,H)
 					if not os.path.isfile(b):continue
-					j=os.stat(b);R,I=j.st_size/1048576.,j.st_mtime;E.append(I);A[D]+=1;A[C]+=R
+					j=os.stat(b);R,I=j.st_size/1048576.,j.st_mtime
+					if R<thr:A['excl_cnt']+=1;continue
+					E.append(I);A[D]+=1;A[C]+=R
 					if I>=g:A[T]+=1;A[L]+=R
 					if I>=h:A[U]+=1;A[M]+=R
 					if I>=i:A[V]+=1;A[N]+=R
