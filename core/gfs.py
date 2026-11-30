@@ -34,8 +34,10 @@ def compute_gfs_plan(state):
 	_last3=[x['size']for x in C if x['size']>0][:3]
 	_med_mb=(sorted(_last3)[len(_last3)//2]/1048576.0)if len(_last3)>=3 else 0.0
 	_thr_b=max(_abs_mb,_med_mb*_rat)*1048576.0
+	if C and C[0][_A]not in E:E[C[0][_A]]='LATEST'
+	_keep_slots=max(0,I-(1 if(C and E.get(C[0][_A])=='LATEST'and(_thr_b<=0 or C[0]['size']>=_thr_b))else 0))
 	U=[A for A in C if A[_A]not in E and(_thr_b<=0 or A['size']>=_thr_b)]
-	for A in U[:I]:E[A[_A]]='DAILY'
+	for A in U[:_keep_slots]:E[A[_A]]='DAILY'
 	N,O=[],[]
 	for A in C:
 		if A[_A]in E:A[_H]=E[A[_A]];N.append(A)
