@@ -513,11 +513,11 @@ def run_connect_task(engine,raw_url,force_skip=_B):
 		B,M=normalize_server_url(raw_url);H=force_skip or M
 		if not B:A.log('Введіть IP-адресу або домен сайту перед підключенням!',_O);A.set_pill('Не вказано адресу',_L);return
 		F=urlparse(B);C=F.hostname or B;D=F.port or(443 if F.scheme==_M else 18899)
-		if H:A.state[_G]=B;commit_state(A.state);A.diag_net=f"{C}:{D} (БЕЗ ПЕРЕВІРКИ)";A.diag_ping='Пропущено';A.set_pill('Збережено (!)',_I);A.log(f"Адресу збережено без перевірки: {B}",_O);A.set_progress(100,'Сервер збережено');E=_A
+		if H:A.state[_G]=B;apply_server_auth(A.state,B);commit_state(A.state);A.diag_net=f"{C}:{D} (БЕЗ ПЕРЕВІРКИ)";A.diag_ping='Пропущено';A.set_pill('Збережено (!)',_I);A.log(f"Адресу збережено без перевірки: {B}",_O);A.set_progress(100,'Сервер збережено');E=_A
 		else:
 			A.set_progress(_C,f"Перевірка сайту та HGM ({C}:{D})...");N,I,J,K,G=verify_host_and_hgm(A,B)
 			if not N:A.log(J,_L);A.diag_net=f"{C}:{D} ({I})";A.diag_ping='Помилка перевірки';A.set_pill('Не є сервером HGM'if I==_W else'Сайт недоступний',_L);A.set_progress(0,J);return
-			A.state[_G]=B;commit_state(A.state);A.diag_net=f"{C}:{D} (ОНЛАЙН)";A.diag_ping=f"TCP {K} мс | API {G} мс";A.set_pill(f"ОНЛАЙН | {G} мс",_I);A.log(f"\u041f\u0456\u0434\u043a\u043b\u044e\u0447\u0435\u043d\u043e \u0434\u043e HomeGrid Monitor: {B} (TCP: {K} \u043c\u0441, API: {G} \u043c\u0441)",_I);A.set_progress(100,'Підключення успішне');E=_A
+			A.state[_G]=B;apply_server_auth(A.state,B);commit_state(A.state);A.diag_net=f"{C}:{D} (ОНЛАЙН)";A.diag_ping=f"TCP {K} мс | API {G} мс";A.set_pill(f"ОНЛАЙН | {G} мс",_I);A.log(f"\u041f\u0456\u0434\u043a\u043b\u044e\u0447\u0435\u043d\u043e \u0434\u043e HomeGrid Monitor: {B} (TCP: {K} \u043c\u0441, API: {G} \u043c\u0441)",_I);A.set_progress(100,'Підключення успішне');E=_A
 	finally:
 		with A.lock:A.is_running=_B;A.indeterminate=_B
 	if E and '--lite' not in sys.argv:
@@ -547,7 +547,7 @@ def run_scan_task(engine):
 		B=scan_lan_servers(A)
 		if not B:A.log('Сервери HomeGrid Monitor у мережі не знайдено.',_L);A.set_pill('Не знайдено',_L);A.set_progress(0,'Сервер не знайдено')
 		else:
-			C=[(f"http://{A}:18899",B,C)for(A,B,C)in B];A.discovered_servers=C;F,L,G=B[0];H=f"http://{F}:18899";A.state[_G]=H;A.diag_net=f"{F}:18899 (ОНЛАЙН)";A.diag_ping=f"TCP {L} мс | API {G} мс"
+			C=[(f"http://{A}:18899",B,C)for(A,B,C)in B];A.discovered_servers=C;F,L,G=B[0];H=f"http://{F}:18899";A.state[_G]=H;apply_server_auth(A.state,H);A.diag_net=f"{F}:18899 (ОНЛАЙН)";A.diag_ping=f"TCP {L} мс | API {G} мс"
 			if len(B)==1:A.set_pill(f"ОНЛАЙН | {G} мс",_I);A.set_progress(100,f"Знайдено сервер: {H}")
 			else:A.log(f"Сканування завершено. Всього знайдено серверів: {len(B)} шт.",_R);A.set_pill(f"Знайдено: {len(B)}",_I);A.set_progress(100,f"Знайдено {len(B)} серверів у мережі")
 	finally:
@@ -557,6 +557,6 @@ def run_scan_task(engine):
 		if isinstance(E,dict):
 			D=E.get('url','');I=E.get('action','')
 			if D:
-				A.state[_G]=D
+				A.state[_G]=D;apply_server_auth(A.state,D)
 				if I in('save',J):commit_state(A.state);A.log(f"Сервер {D} збережено у «Історія».",_I)
 				if I==J:K(A,D,_B)

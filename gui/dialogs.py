@@ -112,7 +112,7 @@ from gui.widgets import*
 import os,re,time,tkinter as tk
 from tkinter import ttk
 from core.backup import verify_all_archives
-from core.config import SCRIPT_VER,commit_state
+from core.config import SCRIPT_VER,commit_state,apply_server_auth
 from core.files import format_duration
 from core.gfs import apply_gfs_cleanup,compute_gfs_plan,toggle_keep_tag
 from core.i18n import apply_widget_i18n,tr
@@ -392,7 +392,7 @@ class DialogsMixin:
 	def open_history_modal(self):
 		D='server_history';C='_render_fav_servers';B='favorite_servers';A='/';fs=self.metrics[_k];dlg,p,_=self._make_dialog('Історія адрес серверів',560,380);tk.Label(dlg,text='Оберіть раніше збережену адресу або видаліть зайву:',bg=p[_G],fg=p[_O],font=(_N,fs)).pack(anchor=_L,padx=14,pady=(10,6));box=tk.Frame(dlg,bg=p[_G]);box.pack(fill=_W,expand=_H,padx=14)
 		def _pick(url):
-			self.var_srv.set(url);self.engine.state[_A3]=url;self._last_synced_srv=url;commit_state(self.engine.state)
+			self.var_srv.set(url);self.engine.state[_A3]=url;apply_server_auth(self.engine.state,url);self._last_synced_srv=url;commit_state(self.engine.state)
 			if hasattr(self,C):self._render_fav_servers()
 			dlg.destroy()
 		def _toggle_fav(url):
@@ -448,7 +448,7 @@ class DialogsMixin:
 			import json as _j;from tkinter import filedialog;fp=filedialog.askopenfilename(filetypes=[(x,y)])
 			if not fp:return
 			with open(fp,'r',encoding='utf-8')as fi:data=_j.load(fi)
-			skip_k={z,A0,A1,A2,'_jar','dirty',A3,_AF}
+			skip_k={z,A0,A1,A2,'server_pins_json','server_pins','_jar','dirty',A3,_AF}
 			for(k,v)in data.items():
 				if k in st and k not in skip_k:st[k]=v
 			commit_state(st);self.var_srv.set(st.get(_A3,''));self.var_dir.set(st.get(_p,''));self.apply_theme_and_mode(resize_win=_H);dlg.destroy();self.open_settings()
