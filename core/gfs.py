@@ -23,13 +23,20 @@ def compute_gfs_plan(state):
 				if not(B.is_file(follow_symlinks=_C)and(B.name.startswith('hgb_')or'KEEP'in B.name)):continue
 				J=B.stat(follow_symlinks=_C);D.append((B.name,J.st_size,J.st_mtime_ns))
 	except Exception:D=[]
-	D.sort(key=lambda item:item[0]);K=os.path.normcase(os.path.abspath(F)),I,tuple(D);L=_GFS_PLAN_CACHE.get(K)
+	_abs_mb=float(H.get('stats_min_archive_mb',10)or 0);_rat=float(H.get('stats_min_ratio',0.5)or 0)
+	D.sort(key=lambda item:item[0]);K=os.path.normcase(os.path.abspath(F)),I,_abs_mb,_rat,tuple(D);L=_GFS_PLAN_CACHE.get(K)
 	if L is not None:return L
 	C=[]
 	for(G,R,S)in D:T=os.path.join(F,G);M=parse_backup_dt(G,S/1e9);C.append({_A:T,_E:G,'size':R,'dt_str':M.strftime('%Y-%m-%d %H:%M'),'dt':M})
 	C.sort(key=lambda x:x['dt'],reverse=_B);E={}
 	for A in C:
 		if re.search(_I,A[_E]):E[A[_A]]='KEEP'
+	_szs=sorted(x['size']for x in C if x['size']>0)
+	_med_mb=(_szs[len(_szs)//2]/1048576.0)if len(_szs)>=3 else 0.0
+	_thr_b=max(_abs_mb,_med_mb*_rat)*1048576.0
+	if _thr_b>0:
+		for A in C:
+			if A[_A]not in E and 0<A['size']<_thr_b:E[A[_A]]='SMALL'
 	U=[A for A in C if A[_A]not in E]
 	for A in U[:I]:E[A[_A]]='DAILY'
 	N,O=[],[]
