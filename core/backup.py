@@ -349,8 +349,10 @@ def _copy_to_network(engine,out_file,sha_file):
 	except Exception as W:B.log(f"Попередження: не вдалося скопіювати у мережеву папку ({E}): {W}",_E)
 def _check_archive_size(engine,new_path,size_bytes,min_ratio=None):
 	try:
-		if min_ratio is None:min_ratio=float((getattr(engine,'state',{})or{}).get('min_archive_size_ratio',0.85))
-		if min_ratio<=0:return True
+		_st=getattr(engine,'state',{})or{}
+		_abs_mb=float(_st.get('stats_min_archive_mb',0)or 0)
+		if min_ratio is None:min_ratio=float(_st.get('stats_min_ratio',0)or 0)
+		if min_ratio<=0 and _abs_mb<=0:return True
 		folder=os.path.dirname(os.path.abspath(new_path))
 		items=[]
 		for name in os.listdir(folder):
@@ -364,7 +366,8 @@ def _check_archive_size(engine,new_path,size_bytes,min_ratio=None):
 		sizes=[s for _,s in items[-3:]]
 		if len(sizes)<3:return True
 		median=sorted(sizes)[len(sizes)//2]
-		if median>0 and size_bytes<median*min_ratio:
+		_thr_b=max(_abs_mb*1048576.0,(median*min_ratio)if median>0 else 0.0)
+		if _thr_b>0 and size_bytes<_thr_b:
 			msg=f"Архів підозріло малий: {size_bytes/1048576:.1f} МБ при типовому {median/1048576:.1f} МБ (ротацію старих копій пропущено)"
 			engine.log(msg,_E)
 			try:_desktop_notify(_n,msg)

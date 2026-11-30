@@ -140,9 +140,9 @@ class BackupEngine:
 			with A.lock:A._dest_stats={_R:G,_S:H,_Z:C}
 			A._dest_stats_event.wait(15e1)
 	def _stats_threshold_mb(A):
-		sizes=sorted(it[_T]for it in A.get_archive_snapshot()if it.get(_T,0)>0)
+		sizes=sorted(it[_T]for it in A.get_archive_snapshot()[:3]if it.get(_T,0)>0)
 		median_mb=(sizes[len(sizes)//2]/1048576.0)if len(sizes)>=3 else 0.0
-		return max(float(A.state.get('stats_min_archive_mb',10)or 0),median_mb*float(A.state.get('stats_min_ratio',0.5)or 0))
+		return max(float(A.state.get('stats_min_archive_mb',0)or 0),median_mb*float(A.state.get('stats_min_ratio',0)or 0))
 	def get_storage_stats(A,force=_B):
 		B=A.state[_F];C=time.time();G=not force and A._storage_stats_cache is not _A and A._storage_stats_cache_dir==B and C-A._storage_stats_cache_time<12.
 		if G:return A._storage_stats_cache

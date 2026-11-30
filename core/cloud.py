@@ -156,7 +156,7 @@ def record_operation_event(engine,operation_id,event,stage='',archive='',size_mb
 			if G.endswith(_O)and G!=R:os.remove(os.path.join(D,G))
 		with open(E,'r',encoding=_I)as V:P=[A for A in V if A.strip()]
 		try:
-			_min_mb_d1=float((getattr(F,'state',{})or{}).get('stats_min_archive_mb',10)or 0)
+			_min_mb_d1=float((getattr(F,'state',{})or{}).get('stats_min_archive_mb',0)or 0)
 			if str(I)=='success' and float(A.get(_R)or 0)>=_min_mb_d1:
 				from core.speed_bench import push_backup_speed
 				_spd_v = float(A.get(_U) or A.get(_d) or 0)
@@ -199,7 +199,7 @@ def fetch_cloud_speed_stats(engine,refresh=_G):
 	c=str(L.get(_B)or'');I=[]
 	_all_mbs=sorted(float(v.get(_R)or 0)for v in X.values()if float(v.get(_R)or 0)>0)
 	_med_op_mb=_all_mbs[len(_all_mbs)//2]if len(_all_mbs)>=3 else 0.0
-	_thr_op_mb=max(float(L.get('stats_min_archive_mb',10)or 0),_med_op_mb*float(L.get('stats_min_ratio',0.5)or 0))
+	_thr_op_mb=max(float(L.get('stats_min_archive_mb',0)or 0),_med_op_mb*float(L.get('stats_min_ratio',0)or 0))
 	for A in X.values():
 		N=float(A.get(_S)or _A);D=float(A.get(_R)or _A)
 		if N<=_A or D<=_A and not str(A.get(_Q,'')).lower().endswith(('.zip','.tar.zst')):continue
