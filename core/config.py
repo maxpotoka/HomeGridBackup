@@ -1,3 +1,5 @@
+# patch-id: footer-weather-telemetry-4.31
+# [ФАЙЛ: core/config.py (v4.31.0 | 02.12.2026 12:15)]
 # patch-id: macos-chart-fill-parity-4.30.1
 # [ФАЙЛ: core/config.py (v4.30.1 | 02.12.2026 12:05)]
 # patch-id: rounded-ui-4.30-p3
@@ -174,8 +176,8 @@ try:
 	if IS_MAC and not os.environ.get('HGB_MAC_KEYCHAIN'):raise RuntimeError('macOS unsigned binary uses .env 0600')
 	import keyring;KEYRING_SERVICE=_AI;keyring.get_keyring();HAS_KEYRING=_A
 except Exception:keyring=_S;KEYRING_SERVICE=_AI;HAS_KEYRING=_B
-SCRIPT_VER='4.30.1'
-BUILD_DATE='02.12.2026 12:05'
+SCRIPT_VER='4.31.0'
+BUILD_DATE='02.12.2026 12:15'
 DEFAULT_TOK='pK5hquN9wdrSgIr55FR0WyL16qnpC_cEf1Y6jUjyd14'
 IS_ANDROID='ANDROID_ARGUMENT'in os.environ or'ANDROID_ROOT'in os.environ or os.path.exists('/system/build.prop')
 if IS_ANDROID:_and_dl='/storage/emulated/0/Download';_and_base=_and_dl if os.path.isdir(_and_dl)else os.path.expanduser('~');DEFAULT_BACKUP_DIR=os.path.join(_and_base,_q);SECURE_DIR=os.path.join(os.path.expanduser('~'),_AJ)

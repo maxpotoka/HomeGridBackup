@@ -1,3 +1,4 @@
+# patch-id: footer-weather-telemetry-4.31
 # patch-id: login-boot-spinner-4.29
 # patch-id: connect-2x-space-check-4.07
 # patch-id: json-inv-id-and-raw-regex-4.04.1
@@ -12,7 +13,7 @@
 # patch-id: server-inverter-image-auth-3.92
 # patch-id: server-inverter-image-preview-3.91
 # patch-id: net-scope-adapter-3.01-p1
-# [ФАЙЛ: core/network.py (v2.08 | 02.12.2026 10:55) — HTTP, PING, TCP, ВЕРИФИКАЦИЯ HGM И СКАНЕР LAN]
+# [ФАЙЛ: core/network.py (v2.09 | 02.12.2026 12:15) — HTTP, PING, TCP, ВЕРИФИКАЦИЯ HGM И СКАНЕР LAN]
 _W='NOT_HGM'
 _V='server_history'
 _U='timeout'
@@ -485,7 +486,23 @@ def fetch_server_inverter_image(engine, srv_url, wait_timeout=0.0):
 						pb = sd.get('phone_battery') or {}
 						p_lvl = pb.get('level')
 						p_chg = ' \u26a1' if pb.get('charging') else ''
-						l1 = f"{inv_n} \u2022 {src_t}" if src_t else inv_n
+						pv_w = lv.get('pvW') if lv.get('pvW') is not None else lv.get('pvTotalW')
+						w_str = ''
+						ok_w, st_w, bd_w, _, _, _ = invoke_http(f"{base}/api/weather", engine.state, timeout=3.5)
+						if ok_w and st_w == 200 and bd_w:
+							try:
+								wn = (json.loads(bd_w) or {}).get('weather_now') or {}
+								tc = wn.get('temperature_c'); wc = int(wn.get('weather_code') or 0)
+								if tc is not None:
+									wi = '\u2600' if wc in (0,1) else '\u26c5' if wc==2 else '\u2601' if wc in (3,45,48) else '\u2744' if wc in (71,73,75,77,85,86) else '\u26c8' if wc>=95 else '\U0001f327'
+									sg = '+' if float(tc) > 0 else ''
+									w_str = f"{wi} {sg}{float(tc):.1f}\u00b0C"
+							except Exception: pass
+						p1 = [inv_n]
+						if src_t: p1.append(src_t)
+						if pv_w is not None and float(pv_w) > 0: p1.append(f"PV {int(round(float(pv_w)))} \u0412\u0442")
+						if w_str: p1.append(w_str)
+						l1 = ' \u2022 '.join(p1)
 						p2 = []
 						if soc_v is not None: p2.append(f"\u0410\u041a\u0411: {int(round(float(soc_v)))}%" + (f" ({float(bat_v):.1f} \u0412)" if bat_v else ''))
 						if p_lvl is not None: p2.append(f"\u0421\u0435\u0440\u0432\u0435\u0440: {int(round(float(p_lvl)))}%{p_chg}")
