@@ -1,3 +1,4 @@
+# patch-id: login-boot-spinner-4.29
 # patch-id: connect-2x-space-check-4.07
 # patch-id: json-inv-id-and-raw-regex-4.04.1
 # patch-id: hide-inv-img-in-lite-and-en-hw-4.04b
@@ -11,7 +12,7 @@
 # patch-id: server-inverter-image-auth-3.92
 # patch-id: server-inverter-image-preview-3.91
 # patch-id: net-scope-adapter-3.01-p1
-# [ФАЙЛ: core/network.py (v2.07 | 27.11.2026 01:18) — HTTP, PING, TCP, ВЕРИФИКАЦИЯ HGM И СКАНЕР LAN]
+# [ФАЙЛ: core/network.py (v2.08 | 02.12.2026 10:55) — HTTP, PING, TCP, ВЕРИФИКАЦИЯ HGM И СКАНЕР LAN]
 _W='NOT_HGM'
 _V='server_history'
 _U='timeout'
@@ -255,7 +256,7 @@ def test_hgm_stage2(base_url,state,timeout=6.):
 		except Exception:0
 	A,L,B,A,A,M=invoke_http(f"{C}/login",D,timeout=E,send_cli=_A,send_ses=_B)
 	if L==200 and B:
-		N=bool(re.search('HomeGrid\\s+Monitor',B,re.IGNORECASE));O=bool(re.search('PV\\s+аналітики|PIN-захист|hg_client|DashboardPanelHeader',B,re.IGNORECASE))
+		N=bool(re.search('HomeGrid\\s+Monitor',B,re.IGNORECASE));O=bool(re.search('PV\\s+аналітики|PIN-захист|hg_client|DashboardPanelHeader|app-boot-spinner',B,re.IGNORECASE))
 		if N and O:
 			return _A,M or G
 	return _B,_D
