@@ -1,6 +1,8 @@
+# patch-id: rounded-ui-4.30-p1c
+# patch-id: rounded-ui-4.30-p1b
 # patch-id: pingpong-and-3stage-1-100-3.83
 # patch-id: force-tall-pbar-and-grid-2.74
-# [ФАЙЛ: gui/widgets.py (v2.11 | 26.11.2026 18:28) — ИНДИКАТОР ПРОГРЕССА (V8 + LITE)]
+# [ФАЙЛ: gui/widgets.py (v2.12 | 02.12.2026 11:36) — ИНДИКАТОР ПРОГРЕССА (V8 + LITE)]
 _W='hidden'
 _V='#1d6ef2'
 _U='Segoe UI'
@@ -128,3 +130,74 @@ class StyledProgressBar(tk.Canvas):
 			J,K=max(O,B),min(P,D)
 			if K>J:A.coords(F,J,2,K,N-2);A.itemconfigure(F,state=_K)
 			else:A.itemconfigure(F,state=_W)
+def _draw_rrect(cv,x1,y1,x2,y2,r,fill='',outline='',width=1,tags='rr'):
+	w=max(1,x2-x1);h=max(1,y2-y1);r=max(0,min(r,w//2,h//2))
+	if r<=1:return cv.create_rectangle(x1,y1,x2,y2,fill=fill,outline=outline,width=width,tags=tags)
+	pts=[x1+r,y1,x2-r,y1,x2,y1,x2,y1+r,x2,y2-r,x2,y2,x2-r,y2,x1+r,y2,x1,y2,x1,y2-r,x1,y1+r,x1,y1]
+	return cv.create_polygon(pts,smooth=True,splinesteps=16,fill=fill,outline=outline,width=width,tags=tags)
+class RoundedPanel(tk.Frame):
+	def __init__(A,parent,padx=10,pady=6,radius=12,**kw):
+		for _k in('bd','highlightthickness','relief'):kw.pop(_k,None)
+		super().__init__(parent,bd=0,highlightthickness=0,**kw)
+		A._rad=radius;A._px=padx;A._py=pady;A._bg='#11192b';A._brd='#334463';A._outer='#090e1a';A._bw=1;A._lite=False
+		A._cv=tk.Canvas(A,bd=0,highlightthickness=0);A._cv.place(x=0,y=0,relwidth=1,relheight=1)
+		A.body=tk.Frame(A,bd=0,highlightthickness=0);A.body.pack(fill='both',expand=True,padx=padx+2,pady=pady+2)
+		A._cv.bind('<Configure>',lambda _e:A._redraw())
+	def configure(A,**kw):
+		upd=False
+		for k,attr in(('bg','_bg'),('highlightbackground','_brd'),('outer_bg','_outer')):
+			if k in kw:setattr(A,attr,kw.pop(k));upd=True
+		if 'bd' in kw:A._bw=max(1,int(kw.pop('bd')or 1));upd=True
+		if 'relief' in kw:A._lite=(kw.pop('relief')=='solid'and A._bw>=2);upd=True
+		if 'padx' in kw:A._px=int(kw.pop('padx'));upd=True
+		if 'pady' in kw:A._py=int(kw.pop('pady'));upd=True
+		if upd:
+			super().configure(bg=A._outer);A._cv.configure(bg=A._outer);A.body.configure(bg=A._bg)
+			A.body.pack_configure(padx=A._px+2,pady=A._py+2);A._redraw()
+		if kw:super().configure(**kw)
+	config=configure
+	def _redraw(A):
+		A._cv.delete('rr');w=A._cv.winfo_width();h=A._cv.winfo_height()
+		if w>=4 and h>=4:_draw_rrect(A._cv,0,0,w-1,h-1,0 if A._lite else A._rad,fill=A._bg,outline=A._brd,width=A._bw,tags='rr')
+class RoundedButton(tk.Canvas):
+	def __init__(A,parent,text='',command=None,font=(_U,10),padx=12,pady=4,radius=9,bg='#1e2b45',fg='#f1f5f9',**kw):
+		super().__init__(parent,bd=0,highlightthickness=0,cursor=_B)
+		A._txt=text;A._cmd=command;A._font=font;A._px=padx;A._py=pady;A._rad=radius
+		A._bg=bg;A._fg=fg;A._abg=kw.get('activebackground',bg);A._afg=kw.get('activeforeground',fg)
+		A._dfg=kw.get('disabledforeground',_N);A._brd=kw.get('highlightbackground','');A._bw=int(kw.get('bd',0)or 0)
+		A._state=kw.get('state',_K);A._hov=False;A._pbg='';A._fit_size();A._redraw()
+		A.bind('<Configure>',lambda _e:A._redraw());A.bind('<Enter>',A._on_in);A.bind('<Leave>',A._on_out);A.bind(_O,A._on_click)
+	def _fit_size(A):
+		import tkinter.font as _tf
+		try:f=_tf.Font(font=A._font)if isinstance(A._font,tuple)else A._font;tw=f.measure(str(A._txt or''));th=f.metrics('linespace')
+		except Exception:tw=max(24,len(str(A._txt or''))*8);th=18
+		super().configure(width=max(28,tw+A._px*2+4),height=max(22,th+A._py*2+2))
+	def configure(A,**kw):
+		fit=any(k in kw for k in('text','font','padx','pady'))
+		for k,attr in(('text','_txt'),('font','_font'),('bg','_bg'),('fg','_fg'),('activebackground','_abg'),('activeforeground','_afg'),('disabledforeground','_dfg'),('highlightbackground','_brd'),('state','_state'),('command','_cmd')):
+			if k in kw:setattr(A,attr,kw.pop(k))
+		if 'padx' in kw:A._px=int(kw.pop('padx'))
+		if 'pady' in kw:A._py=int(kw.pop('pady'))
+		if 'bd' in kw:A._bw=int(kw.pop('bd')or 0)
+		for _ig in('relief','cursor','highlightthickness','width'):kw.pop(_ig,None)
+		if kw:super().configure(**kw)
+		if fit:A._fit_size()
+		A._redraw()
+	config=configure
+	def cget(A,key):return{'state':A._state,'text':A._txt,'bg':A._bg,'fg':A._fg}.get(key)if key in('state','text','bg','fg')else super().cget(key)
+	def _on_in(A,_e=None):
+		if A._state!=_S:A._hov=True;A._redraw()
+	def _on_out(A,_e=None):A._hov=False;A._redraw()
+	def _on_click(A,_e=None):
+		if A._state!=_S and callable(A._cmd):A._cmd()
+	def _redraw(A):
+		try:pbg=A.master.cget('bg')
+		except Exception:pbg=_F
+		if pbg!=A._pbg:A._pbg=pbg;super().configure(bg=pbg)
+		super().configure(cursor=''if A._state==_S else _B);A.delete('rb')
+		w=max(int(A.cget('width')),A.winfo_width());h=max(int(A.cget('height')),A.winfo_height())
+		if w<4 or h<4:return
+		dis=(A._state==_S);fill=A._bg if dis else(A._abg if A._hov else A._bg);fg=A._dfg if dis else(A._afg if A._hov else A._fg)
+		out=A._brd if(A._bw>0 and A._brd)else''
+		_draw_rrect(A,0,0,w-1,h-1,A._rad,fill=fill,outline=out,width=max(1,A._bw)if out else 0,tags='rb')
+		A.create_text(w//2,h//2,text=str(A._txt or''),fill=fg,font=A._font,tags='rb')

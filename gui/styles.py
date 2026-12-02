@@ -1,5 +1,6 @@
+# patch-id: rounded-ui-4.30-p1a
 # patch-id: cap-ui-font-size-16-4.25
-# [ФАЙЛ: gui/styles.py (v2.05 | 01.12.2026 00:15)
+# [ФАЙЛ: gui/styles.py (v2.06 | 02.12.2026 11:35)
 # patch-id: fix-manual-font-size-4.24
 # patch-id: tonal-contrast-layers-3.08 — ТЕМЫ ОФОРМЛЕНИЯ, МАСШТАБ ЭКРАНА (DPI WIN7) И TOOLTIP]
 _d='darwin'
@@ -133,3 +134,11 @@ def fix_mac_buttons(root_widget,palette=_A):
 			for K in w.winfo_children():E(K)
 		except Exception:0
 	E(A)
+def apply_rounded_window(win):
+	if os.name!='nt' or win is _A:return
+	try:
+		win.update_idletasks()
+		hwnd=ctypes.windll.user32.GetParent(win.winfo_id())or win.winfo_id()
+		pref=ctypes.c_int(2)
+		ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd,33,ctypes.byref(pref),ctypes.sizeof(pref))
+	except Exception:0

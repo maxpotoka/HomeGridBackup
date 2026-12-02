@@ -1,6 +1,7 @@
+# patch-id: rounded-ui-4.30-p3
 # patch-id: settings-regroup-4.22
 # patch-id: settings-font-live-preview-4.27
-# [ФАЙЛ: gui/dialogs.py (v2.62 | 01.12.2026 00:08)]
+# [ФАЙЛ: gui/dialogs.py (v2.63 | 02.12.2026 11:45)]
 # patch-id: cross-os-font-filter-4.23
 # patch-id: filter-symbol-fonts-4.22
 # [ФАЙЛ: gui/dialogs.py (v2.60 | 30.11.2026 23:55)]
@@ -126,7 +127,7 @@ from core.files import format_duration
 from core.gfs import apply_gfs_cleanup,compute_gfs_plan,toggle_keep_tag
 from core.i18n import apply_widget_i18n,tr
 from core.scheduler import _build_run_cmd,_manage_windows_scheduler,_sync_scheduler_from_windows
-from gui.styles import UI_FONT_LABELS,UI_SCALE_LABELS,fix_mac_buttons
+from gui.styles import UI_FONT_LABELS,UI_SCALE_LABELS,apply_rounded_window,fix_mac_buttons
 _OP_ARCHIVE_RE=re.compile('^homegrid_backup_(DAILY|WEEKLY|MONTHLY|YEARLY|KEEP)_(.+)$',re.IGNORECASE)
 def _operation_archive_name(detail):
 	value=str(detail or'').strip()
@@ -268,7 +269,7 @@ class DialogsMixin:
 			p_ref=getattr(dlg,'_parent_ref',self.root);x,y=self._calc_parent_center(p_ref,w_box,h_box)
 			if not sys.platform.startswith(_n):dlg.geometry(f"{w_box}x{h_box}+{x}+{y}");dlg.transient(p_ref);dlg.deiconify();dlg.grab_set()
 			else:rw=max(420,self.root.winfo_width()-16);rh=max(240,self.root.winfo_height()-16);dlg.place_configure(width=min(max(w_box,req_w+24),rw),height=min(max(h_box,req_h+28),rh));dlg.update_idletasks();dlg.lift()
-			fix_mac_buttons(dlg,self._get_palette())
+			fix_mac_buttons(dlg,self._get_palette());apply_rounded_window(dlg)
 			if not sys.platform.startswith(_n):dlg.focus_force()
 		except Exception:0
 	def _make_dialog(self,title,w=640,h=420,scrollable=_S,min_outer_w=0,min_outer_h=0):
