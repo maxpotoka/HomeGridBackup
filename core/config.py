@@ -1,3 +1,21 @@
+# patch-id: connect-fav-and-logo-sync-4.35-p3
+# [ФАЙЛ: core/config.py (v4.35.0 | 04.12.2026 12:08)]
+# patch-id: report-show-raw-pack-speed-4.34.2
+# [ФАЙЛ: core/config.py (v4.34.2 | 04.12.2026 11:57)]
+# patch-id: sync-gauge-speed-with-report-4.34.1
+# [ФАЙЛ: core/config.py (v4.34.1 | 04.12.2026 13:20)]
+# patch-id: arc-gauge-variant-a-states-4.34-p3
+# [ФАЙЛ: core/config.py (v4.34.0 | 04.12.2026 13:10)]
+# patch-id: fix-tooltip-unicode-escapes-4.33.1
+# [ФАЙЛ: core/config.py (v4.33.1 | 04.12.2026 12:45)]
+# patch-id: ux-polish-round-btns-sched-4.33-p3
+# [ФАЙЛ: core/config.py (v4.33.0 | 04.12.2026 12:35)]
+# patch-id: fix-sched-pill-and-slow-sweep-4.32.3
+# [ФАЙЛ: core/config.py (v4.32.3 | 04.12.2026 12:25)]
+# patch-id: gauge-sweep-and-stable-layout-4.32.2
+# [ФАЙЛ: core/config.py (v4.32.2 | 04.12.2026 12:10)]
+# patch-id: arc-gauge-pct-progress-4.32.1-p3
+# [ФАЙЛ: core/config.py (v4.32.1 | 04.12.2026 11:55)]
 # patch-id: footer-weather-telemetry-4.31
 # [ФАЙЛ: core/config.py (v4.31.0 | 02.12.2026 12:15)]
 # patch-id: macos-chart-fill-parity-4.30.1
@@ -176,8 +194,8 @@ try:
 	if IS_MAC and not os.environ.get('HGB_MAC_KEYCHAIN'):raise RuntimeError('macOS unsigned binary uses .env 0600')
 	import keyring;KEYRING_SERVICE=_AI;keyring.get_keyring();HAS_KEYRING=_A
 except Exception:keyring=_S;KEYRING_SERVICE=_AI;HAS_KEYRING=_B
-SCRIPT_VER='4.31.0'
-BUILD_DATE='02.12.2026 12:15'
+SCRIPT_VER='4.35.0'
+BUILD_DATE='04.12.2026 12:08'
 DEFAULT_TOK='pK5hquN9wdrSgIr55FR0WyL16qnpC_cEf1Y6jUjyd14'
 IS_ANDROID='ANDROID_ARGUMENT'in os.environ or'ANDROID_ROOT'in os.environ or os.path.exists('/system/build.prop')
 if IS_ANDROID:_and_dl='/storage/emulated/0/Download';_and_base=_and_dl if os.path.isdir(_and_dl)else os.path.expanduser('~');DEFAULT_BACKUP_DIR=os.path.join(_and_base,_q);SECURE_DIR=os.path.join(os.path.expanduser('~'),_AJ)

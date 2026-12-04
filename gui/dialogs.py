@@ -1,7 +1,8 @@
+# patch-id: report-show-raw-pack-speed-4.34.2
 # patch-id: rounded-ui-4.30-p3
 # patch-id: settings-regroup-4.22
 # patch-id: settings-font-live-preview-4.27
-# [ФАЙЛ: gui/dialogs.py (v2.63 | 02.12.2026 11:45)]
+# [ФАЙЛ: gui/dialogs.py (v2.64 | 04.12.2026 11:57)]
 # patch-id: cross-os-font-filter-4.23
 # patch-id: filter-symbol-fonts-4.22
 # [ФАЙЛ: gui/dialogs.py (v2.60 | 30.11.2026 23:55)]
@@ -328,7 +329,7 @@ class DialogsMixin:
 				try:dlg.destroy()
 				except Exception:0
 				self.engine.submit_modal(_H)
-			dlg.protocol(_A5,_close_rep);tot_s=max(.1,float(d.get('total_sec',.1)));tot_disp=format_duration(tot_s,lang).partition(_s).__getitem__(0);fn_s=d.get(_AA,'backup.zip');sz_s=d.get('size_mb',_T);fc_s=d.get('files_cnt',0);ts_a=d.get('ts_start',_X);ts_b=d.get('ts_end',_X);spd_s=d.get('spd_mbs',_T);t_srv_all=sum(float(d.get(k)or 0)for k in('srv_db_sec','srv_copy_sec','srv_chk_sec','srv_hist_sec','srv_proc_sec','srv_pack_sec','srv_sec','srv_prep_sec'));srv_spd_s=round(float(sz_s)/t_srv_all,1)if(t_srv_all>0 and float(sz_s or 0)>0)else float(d.get('srv_spd_mbs')or 0);top_c=tk.Frame(dlg,bg=p[_A],bd=1,relief=_Y,padx=14,pady=10);top_c.pack(fill=_C,padx=16,pady=(12,8));import ipaddress as _ipa;from urllib.parse import urlparse as _up;srv_raw=str(d.get('srv')or self.engine.state.get(_A3,'')).strip();_h=_up(srv_raw).hostname or srv_raw if srv_raw else''
+			dlg.protocol(_A5,_close_rep);tot_s=max(.1,float(d.get('total_sec',.1)));tot_disp=format_duration(tot_s,lang).partition(_s).__getitem__(0);fn_s=d.get(_AA,'backup.zip');sz_s=d.get('size_mb',_T);fc_s=d.get('files_cnt',0);ts_a=d.get('ts_start',_X);ts_b=d.get('ts_end',_X);spd_s=d.get('spd_mbs',_T);t_srv_all=sum(float(d.get(k)or 0)for k in('srv_db_sec','srv_copy_sec','srv_chk_sec','srv_hist_sec','srv_proc_sec','srv_pack_sec','srv_sec','srv_prep_sec'));srv_spd_s=float(d.get('srv_spd_mbs')or 0)or(round(float(sz_s)/t_srv_all,1)if(t_srv_all>0 and float(sz_s or 0)>0)else 0);top_c=tk.Frame(dlg,bg=p[_A],bd=1,relief=_Y,padx=14,pady=10);top_c.pack(fill=_C,padx=16,pady=(12,8));import ipaddress as _ipa;from urllib.parse import urlparse as _up;srv_raw=str(d.get('srv')or self.engine.state.get(_A3,'')).strip();_h=_up(srv_raw).hostname or srv_raw if srv_raw else''
 			try:_is_lan=_ipa.ip_address(_h).is_private or _ipa.ip_address(_h).is_loopback
 			except Exception:_is_lan=_h.endswith('.local')or _h in('localhost',)
 			net_tag=('\u041b\u043e\u043a\u0430\u043b\u044c\u043d\u0430 \u043c\u0435\u0440\u0435\u0436\u0430 / LAN'if _is_lan else'\u0406\u043d\u0442\u0435\u0440\u043d\u0435\u0442 / \u0417\u043e\u0432\u043d\u0456\u0448\u043d\u0456\u0439')if lang==_B else'Local Network / LAN'if _is_lan else'Internet / External';srv_disp=f"{srv_raw}  [{net_tag}]"if srv_raw else _X

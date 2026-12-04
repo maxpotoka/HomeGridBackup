@@ -1,3 +1,4 @@
+# patch-id: connect-fav-and-logo-sync-4.35-p1
 # patch-id: footer-weather-telemetry-4.31
 # patch-id: login-boot-spinner-4.29
 # patch-id: connect-2x-space-check-4.07
@@ -13,7 +14,7 @@
 # patch-id: server-inverter-image-auth-3.92
 # patch-id: server-inverter-image-preview-3.91
 # patch-id: net-scope-adapter-3.01-p1
-# [ФАЙЛ: core/network.py (v2.09 | 02.12.2026 12:15) — HTTP, PING, TCP, ВЕРИФИКАЦИЯ HGM И СКАНЕР LAN]
+# [ФАЙЛ: core/network.py (v2.10 | 04.12.2026 12:08) — HTTP, PING, TCP, ВЕРИФИКАЦИЯ HGM И СКАНЕР LAN]
 _W='NOT_HGM'
 _V='server_history'
 _U='timeout'
@@ -539,7 +540,7 @@ def run_connect_task(engine,raw_url,force_skip=_B):
 	finally:
 		with A.lock:A.is_running=_B;A.indeterminate=_B
 	if E and '--lite' not in sys.argv:
-		fetch_server_inverter_image(A,A.state[_G],wait_timeout=0.0 if SILENT_MODE else 1.8)
+		_sh=list(A.state.get(_V)or[]);(B not in _sh)and _sh.insert(0,B);A.state[_V]=_sh[:12];commit_state(A.state);fetch_server_inverter_image(A,A.state[_G],wait_timeout=0.0 if SILENT_MODE else 3.5)
 	if E and not SILENT_MODE:
 		try:
 			import shutil as _sh_c
