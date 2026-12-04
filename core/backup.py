@@ -1,5 +1,6 @@
+# patch-id: arc-gauges-pbar-4.32-p2
 # patch-id: auto-detect-server-format-4.20
-# [ФАЙЛ: core/backup.py (v2.43 | 30.11.2026 12:00)]
+# [ФАЙЛ: core/backup.py (v2.44 | 04.12.2026 11:32)]
 # patch-id: auto-detect-archive-magic-4.19
 # patch-id: compact-archive-name-hgb-4.10
 # patch-id: remove-corrupt-tarzst-4.08
@@ -446,7 +447,7 @@ def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 			if E:V=max(_C,time.time()-b);T['db'if('db'in str(E).lower()or'connect'in str(E).lower())else'history'if('history'in str(E).lower()or'device'in str(E).lower())else(E if E in T else _b)]+=V;_record_cloud_event(A,S,_J,stage=f"server_{E}",duration_sec=V)
 			E=F;b=time.time();_record_cloud_event(A,S,_M,stage=f"server_{F}");A.log(f"Етап сервера ({C}): {pretty_phase(F)}",_H)
 		W=max(.05,time.time()-b)
-		if H>0:A2=j/1048576./W if j>0 and W>.25 else _C;_eta_s=int(round((H-j)/1048576./A2))if(A2>.05 and H>j)else 0;_eta_t=(f', ~{_eta_s} ' + ('\u0441' if A.state.get(_R,_S)=='uk' else 's') if _eta_s>0 else '');AT=f", {A2:.1f} МБ/с"if A2>.05 else'';A3=f" ({j/1048576:.1f}/{H/1048576:.1f} МБ{AT}{_eta_t})"
+		if H>0:A2=j/1048576./W if j>0 and W>.25 else _C;A.live_pack_mbs=round(A2,2);_eta_s=int(round((H-j)/1048576./A2))if(A2>.05 and H>j)else 0;_eta_t=(f', ~{_eta_s} ' + ('\u0441' if A.state.get(_R,_S)=='uk' else 's') if _eta_s>0 else '');AT=f", {A2:.1f} МБ/с"if A2>.05 else'';A3=f" ({j/1048576:.1f}/{H/1048576:.1f} МБ{AT}{_eta_t})"
 		else:A3=''
 		A4=A.state.get(_R,_S);A5=f"{W:.1f} {'с'if A4=='uk'else's'}"if W<60 else format_duration(W,A4).partition(' (').__getitem__(0)
 		if F==_c or'history'in str(F).lower()or'device'in str(F).lower():A.set_progress(_D,f"[{C}] {pretty_phase(F)} ({A5})...")
@@ -510,7 +511,7 @@ def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 							if not f:break
 							Ae.write(f);e.update(f);Y+=len(f);g=time.time()
 							if g-AG>=1.:
-								AG=g;AJ=Y/1048576.;Ag=max(.001,g-AH);AK=(Y-AI)/1048576./Ag;Q=AK if Q is _D else .35*AK+.65*Q;AH=g;AI=Y;AL=f"{Q:.2f} \u041c\u0411/\u0441"if Q>=1. else f"{Q*1024:.0f} \u041a\u0411/\u0441";AM=f" [\u0441\u043f\u0440\u043e\u0431\u0430 {O}/{N}]"if O>1 else''
+								AG=g;AJ=Y/1048576.;Ag=max(.001,g-AH);AK=(Y-AI)/1048576./Ag;Q=AK if Q is _D else .35*AK+.65*Q;A.live_dl_mbs=round(Q,2);AH=g;AI=Y;AL=f"{Q:.2f} \u041c\u0411/\u0441"if Q>=1. else f"{Q*1024:.0f} \u041a\u0411/\u0441";AM=f" [\u0441\u043f\u0440\u043e\u0431\u0430 {O}/{N}]"if O>1 else''
 								if o>0:Ah=min(99,int(Y/o*100));Ai,Aj=(1,99);A.set_progress(Ai+int(Ah*(Aj/1e2)),f"\u0417\u0430\u0432\u0430\u043d\u0442\u0430\u0436\u0435\u043d\u043d\u044f{AM}: {AJ:.1f}/{o/1048576.:.1f} \u041c\u0411 | \u0428\u0432\u0438\u0434\u043a\u0456\u0441\u0442\u044c: {AL}")
 								else:A.set_progress(50,f"\u0417\u0430\u0432\u0430\u043d\u0442\u0430\u0436\u0435\u043d\u043d\u044f{AM}: {AJ:.1f} \u041c\u0411 | \u0428\u0432\u0438\u0434\u043a\u0456\u0441\u0442\u044c: {AL}")
 				P=_A;break
@@ -553,7 +554,7 @@ def run_backup_task(engine,raw_url=_D,force_skip=_B,skip_cleanup=_B,auto_quiet=_
 	AI='record_op_event';AH='all_time_mb';AG='gfs_rotation';AF='local_mirror';AE='archive_sha256_verification';AD='archive_crc32_verification';AC='server_connection_and_preparation';AB='%H:%M:%S';h=auto_quiet;g='success';f='all_time_cnt';A=engine
 	with A.lock:
 		if A.is_running:return
-		A.is_running=_A
+		A.is_running=_A;A.live_pack_mbs=_C;A.live_dl_mbs=_C
 	A.set_pill('Резервне копіювання...','work');F=time.time();i=datetime.now().strftime(AB);from core.cloud import new_operation_id as AJ;C=AJ();B='';D=_C;_record_cloud_event(A,C,'started',stage='server_connection',archive_sequence=max(0,int(A.state.get(f,0)))+1)
 	try:
 		L=bool(A.state.get(_O,_A));R=bool(A.state.get(_T,_B))and bool((A.state.get(_K)or'').strip())
