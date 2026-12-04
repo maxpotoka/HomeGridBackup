@@ -1,3 +1,4 @@
+# patch-id: gauge-lan-wan-scale-4.36.1-p1
 # patch-id: arc-gauge-variant-a-states-4.34-p1
 # patch-id: arc-gauge-pct-progress-4.32.1-p1
 # patch-id: arc-gauges-pbar-4.32-p1
@@ -207,9 +208,10 @@ class RoundedButton(tk.Canvas):
 class ArcGauge(tk.Canvas):
 	def __init__(A,parent,title='',max_val=15.0,size=148,font_fam=_U,accent='#10b981',**kw):
 		super().__init__(parent,width=size+16,height=size+26,bd=0,highlightthickness=0,**kw)
-		A._sz=size;A._base_max=max(5.0,float(max_val));A._max=A._base_max;A._pct=0.0;A._val=0.0;A._title=title;A._fam=font_fam
+		A._sz=size;A._base_max=max(0.1,float(max_val));A._max=A._base_max;A._pct=0.0;A._val=0.0;A._title=title;A._fam=font_fam
 		A._acc=accent;A._state='idle';A._st_txt='';A._outer='#11192b';A._card='#0b1324';A._brd='#26344d';A._track='#24324a';A._fg='#f8fafc';A._sub='#cbd5e1';A._unit='MB/s'
-	def set_data(A,val,pct=0.0,title=None,unit=None,palette=None,font_fam=None,size=None,state=None,st_text=None,accent=None):
+	def set_data(A,val,pct=0.0,title=None,unit=None,palette=None,font_fam=None,size=None,state=None,st_text=None,accent=None,base_max=None):
+		if base_max is not None and float(base_max)>0 and abs(float(base_max)-A._base_max)>0.01:A._base_max=max(0.1,float(base_max));A._max=A._base_max
 		A._val=max(0.0,float(val or 0.0));A._pct=max(0.0,min(100.0,float(pct or 0.0)))
 		if A._val<=0.01 and A._pct<=0.1:A._max=A._base_max
 		elif A._val>A._max*0.85:A._max=round(A._val*1.25,1)
@@ -229,18 +231,21 @@ class ArcGauge(tk.Canvas):
 		import math
 		super().configure(bg=A._outer);A.delete('g');cw=A._sz+18;ch=A._sz+28
 		_draw_rrect(A,1,1,cw-2,ch-2,12,fill=A._card,outline=A._brd,width=1,tags='g')
-		s=A._sz;ox=9;oy=4;pad=max(10,s//9);w=max(7,int(s*0.075))
-		x1,y1,x2,y2=ox+pad,oy+pad,ox+s-pad,oy+s-pad;sa=225.0;sp=270.0
-		A.create_arc(x1,y1,x2,y2,start=sa,extent=-sp,style='arc',outline=A._track,width=w,tags='g')
-		spd_r=min(1.0,A._val/max(1.0,A._max));pct_r=A._pct/100.0
-		fr=max(pct_r,spd_r*0.85)if A._state in('active','high')else pct_r
+		s=A._sz;ox=9;oy=4;pad=max(10,s//9);w1=max(7,int(s*0.072));w2=max(4,int(s*0.036));gap=w1//2+w2//2+4
+		x1,y1,x2,y2=ox+pad,oy+pad,ox+s-pad,oy+s-pad;ix1,iy1,ix2,iy2=x1+gap,y1+gap,x2-gap,y2-gap;sa=225.0;sp=270.0
+		A.create_arc(x1,y1,x2,y2,start=sa,extent=-sp,style='arc',outline=A._track,width=w1,tags='g')
+		A.create_arc(ix1,iy1,ix2,iy2,start=sa,extent=-sp,style='arc',outline=A._track,width=w2,tags='g')
+		pct_r=max(0.0,min(1.0,A._pct/100.0));spd_r=max(0.0,min(1.0,A._val/max(0.05,A._max)))
 		col='#ef4444'if A._state=='error'else('#64748b'if A._state=='idle'else A._acc)
-		if fr>0.005:
-			ext=sp*min(1.0,fr)
-			A.create_arc(x1,y1,x2,y2,start=sa,extent=-ext,style='arc',outline=col,width=w,tags='g')
-			if A._state in('active','high')and ext>2.0:
-				ang=math.radians(sa-ext);rx=(x2-x1)/2.0;cx=(x1+x2)/2.0+rx*math.cos(ang);cy=(y1+y2)/2.0-rx*math.sin(ang);kr=max(3.5,w*0.58)
+		if pct_r>0.005:
+			ext1=sp*pct_r
+			A.create_arc(x1,y1,x2,y2,start=sa,extent=-ext1,style='arc',outline=col,width=w1,tags='g')
+			if A._state in('active','high')and ext1>2.0:
+				ang=math.radians(sa-ext1);rx=(x2-x1)/2.0;cx=(x1+x2)/2.0+rx*math.cos(ang);cy=(y1+y2)/2.0-rx*math.sin(ang);kr=max(3.5,w1*0.58)
 				A.create_oval(cx-kr,cy-kr,cx+kr,cy+kr,fill='#ffffff',outline=col,width=2,tags='g')
+		if spd_r>0.005:
+			ext2=sp*spd_r;scol='#f59e0b'if A._state=='error'else('#38bdf8'if A._acc=='#10b981'else'#34d399')
+			A.create_arc(ix1,iy1,ix2,iy2,start=sa,extent=-ext2,style='arc',outline=scol,width=w2,tags='g')
 		vs=f'{A._val:.1f}'if A._val>=0.05 else'0.0';cy_mid=oy+int(s*0.44)
 		A.create_text(cw//2,cy_mid,text=vs,fill=A._fg,font=(A._fam,max(12,int(s*0.165)),_P),tags='g')
 		A.create_text(cw//2,cy_mid+max(16,int(s*0.145)),text=A._unit,fill=A._sub,font=(A._fam,max(8,int(s*0.075))),tags='g')

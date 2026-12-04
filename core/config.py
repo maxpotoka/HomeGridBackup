@@ -1,3 +1,9 @@
+# patch-id: copy-gauge-mbps-4.36.3
+# [ФАЙЛ: core/config.py (v4.36.3 | 04.12.2026 12:30)]
+# patch-id: gauge-lan-wan-scale-4.36.1-p3
+# [ФАЙЛ: core/config.py (v4.36.1 | 04.12.2026 12:30)]
+# patch-id: arc-gauge-dual-ring-4.36-p2
+# [ФАЙЛ: core/config.py (v4.36.0 | 04.12.2026 12:16)]
 # patch-id: connect-fav-and-logo-sync-4.35-p3
 # [ФАЙЛ: core/config.py (v4.35.0 | 04.12.2026 12:08)]
 # patch-id: report-show-raw-pack-speed-4.34.2
@@ -194,8 +200,8 @@ try:
 	if IS_MAC and not os.environ.get('HGB_MAC_KEYCHAIN'):raise RuntimeError('macOS unsigned binary uses .env 0600')
 	import keyring;KEYRING_SERVICE=_AI;keyring.get_keyring();HAS_KEYRING=_A
 except Exception:keyring=_S;KEYRING_SERVICE=_AI;HAS_KEYRING=_B
-SCRIPT_VER='4.35.0'
-BUILD_DATE='04.12.2026 12:08'
+SCRIPT_VER='4.36.3'
+BUILD_DATE='04.12.2026 12:30'
 DEFAULT_TOK='pK5hquN9wdrSgIr55FR0WyL16qnpC_cEf1Y6jUjyd14'
 IS_ANDROID='ANDROID_ARGUMENT'in os.environ or'ANDROID_ROOT'in os.environ or os.path.exists('/system/build.prop')
 if IS_ANDROID:_and_dl='/storage/emulated/0/Download';_and_base=_and_dl if os.path.isdir(_and_dl)else os.path.expanduser('~');DEFAULT_BACKUP_DIR=os.path.join(_and_base,_q);SECURE_DIR=os.path.join(os.path.expanduser('~'),_AJ)

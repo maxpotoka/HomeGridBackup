@@ -1,3 +1,5 @@
+# patch-id: copy-gauge-mbps-4.36.3
+# patch-id: gauge-lan-wan-scale-4.36.1-p2
 # patch-id: connect-fav-and-logo-sync-4.35-p2
 # patch-id: arc-gauge-variant-a-states-4.34-p2
 # patch-id: fix-tooltip-unicode-escapes-4.33.1
@@ -12,7 +14,7 @@
 # patch-id: rounded-ui-4.30-p2a
 # patch-id: fix-footer-inverter-image-4.29.1
 # patch-id: settings-8tabs-4.28
-# [ФАЙЛ: gui/window.py (v2.74 | 04.12.2026 12:08)]
+# [ФАЙЛ: gui/window.py (v2.77 | 04.12.2026 12:30)]
 # patch-id: instant-reflow-on-font-change-4.26
 # [ФАЙЛ: gui/window.py (v2.62 | 01.12.2026 00:20)]
 # patch-id: fix-manual-font-size-4.24
@@ -666,9 +668,9 @@ class HomeGridApp(DialogsMixin):
 		A._gauge_sweeping=_D;steps=[0,18,42,70,92,100,82,54,26,8,0]
 		def _step(idx=0):
 			if not A.root.winfo_exists()or idx>=len(steps):A._gauge_sweeping=_F;A._last_gsig=_B;return
-			v=float(steps[idx]);C=A.engine.state.get(_U,_V);_gp=A._get_palette();_gu='МБ/с'if C=='uk'else'MB/s';_gsz=max(122,int(148*A.metrics.get('k',1.)))
+			v=float(steps[idx]);C=A.engine.state.get(_U,_V);_gp=A._get_palette();_gu='\u041c\u0411/\u0441'if C=='uk'else'MB/s';_gu2='\u041c\u0431\u0456\u0442/\u0441'if C=='uk'else'Mbps';_gsz=max(122,int(148*A.metrics.get('k',1.)))
 			_st='active'if v>0 else'idle';_stx=('Активно'if C=='uk'else'Active')if v>0 else('Очікування'if C=='uk'else'Idle')
-			A.gauge_box.configure(bg=_gp[_A]);A.gauge_pack.set_data(v,v,'Стиснення'if C=='uk'else'Packing',_gu,_gp,A._base_fam,_gsz,_st,_stx,'#10b981');A.gauge_dl.set_data(v,v,'Копіювання'if C=='uk'else'Copy/DL',_gu,_gp,A._base_fam,_gsz,_st,_stx,'#3b82f6')
+			A.gauge_box.configure(bg=_gp[_A]);A.gauge_pack.set_data(v,v,'Стиснення'if C=='uk'else'Packing',_gu,_gp,A._base_fam,_gsz,_st,_stx,'#10b981');A.gauge_dl.set_data(v,v,'Копіювання'if C=='uk'else'Copy/DL',_gu2,_gp,A._base_fam,_gsz,_st,_stx,'#3b82f6')
 			A.root.after(50,lambda:_step(idx+1))
 		_step(0)
 	def _poll_ui(A):
@@ -831,11 +833,16 @@ class HomeGridApp(DialogsMixin):
 					_is_err=(getattr(A.engine,'pill_type',d)==_z);_is_run=bool(A.engine.is_running)
 					_s1='error'if(_is_err and _pk_p<100)else('active'if(_is_run and 0<_pk_p<100)else('done'if _pk_p>=100 else'idle'))
 					_s2='error'if(_is_err and _pk_p>=100 and _dl_p<100)else('active'if(_is_run and 0<_dl_p<100)else('done'if _dl_p>=100 else'idle'))
-					_gsig=(round(_pk_v,2),round(_dl_v,2),round(_pk_p,1),round(_dl_p,1),_s1,_s2,C,H,g)
+					import ipaddress as _ipa;from urllib.parse import urlparse as _up
+					_gh=(_up(normalize_server_url(A.var_srv.get()or D.get(_v)or'')[0]or'').hostname or'').lower()
+					try:_g_lan=_ipa.ip_address(_gh).is_private or _ipa.ip_address(_gh).is_loopback
+					except Exception:_g_lan=(not _gh)or _gh.endswith('.local')or _gh in('localhost',)
+					_dl_mbps=round(_dl_v*8.0,1);_dl_max=80.0 if _g_lan else 20.0
+					_gsig=(round(_pk_v,2),_dl_mbps,round(_pk_p,1),round(_dl_p,1),_s1,_s2,_dl_max,C,H,g)
 					if getattr(A,'_last_gsig',_B)!=_gsig:
-						A._last_gsig=_gsig;_gp=A._get_palette();_gu='МБ/с'if C=='uk'else'MB/s';_gsz=max(122,int(148*A.metrics.get('k',1.)))
+						A._last_gsig=_gsig;_gp=A._get_palette();_gu='МБ/с'if C=='uk'else'MB/s';_gu2='Мбіт/с'if C=='uk'else'Mbps';_gsz=max(122,int(148*A.metrics.get('k',1.)))
 						_st_m={'idle':'Очікування'if C=='uk'else'Idle','active':'Активно'if C=='uk'else'Active','done':'Готово'if C=='uk'else'Done','error':'Помилка'if C=='uk'else'Error'}
-						A.gauge_box.configure(bg=_gp[_A]);A.gauge_pack.set_data(_pk_v,_pk_p,'Стиснення'if C=='uk'else'Packing',_gu,_gp,A._base_fam,_gsz,_s1,_st_m[_s1],'#10b981');A.gauge_dl.set_data(_dl_v,_dl_p,'Копіювання'if C=='uk'else'Copy/DL',_gu,_gp,A._base_fam,_gsz,_s2,_st_m[_s2],'#3b82f6')
+						A.gauge_box.configure(bg=_gp[_A]);A.gauge_pack.set_data(_pk_v,_pk_p,'Стиснення'if C=='uk'else'Packing',_gu,_gp,A._base_fam,_gsz,_s1,_st_m[_s1],'#10b981',20.0);A.gauge_dl.set_data(_dl_mbps,_dl_p,'Копіювання'if C=='uk'else'Copy/DL',_gu2,_gp,A._base_fam,_gsz,_s2,_st_m[_s2],'#3b82f6',_dl_max)
 			X=_W if A.engine.is_running else _Y;Y=_F;t=X,C,H,P
 			if getattr(A,'_last_action_btn_sig',_B)!=t:
 				A._last_action_btn_sig=t
