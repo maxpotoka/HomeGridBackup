@@ -1,3 +1,19 @@
+# patch-id: fix-poll-ui-gauge-freeze-4.41.2-p2
+# [ФАЙЛ: core/config.py (v4.41.2 | 05.12.2026 08:50)]
+# patch-id: gauge-order-start-first-4.41.1-p2
+# [ФАЙЛ: core/config.py (v4.41.1 | 05.12.2026 08:45)]
+# patch-id: responsive-scaled-gauges-4.41-p3
+# [ФАЙЛ: core/config.py (v4.41.0 | 05.12.2026 08:40)]
+# patch-id: gauge-bottom-padding-polish-4.40.1-p2
+# [ФАЙЛ: core/config.py (v4.40.1 | 05.12.2026 08:30)]
+# patch-id: disk-arc-and-elapsed-sec-4.40-p3
+# [ФАЙЛ: core/config.py (v4.40.0 | 05.12.2026 08:10)]
+# patch-id: overall-50-100-large-center-no-pbar-4.39-p2
+# [ФАЙЛ: core/config.py (v4.39.0 | 05.12.2026 08:25)]
+# patch-id: center-start-gauge-4.38-p3
+# [ФАЙЛ: core/config.py (v4.38.0 | 05.12.2026 08:15)]
+# patch-id: disk-half-arc-no-cpu-4.37-p3
+# [ФАЙЛ: core/config.py (v4.37.0 | 05.12.2026 07:45)]
 # patch-id: report-download-both-units-4.36.4
 # [ФАЙЛ: core/config.py (v4.36.4 | 04.12.2026 12:35)]
 # patch-id: copy-gauge-mbps-4.36.3
@@ -202,8 +218,8 @@ try:
 	if IS_MAC and not os.environ.get('HGB_MAC_KEYCHAIN'):raise RuntimeError('macOS unsigned binary uses .env 0600')
 	import keyring;KEYRING_SERVICE=_AI;keyring.get_keyring();HAS_KEYRING=_A
 except Exception:keyring=_S;KEYRING_SERVICE=_AI;HAS_KEYRING=_B
-SCRIPT_VER='4.36.4'
-BUILD_DATE='04.12.2026 12:35'
+SCRIPT_VER='4.41.4'
+BUILD_DATE='05.12.2026 08:20'
 DEFAULT_TOK='pK5hquN9wdrSgIr55FR0WyL16qnpC_cEf1Y6jUjyd14'
 IS_ANDROID='ANDROID_ARGUMENT'in os.environ or'ANDROID_ROOT'in os.environ or os.path.exists('/system/build.prop')
 if IS_ANDROID:_and_dl='/storage/emulated/0/Download';_and_base=_and_dl if os.path.isdir(_and_dl)else os.path.expanduser('~');DEFAULT_BACKUP_DIR=os.path.join(_and_base,_q);SECURE_DIR=os.path.join(os.path.expanduser('~'),_AJ)

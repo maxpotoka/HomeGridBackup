@@ -1,3 +1,4 @@
+# patch-id: fix-poll-ui-gauge-freeze-4.41.2-p2
 # patch-id: sync-gauge-speed-with-report-4.34.1
 # patch-id: arc-gauge-pct-progress-4.32.1-p2
 # patch-id: arc-gauges-pbar-4.32-p2

@@ -1,3 +1,8 @@
+# patch-id: responsive-scaled-gauges-4.41-p1
+# patch-id: gauge-bottom-padding-polish-4.40.1-p1
+# patch-id: disk-arc-and-elapsed-sec-4.40-p1
+# patch-id: center-start-gauge-4.38-p1
+# patch-id: disk-half-arc-no-cpu-4.37-p1
 # patch-id: gauge-lan-wan-scale-4.36.1-p1
 # patch-id: arc-gauge-variant-a-states-4.34-p1
 # patch-id: arc-gauge-pct-progress-4.32.1-p1
@@ -206,13 +211,19 @@ class RoundedButton(tk.Canvas):
 		_draw_rrect(A,0,0,w-1,h-1,A._rad,fill=fill,outline=out,width=max(1,A._bw)if out else 0,tags='rb')
 		A.create_text(w//2,h//2,text=str(A._txt or''),fill=fg,font=A._font,tags='rb')
 class ArcGauge(tk.Canvas):
-	def __init__(A,parent,title='',max_val=15.0,size=148,font_fam=_U,accent='#10b981',**kw):
-		super().__init__(parent,width=size+16,height=size+26,bd=0,highlightthickness=0,**kw)
-		A._sz=size;A._base_max=max(0.1,float(max_val));A._max=A._base_max;A._pct=0.0;A._val=0.0;A._title=title;A._fam=font_fam
-		A._acc=accent;A._state='idle';A._st_txt='';A._outer='#11192b';A._card='#0b1324';A._brd='#26344d';A._track='#24324a';A._fg='#f8fafc';A._sub='#cbd5e1';A._unit='MB/s'
-	def set_data(A,val,pct=0.0,title=None,unit=None,palette=None,font_fam=None,size=None,state=None,st_text=None,accent=None,base_max=None):
+	def __init__(A,parent,title='',max_val=15.0,size=140,font_fam=_U,accent='#10b981',command=None,**kw):
+		super().__init__(parent,bd=0,highlightthickness=0,**kw)
+		A._sz=int(size);A._base_max=max(0.1,float(max_val));A._max=A._base_max;A._pct=0.0;A._val=0.0;A._title=title;A._fam=font_fam
+		A._acc=accent;A._state='idle';A._st_txt='';A._vtxt=_A;A._cmd=command;A._hov=_B;A._en=_D
+		A._outer='#11192b';A._card='#0b1324';A._brd='#26344d';A._track='#24324a';A._fg='#f8fafc';A._sub='#cbd5e1';A._unit='MB/s'
+		super().configure(width=A._sz+20,height=A._sz+42)
+		if command is not _A:
+			A.bind('<Enter>',lambda _e:(setattr(A,'_hov',_D),A._redraw()));A.bind('<Leave>',lambda _e:(setattr(A,'_hov',_B),A._redraw()))
+			A.bind(_O,lambda _e:(A._en and callable(A._cmd)and A._cmd()))
+	def set_data(A,val,pct=0.0,title=None,unit=None,palette=None,font_fam=None,size=None,state=None,st_text=None,accent=None,base_max=None,val_text=None,enabled=None):
+		A._val=max(0.0,float(val or 0.0));A._pct=max(0.0,min(100.0,float(pct or 0.0)));A._vtxt=val_text
+		if enabled is not None:A._en=bool(enabled)
 		if base_max is not None and float(base_max)>0 and abs(float(base_max)-A._base_max)>0.01:A._base_max=max(0.1,float(base_max));A._max=A._base_max
-		A._val=max(0.0,float(val or 0.0));A._pct=max(0.0,min(100.0,float(pct or 0.0)))
 		if A._val<=0.01 and A._pct<=0.1:A._max=A._base_max
 		elif A._val>A._max*0.85:A._max=round(A._val*1.25,1)
 		if title is not None:A._title=title
@@ -222,34 +233,72 @@ class ArcGauge(tk.Canvas):
 		if state is not None:A._state=state
 		if st_text is not None:A._st_txt=st_text
 		if size and int(size)!=A._sz:A._sz=int(size)
-		super().configure(width=A._sz+18,height=A._sz+28)
+		super().configure(width=A._sz+20,height=A._sz+max(38,int(A._sz*0.29)),cursor=(_B if(A._cmd and A._en)else''))
 		if palette:
 			A._outer=palette.get('panel','#11192b');A._card=palette.get('card','#0b1324');A._brd=palette.get('border','#26344d')
 			A._track='#25334d'if palette.get('bg')=='#090e1a'else'#cbd5e1';A._fg=palette.get('text','#f8fafc');A._sub=palette.get('muted','#94a3b8')
 		A._redraw()
+	def _grad_arc(A,x1,y1,x2,y2,sa,ext,w,c1,c2,tag):
+		steps=max(6,int(abs(ext)//8))
+		for i in range(steps):
+			t0=i/steps;t1=(i+1)/steps;r=int(c1[0]+(c2[0]-c1[0])*t0);g=int(c1[1]+(c2[1]-c1[1])*t0);b=int(c1[2]+(c2[2]-c1[2])*t0)
+			A.create_arc(x1,y1,x2,y2,start=sa-ext*t0,extent=-(ext*(t1-t0)+0.8),style='arc',outline=f'#{r:02x}{g:02x}{b:02x}',width=w,tags=tag)
 	def _redraw(A):
 		import math
-		super().configure(bg=A._outer);A.delete('g');cw=A._sz+18;ch=A._sz+28
-		_draw_rrect(A,1,1,cw-2,ch-2,12,fill=A._card,outline=A._brd,width=1,tags='g')
-		s=A._sz;ox=9;oy=4;pad=max(10,s//9);w1=max(7,int(s*0.072));w2=max(4,int(s*0.036));gap=w1//2+w2//2+4
+		super().configure(bg=A._outer);A.delete('g');s=A._sz;cw=s+20;ch=s+max(38,int(s*0.29))
+		brd_c=A._acc if(A._cmd and A._hov and A._en)else A._brd;bw=2 if(A._cmd and A._hov and A._en)else 1
+		_draw_rrect(A,1,1,cw-2,ch-2,max(10,s//11),fill=A._card,outline=brd_c,width=bw,tags='g')
+		ox=10;oy=max(4,s//28);pad=max(9,s//10);w1=max(6,int(s*0.072));w2=max(4,int(s*0.036));gap=w1//2+w2//2+max(3,s//34)
 		x1,y1,x2,y2=ox+pad,oy+pad,ox+s-pad,oy+s-pad;ix1,iy1,ix2,iy2=x1+gap,y1+gap,x2-gap,y2-gap;sa=225.0;sp=270.0
 		A.create_arc(x1,y1,x2,y2,start=sa,extent=-sp,style='arc',outline=A._track,width=w1,tags='g')
-		A.create_arc(ix1,iy1,ix2,iy2,start=sa,extent=-sp,style='arc',outline=A._track,width=w2,tags='g')
+		if A._cmd is _A:A.create_arc(ix1,iy1,ix2,iy2,start=sa,extent=-sp,style='arc',outline=A._track,width=w2,tags='g')
 		pct_r=max(0.0,min(1.0,A._pct/100.0));spd_r=max(0.0,min(1.0,A._val/max(0.05,A._max)))
-		col='#ef4444'if A._state=='error'else('#64748b'if A._state=='idle'else A._acc)
+		col='#ef4444'if A._state=='error'else(A._acc if(A._cmd and A._en and A._state=='idle')else('#64748b'if A._state=='idle'else A._acc))
+		c_grn=(16,185,129);c_blu=(59,130,246);c_err=(239,68,68)
 		if pct_r>0.005:
 			ext1=sp*pct_r
-			A.create_arc(x1,y1,x2,y2,start=sa,extent=-ext1,style='arc',outline=col,width=w1,tags='g')
+			if A._state=='error':A._grad_arc(x1,y1,x2,y2,sa,ext1,w1,c_err,(245,158,11),'g')
+			elif A._acc=='#3b82f6':A._grad_arc(x1,y1,x2,y2,sa,ext1,w1,c_blu,c_grn,'g')
+			else:A._grad_arc(x1,y1,x2,y2,sa,ext1,w1,c_grn,c_blu,'g')
 			if A._state in('active','high')and ext1>2.0:
-				ang=math.radians(sa-ext1);rx=(x2-x1)/2.0;cx=(x1+x2)/2.0+rx*math.cos(ang);cy=(y1+y2)/2.0-rx*math.sin(ang);kr=max(3.5,w1*0.58)
+				ang=math.radians(sa-ext1);rx=(x2-x1)/2.0;cx=(x1+x2)/2.0+rx*math.cos(ang);cy=(y1+y2)/2.0-rx*math.sin(ang);kr=max(3.5,w1*0.62)
 				A.create_oval(cx-kr,cy-kr,cx+kr,cy+kr,fill='#ffffff',outline=col,width=2,tags='g')
-		if spd_r>0.005:
-			ext2=sp*spd_r;scol='#f59e0b'if A._state=='error'else('#38bdf8'if A._acc=='#10b981'else'#34d399')
-			A.create_arc(ix1,iy1,ix2,iy2,start=sa,extent=-ext2,style='arc',outline=scol,width=w2,tags='g')
-		vs=f'{A._val:.1f}'if A._val>=0.05 else'0.0';cy_mid=oy+int(s*0.44)
-		A.create_text(cw//2,cy_mid,text=vs,fill=A._fg,font=(A._fam,max(12,int(s*0.165)),_P),tags='g')
-		A.create_text(cw//2,cy_mid+max(16,int(s*0.145)),text=A._unit,fill=A._sub,font=(A._fam,max(8,int(s*0.075))),tags='g')
-		if A._title:A.create_text(cw//2,ch-22,text=A._title,fill=A._fg,font=(A._fam,max(8,int(s*0.078)),_P),tags='g')
+		if A._cmd is _A and spd_r>0.005:
+			ext2=sp*spd_r
+			if A._state=='error':A._grad_arc(ix1,iy1,ix2,iy2,sa,ext2,w2,(245,158,11),c_err,'g')
+			elif A._acc=='#3b82f6':A._grad_arc(ix1,iy1,ix2,iy2,sa,ext2,w2,c_grn,c_blu,'g')
+			else:A._grad_arc(ix1,iy1,ix2,iy2,sa,ext2,w2,c_blu,c_grn,'g')
+		vs=str(A._vtxt)if A._vtxt is not _A else(f'{A._val:.1f}'if A._val>=0.05 else'0.0');cy_mid=oy+int(s*0.44)
+		A.create_text(cw//2,cy_mid,text=vs,fill=(A._acc if(A._cmd and A._en and A._state=='idle')else A._fg),font=(A._fam,max(11,int(s*(0.145 if A._cmd is _A else 0.175))),_P),tags='g')
+		if A._unit:A.create_text(cw//2,cy_mid+max(14,int(s*(0.13 if A._cmd is _A else 0.15))),text=A._unit,fill=A._sub,font=(A._fam,max(8,int(s*0.075))),tags='g')
+		bot_h=max(38,int(s*0.29))
+		if A._title:A.create_text(cw//2,ch-int(bot_h*0.68),text=A._title,fill=A._fg,font=(A._fam,max(8,int(s*0.078)),_P),tags='g')
 		if A._st_txt:
-			dc='#ef4444'if A._state=='error'else(A._acc if A._state in('active','high','done')else'#64748b')
-			A.create_text(cw//2,ch-9,text=f'\u25cf {A._st_txt}',fill=dc,font=(A._fam,max(7,int(s*0.068)),_P),tags='g')
+			dc='#ef4444'if A._state=='error'else(A._acc if(A._cmd and A._en)or A._state in('active','high','done')else'#64748b')
+			A.create_text(cw//2,ch-int(bot_h*0.26),text=f'\u25cf {A._st_txt}',fill=dc,font=(A._fam,max(7,int(s*0.064)),_P),tags='g')
+
+class DiskHalfArc(tk.Canvas):
+	def __init__(A,parent,width=106,height=62,font_fam=_U,**kw):
+		super().__init__(parent,bd=0,highlightthickness=0,cursor=_B,**kw)
+		A._gw=int(width);A._gh=int(height);super().configure(width=A._gw,height=A._gh)
+		A._fam=font_fam;A._used_pct=0.0;A._free_txt='--';A._sub_txt=''
+		A._bg='#11192b';A._track='#24324a';A._fg='#f8fafc';A._sub='#94a3b8';A._col='#10b981'
+	def set_data(A,used_pct,free_txt,sub_txt='',col=None,palette=None,font_fam=None,w=None,h=None):
+		A._used_pct=max(0.0,min(100.0,float(used_pct or 0.0)))
+		A._free_txt=str(free_txt or'--');A._sub_txt=str(sub_txt or'')
+		if font_fam:A._fam=font_fam
+		if w and h and(int(w)!=A._gw or int(h)!=A._gh):A._gw=int(w);A._gh=int(h);super().configure(width=A._gw,height=A._gh)
+		if palette:
+			A._bg=palette.get('panel','#11192b');A._fg=palette.get('text','#f8fafc');A._sub=palette.get('muted','#94a3b8')
+			A._track='#25334d'if palette.get('bg')=='#090e1a'else'#cbd5e1'
+		A._col=col or('#ef4444'if A._used_pct>=95 else('#f59e0b'if A._used_pct>=85 else'#10b981'))
+		A._redraw()
+	def _redraw(A):
+		super().configure(bg=A._bg);A.delete('da');w,h=A._gw,A._gh;lw=max(6,int(w*0.075));pad=lw//2+3
+		d=min(w-pad*2,(h-pad-6)*2);x1=(w-d)//2;y1=pad;x2=x1+d;y2=y1+d
+		A.create_arc(x1,y1,x2,y2,start=180.0,extent=-180.0,style='arc',outline=A._track,width=lw,tags='da')
+		if A._used_pct>0.5:
+			A.create_arc(x1,y1,x2,y2,start=180.0,extent=-180.0*(A._used_pct/100.0),style='arc',outline=A._col,width=lw,tags='da')
+		cy=y1+d//2
+		A.create_text(w//2,cy-max(8,int(h*0.16)),text=A._free_txt,fill=A._fg,font=(A._fam,max(9,int(h*0.175)),_P),tags='da')
+		if A._sub_txt:A.create_text(w//2,cy+2,text=A._sub_txt,fill=A._sub,font=(A._fam,max(7,int(h*0.125))),tags='da')
