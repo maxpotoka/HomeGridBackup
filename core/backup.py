@@ -1,6 +1,18 @@
+# patch-id: compressed-size-range-parts-4.41.44
+# [ФАЙЛ: core/backup.py (v2.59 | 06.12.2026 16:10)]
+# patch-id: log-download-chunk-part-number-4.41.43
+# [ФАЙЛ: core/backup.py (v2.59 | 06.12.2026 16:09)]
+# patch-id: dl-chunk-128mb-default-4.41.42
+# [ФАЙЛ: core/backup.py (v2.58 | 06.12.2026 16:06)]
+# patch-id: fix-dl-chunk-and-single-loop-4.41.41
+# [ФАЙЛ: core/backup.py (v2.57 | 06.12.2026 15:59)]
+# patch-id: fix-lim-cfg-leftover-and-i18n-4.41.40
+# [ФАЙЛ: core/backup.py (v2.56 | 06.12.2026 15:57)]
+# patch-id: fix-http-409-rebuild-msg-4.41.39
+# [ФАЙЛ: core/backup.py (v2.55 | 06.12.2026 15:55)]
 # patch-id: dl-chunk-64mb-4.41.38-p2a
 # patch-id: raw-pack-speed-and-avg-step-dl-4.41.37
-# [ФАЙЛ: core/backup.py (v2.52 | 06.12.2026 15:42)]
+# [ФАЙЛ: core/backup.py (v2.54 | 06.12.2026 15:42)]
 # patch-id: smart-adaptive-dl-4.41.36
 # [ФАЙЛ: core/backup.py (v2.52 | 06.12.2026 15:39)]
 # patch-id: dl-limit-default-unlim-750kb-4.41.35-p1
@@ -480,6 +492,7 @@ def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 		if F==_c or'history'in str(F).lower()or'device'in str(F).lower():A.set_progress(_D,f"[{C}] {pretty_phase(F)} ({A5})...")
 		elif F!=R and D.get(R)is not _A:AU=f": {A1}%"if A1>0 else f" ({A5})";_p_srv=max(1,min(100,int(A1)))if A1>0 else _D;A.set_progress(_p_srv,f"[{C}] {pretty_phase(F)}{AU}{A3}")
 		if F==R or D.get(R)is _A:
+			H=int(D.get('archive_bytes')or D.get('compressed_bytes')or D.get('file_size')or D.get('archive_size')or H or 0)
 			if E and E!=R:V=max(_C,time.time()-b);T['db'if('db'in str(E).lower()or'connect'in str(E).lower())else'history'if('history'in str(E).lower()or'device'in str(E).lower())else(E if E in T else _b)]+=V;_record_cloud_event(A,S,_J,stage=f"server_{E}",duration_sec=V)
 			A._last_srv_timings={A:round(B,1)for(A,B)in T.items()};A._last_srv_timings[_j]=time.time();_rmb_fin=round(_pk/1048576.,2)if _pk>0 else _C;A._last_srv_timings['raw_mb']=_rmb_fin;_pt_pack=max(0.1,round(T.get(_i,0)or sum(T.values()),1));(_rmb_fin>0)and setattr(A,'live_pack_mbs',round(_rmb_fin/_pt_pack,1));A.live_pack_pct=100.0;A.set_progress(1,f"[{C}] Архів готовий (1%). Завантаження...");break
 		if D.get(_G)==_X or F==_X:raise RuntimeError(f"Сервер {C} повідомив про помилку під час створення архіву!")
@@ -505,7 +518,7 @@ def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 		except OSError:AB=0
 		AW=int(H*1.25)+104857600 if H>0 else 536870912
 		if not _is_slow_or_cloud_path(l)and AB>=AW:k=os.path.join(l,_y);os.makedirs(k,exist_ok=_A);A9=_A;A.log('Спершу завантажу та перевірю у тимчасову локальну папку, а потім перенесу у папку призначення.',_E);AX='увімкнено тільки мережеву папку'if AA else'папка знаходиться у хмарному або мережевому сховищі';A.log(f"Режим ({AX}): спершу завантажу та перевірю у тимчасовій папці на SSD, а потім перенесу в папку призначення.",_E)
-	m=os.path.join(k,os.path.basename(M))if A9 else M;G=m+'.part';AC=A.state['client_token']or DEFAULT_TOK;AY=A.state[_P];AZ=D.get('download_token')or AC;n=f"{I}{D[AP]}"if D.get(AP)else f"{I}/api/migration/export?_t={int(time.time()*1000)}&job_id={Z}&_download_token={AZ}";from core.network import set_socket_buffer_kb as Aa;Aa(64);_flbl=_archive_fmt(A.state,I).upper();_cm_mb=int(A.state.get('dl_chunk_mb',64)or 0);_cm_b=(_cm_mb*1048576)if(_cm_mb>0 and H>_cm_mb*1048576)else 0;_cm_tag=(f' (\u043a\u0443\u0441\u043a\u0430\u043c\u0438 \u043f\u043e {_cm_mb} \u041c\u0411)'if _cm_b>0 else'');A.log(f'\u0417\u0430\u0432\u0430\u043d\u0442\u0430\u0436\u0435\u043d\u043d\u044f \u0430\u0440\u0445\u0456\u0432\u0443 {_flbl} \u0437 {C}{_cm_tag}...',_H);Al=time.time();_record_cloud_event(A,S,_M,stage=AQ);o=float(H)if H>0 else _C;N=7;AD=10,15,20,25,25,25;_saved_r=(D.get('sha256')or'').strip().lower();_dl_base=0
+	m=os.path.join(k,os.path.basename(M))if A9 else M;G=m+'.part';AC=A.state['client_token']or DEFAULT_TOK;AY=A.state[_P];AZ=D.get('download_token')or AC;n=f"{I}{D[AP]}"if D.get(AP)else f"{I}/api/migration/export?_t={int(time.time()*1000)}&job_id={Z}&_download_token={AZ}";from core.network import set_socket_buffer_kb as Aa;Aa(64);_flbl=_archive_fmt(A.state,I).upper();_cm_mb=int(A.state.get('dl_chunk_mb',128)or 0);_cm_b=(_cm_mb*1048576)if(_cm_mb>0 and H>_cm_mb*1048576)else 0;_cm_lbl=f'\u043a\u0443\u0441\u043a\u0430\u043c\u0438 \u043f\u043e {_cm_mb} \u041c\u0411'if A.state.get(_R,_S)=='uk'else f'{_cm_mb} MB chunks';_cm_tag=(f' ({_cm_lbl})'if _cm_b>0 else'');A.log(f'\u0417\u0430\u0432\u0430\u043d\u0442\u0430\u0436\u0435\u043d\u043d\u044f \u0430\u0440\u0445\u0456\u0432\u0443 {_flbl} \u0437 {C}{_cm_tag}...',_H);Al=time.time();_record_cloud_event(A,S,_M,stage=AQ);o=float(H)if H>0 else _C;N=7;AD=10,15,20,25,25,25;_saved_r=(D.get('sha256')or'').strip().lower();_dl_base=0
 	for O in range(1,N+1):
 		_ex_sz=os.path.getsize(G)if os.path.exists(G)else 0
 		if H>0 and _ex_sz>=H:
@@ -523,13 +536,23 @@ def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 				q=A.state.get('_jar')or http.cookiejar.CookieJar();_seed_cookie(q,n,'hg_client',AC);_seed_cookie(q,n,'homegrid_dash_session',AY);AE=[urllib.request.HTTPCookieProcessor(q)]
 				if Ab:AE.append(urllib.request.ProxyHandler({}))
 				Ac=urllib.request.build_opener(*AE);Y=_cur_ex;e=_pre_h if _cur_ex>0 else hashlib.sha256();_dl_base=Y;_net_t=_C;AG=time.time();AH=p;AI=Y;Q=_D;Af=65536
+				_real_h=H;_tot_parts=max(1,(_real_h+_cm_b-1)//_cm_b)if(_cm_b>0 and _real_h>0)else 1
 				while _A:
 					_hdrs={'User-Agent':BROWSER_UA,'Accept-Encoding':'identity'}
-					if _cm_b>0 and H>0:_hdrs['Range']=f'bytes={Y}-{min(H-1,Y+_cm_b-1)}'
-					elif Y>0:_hdrs['Range']=f'bytes={Y}-'
+					if _cm_b>0 and _real_h>0:
+						_end_b=min(_real_h-1,Y+_cm_b-1);_hdrs['Range']=f'bytes={Y}-{_end_b}';_cur_part=min(_tot_parts,Y//_cm_b+1)
+					elif Y>0:_cur_part=1;_hdrs['Range']=f'bytes={Y}-'
+					else:_cur_part=1
 					Ad=urllib.request.Request(n,headers=_hdrs)
 					with Ac.open(Ad,timeout=300)as AF:
 						_st_code=getattr(AF,'status',200)or AF.getcode()or 200
+						_cr=AF.headers.get('Content-Range')or''
+						if '/'in _cr and _cr.rsplit('/',1)[1].strip().isdigit():_real_h=int(_cr.rsplit('/',1)[1].strip());o=float(_real_h)
+						elif _st_code==200 and(AF.headers.get('Content-Length')or'').strip().isdigit():_real_h=int(AF.headers.get('Content-Length').strip());o=float(_real_h)
+						if _cm_b>0 and _real_h>0:
+							_tot_parts=max(1,(_real_h+_cm_b-1)//_cm_b);_cur_part=min(_tot_parts,Y//_cm_b+1);_act_end=min(_real_h,Y+_cm_b)
+							_plog=(f'\u0427\u0430\u0441\u0442\u0438\u043d\u0430 {_cur_part}/{_tot_parts}: \u0437\u0430\u0432\u0430\u043d\u0442\u0430\u0436\u0435\u043d\u043d\u044f {Y/1048576.:.1f}\u2013{_act_end/1048576.:.1f} \u041c\u0411 \u0456\u0437 {_real_h/1048576.:.1f} \u041c\u0411...'if A.state.get(_R,_S)=='uk'else f'Part {_cur_part}/{_tot_parts}: downloading {Y/1048576.:.1f}-{_act_end/1048576.:.1f} MB of {_real_h/1048576.:.1f} MB...')
+							A.log(_plog,_H)
 						if Y>0 and _st_code==206:
 							_fmode='ab'
 							if _cm_b==0:A.log(f'\u0414\u043e\u043a\u0430\u0447\u0443\u0432\u0430\u043d\u043d\u044f \u0437 {Y/1048576.:.1f} \u041c\u0411 (HTTP 206)...',_H)
@@ -542,9 +565,11 @@ def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 								if not f:break
 								Ae.write(f);e.update(f);Y+=len(f);g=time.time()
 								if g-AG>=1.:
-									AG=g;AJ=Y/1048576.;Ag=max(.001,g-AH);AK=(Y-AI)/1048576./Ag;Q=AK if Q is _D else .35*AK+.65*Q;A.live_dl_mbs=round(Q,2);A.live_dl_pct=float(min(99,int(Y/o*100)))if o>0 else 50.0;AH=g;AI=Y;AL=f'{Q:.2f} \u041c\u0411/\u0441'if Q>=1. else f'{Q*1024:.0f} \u041a\u0411/\u0441';AM=f" [\u0441\u043f\u0440\u043e\u0431\u0430 {O}/{N}]"if O>1 else''
-								if o>0:Ah=min(99,int(Y/o*100));Ai,Aj=(1,99);A.set_progress(Ai+int(Ah*(Aj/1e2)),f"\u0417\u0430\u0432\u0430\u043d\u0442\u0430\u0436\u0435\u043d\u043d\u044f{AM}: {AJ:.1f}/{o/1048576.:.1f} \u041c\u0411 | \u0428\u0432\u0438\u0434\u043a\u0456\u0441\u0442\u044c: {AL}")
-								else:A.set_progress(50,f"\u0417\u0430\u0432\u0430\u043d\u0442\u0430\u0436\u0435\u043d\u043d\u044f{AM}: {AJ:.1f} \u041c\u0411 | \u0428\u0432\u0438\u0434\u043a\u0456\u0441\u0442\u044c: {AL}")
+									AG=g;AJ=Y/1048576.;Ag=max(.001,g-AH);AK=(Y-AI)/1048576./Ag;Q=AK if Q is _D else .35*AK+.65*Q;A.live_dl_mbs=round(Q,2);A.live_dl_pct=float(min(99,int(Y/o*100)))if o>0 else 50.0;AH=g;AI=Y;AL=f'{Q:.2f} \u041c\u0411/\u0441'if Q>=1. else f'{Q*1024:.0f} \u041a\u0411/\u0441';AM=(f" [\u0447\u0430\u0441\u0442\u0438\u043d\u0430 {_cur_part}/{_tot_parts}]"if _cm_b>0 else'')+(f" [\u0441\u043f\u0440\u043e\u0431\u0430 {O}/{N}]"if O>1 else'')
+									if o>0:Ah=min(99,int(Y/o*100));Ai,Aj=(1,99);A.set_progress(Ai+int(Ah*(Aj/1e2)),f"\u0417\u0430\u0432\u0430\u043d\u0442\u0430\u0436\u0435\u043d\u043d\u044f{AM}: {AJ:.1f}/{o/1048576.:.1f} \u041c\u0411 | \u0428\u0432\u0438\u0434\u043a\u0456\u0441\u0442\u044c: {AL}")
+									else:A.set_progress(50,f"\u0417\u0430\u0432\u0430\u043d\u0442\u0430\u0436\u0435\u043d\u043d\u044f{AM}: {AJ:.1f} \u041c\u0411 | \u0428\u0432\u0438\u0434\u043a\u0456\u0441\u0442\u044c: {AL}")
+					if _cm_b==0 or _st_code!=206 or _real_h<=0 or Y>=_real_h:break
+					time.sleep(2.0);AH=time.time()
 				P=_A;break
 			except Exception as Ak:
 				X=str(Ak)
@@ -556,7 +581,7 @@ def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 						try:os.remove(G)
 						except OSError:0
 					X='HTTP 409 Conflict (сервер перезапустився і скинув поточний архів — докачування неможливе)';break
-		L=os.path.getsize(G)if os.path.exists(G)else 0;s=L>=int(H*.99)if H>0 else L>=1024;AN=e.hexdigest().lower()if P and e is not _D else''
+		L=os.path.getsize(G)if os.path.exists(G)else 0;s=L>=int(_real_h*.99)if _real_h>0 else L>=1024;AN=e.hexdigest().lower()if P and e is not _D else''
 		if P and s and r and len(r)==64 and AN!=r:
 			P=_B;X='SHA-256 не збігається з контрольним хешем сервера'
 			if os.path.exists(G):os.remove(G)
@@ -579,24 +604,13 @@ def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 			except OSError:0
 			t=max(.05,_net_t if _net_t>.05 else time.time()-p);_dl_got=max(1,L-_dl_base)
 			if hasattr(A,_z):A._last_srv_timings[_j]=t
-			A.live_dl_limit_mbs=0.0;A.live_dl_pct=100.0;A.live_dl_mbs=round(_dl_got/1048576./max(t,.001),2)
+			A.live_dl_pct=100.0;A.live_dl_mbs=round(_dl_got/1048576./max(t,.001),2)
 			A.log(f"Архів завантажено: {L/1048576.:.2f} МБ за {round(t,1)} с",_F);_record_cloud_event(A,S,_J,stage=AQ,archive=M,size_mb=L/1048576.,size_bytes=L,duration_sec=t,speed_mbps=_dl_got/1048576./max(t,.001));return m,M,AN
 		if P and not s:
 			X=f"завантажено лише {L/1048576.:.1f} із {H/1048576.:.1f} МБ (обрив потоку)"
 		if '409' in X:
 			raise RuntimeError('HTTP_409_REBUILD')
 		if O<N:
-			_ok_streak=0
-			if _lim_cfg==0.0:
-				_el_att=max(0.2,time.time()-p);_got_att=max(0,L-_dl_base)
-				if _got_att>=65536:_att_spds.append(_got_att/1048576./_el_att)
-				if _att_spds:
-					_avg_s=sum(_att_spds)/len(_att_spds)
-					_cur_lim=max(0.75,min(2.5,round(_avg_s*0.9,2)))
-				else:
-					_cur_lim=1.25 if _cur_lim<=0 else max(0.75,round(_cur_lim*0.7,2))
-				A.live_dl_limit_mbs=_cur_lim
-				A.log(f'\u0410\u0434\u0430\u043f\u0442\u0438\u0432\u043dи\u0439 л\u0456\u043c\u0456\u0442 (\u0441\u0435\u0440. \u0448\u0432\u0438\u0434\u043a\u0456\u0441\u0442\u044c): {_cur_lim:.2f} \u041c\u0411/\u0441',_H)
 			AO=AD[min(O-1,len(AD)-1)];A.log(f"Збій завантаження ({X}). Повтор {O+1}/{N} через {AO} с...",_E)
 			for i in range(AO,0,-1):A.set_progress(75,f"Очікування мережі: повтор {O+1}/{N} через {i} с...");time.sleep(1.)
 		else:raise RuntimeError(f"Помилка завантаження після {N} спроб: {X}")
@@ -604,7 +618,7 @@ def run_backup_task(engine,raw_url=_D,force_skip=_B,skip_cleanup=_B,auto_quiet=_
 	AI='record_op_event';AH='all_time_mb';AG='gfs_rotation';AF='local_mirror';AE='archive_sha256_verification';AD='archive_crc32_verification';AC='server_connection_and_preparation';AB='%H:%M:%S';h=auto_quiet;g='success';f='all_time_cnt';A=engine
 	with A.lock:
 		if A.is_running:return
-		A.is_running=_A;A.progress=0;A.live_pack_mbs=_C;A.live_dl_mbs=_C;A.live_pack_pct=_C;A.live_dl_pct=_C;A.live_dl_limit_mbs=_C
+		A.is_running=_A;A.progress=0;A.live_pack_mbs=_C;A.live_dl_mbs=_C;A.live_pack_pct=_C;A.live_dl_pct=_C
 	A.set_pill('Резервне копіювання...','work');F=time.time();i=datetime.now().strftime(AB);from core.cloud import new_operation_id as AJ;C=AJ();B='';D=_C;_record_cloud_event(A,C,'started',stage='server_connection',archive_sequence=max(0,int(A.state.get(f,0)))+1)
 	try:
 		L=bool(A.state.get(_O,_A));R=bool(A.state.get(_T,_B))and bool((A.state.get(_K)or'').strip())
@@ -620,11 +634,13 @@ def run_backup_task(engine,raw_url=_D,force_skip=_B,skip_cleanup=_B,auto_quiet=_
 			if _rm_p:A.log(f"Очищено застарілих недокачаних файлів (.part): {_rm_p}",_H)
 		except Exception:0
 		AM=time.time();_record_cloud_event(A,C,_M,stage=AC);k,AN,AO=_backup_stage1_prepare(A,raw_url,force_skip);_record_cloud_event(A,C,_J,stage=AC,duration_sec=time.time()-AM,result=g);AP=time.time();_record_cloud_event(A,C,'milestone',stage='server_job_ready')
-		try:AQ,H,l=_download_backup_zip(A,k,AN,AO,j,C)
-		except RuntimeError as _e409:
-			if 'HTTP_409_REBUILD' not in str(_e409):raise
-			A.log(f'Сервер {AN} повернув HTTP 409 (Conflict) після обриву зв’язку (поточний архів скинуто). Автоматичний перезапуск збірки (1/1)...',_E)
-			k,AN,AO=_backup_stage1_prepare(A,raw_url,_A);AP=time.time();AQ,H,l=_download_backup_zip(A,k,AN,AO,j,C)
+		for _rb409 in range(3):
+			try:AQ,H,l=_download_backup_zip(A,k,AN,AO,j,C);break
+			except RuntimeError as _e409:
+				if 'HTTP_409_REBUILD' not in str(_e409):raise
+				if _rb409>=2:raise RuntimeError(f'\u0421\u0435\u0440\u0432\u0435\u0440 {AN} \u043f\u0435\u0440\u0435\u0437\u0430\u043f\u0443\u0441\u0442\u0438\u0432\u0441\u044f \u0456 \u0441\u043a\u0438\u043d\u0443\u0432 \u0430\u0440\u0445\u0456\u0432 3 \u0440\u0430\u0437\u0438 \u043f\u0456\u0434\u0440\u044f\u0434 (HTTP 409).')
+				A.log(f'\u0421\u0435\u0440\u0432\u0435\u0440 {AN} \u043f\u0435\u0440\u0435\u0437\u0430\u043f\u0443\u0441\u0442\u0438\u0432\u0441\u044f \u0442\u0430 \u0441\u043a\u0438\u043d\u0443\u0432 \u0430\u0440\u0445\u0456\u0432 (HTTP 409). \u041f\u0435\u0440\u0435\u0437\u0430\u043f\u0443\u0441\u043a \u0437\u0431\u0456\u0440\u043a\u0438 ({_rb409+1}/2)...',_E)
+				k,AN,AO=_backup_stage1_prepare(A,raw_url,_A);AP=time.time()
 		B=AQ;S=time.time();M=os.path.getsize(B);D=M/1048576.;_record_cloud_event(A,C,_M,stage=AD,archive=B);_record_cloud_event(A,C,_M,stage=AE,archive=B);m,AR=(1,97);A.set_progress(m,f"Перевірка CRC32 + SHA-256: 0.0 / {D:.1f} МБ");AS=0;n=time.time()
 		_vbuf=65536
 		with open(B,'rb',buffering=_vbuf)as AT:

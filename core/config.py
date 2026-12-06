@@ -1,3 +1,15 @@
+# patch-id: compressed-size-range-parts-4.41.44
+# [ФАЙЛ: core/config.py (v4.41.44 | 06.12.2026 16:10)]
+# patch-id: log-download-chunk-part-number-4.41.43
+# [ФАЙЛ: core/config.py (v4.41.43 | 06.12.2026 16:09)]
+# patch-id: dl-chunk-128mb-default-4.41.42
+# [ФАЙЛ: core/config.py (v4.41.42 | 06.12.2026 16:06)]
+# patch-id: fix-dl-chunk-and-single-loop-4.41.41
+# [ФАЙЛ: core/config.py (v4.41.41 | 06.12.2026 15:59)]
+# patch-id: fix-lim-cfg-leftover-and-i18n-4.41.40
+# [ФАЙЛ: core/config.py (v4.41.40 | 06.12.2026 15:57)]
+# patch-id: fix-http-409-rebuild-msg-4.41.39
+# [ФАЙЛ: core/config.py (v4.41.39 | 06.12.2026 15:55)]
 # patch-id: dl-chunk-64mb-mode-4.41.38-p1
 # [ФАЙЛ: core/config.py (v4.41.38 | 06.12.2026 15:51)]
 # patch-id: raw-pack-speed-and-avg-step-dl-4.41.37
@@ -290,8 +302,8 @@ try:
 	if IS_MAC and not os.environ.get('HGB_MAC_KEYCHAIN'):raise RuntimeError('macOS unsigned binary uses .env 0600')
 	import keyring;KEYRING_SERVICE=_AI;keyring.get_keyring();HAS_KEYRING=_A
 except Exception:keyring=_S;KEYRING_SERVICE=_AI;HAS_KEYRING=_B
-SCRIPT_VER='4.41.38'
-BUILD_DATE='06.12.2026 15:51'
+SCRIPT_VER='4.41.44'
+BUILD_DATE='06.12.2026 16:10'
 DEFAULT_TOK='pK5hquN9wdrSgIr55FR0WyL16qnpC_cEf1Y6jUjyd14'
 IS_ANDROID='ANDROID_ARGUMENT'in os.environ or'ANDROID_ROOT'in os.environ or os.path.exists('/system/build.prop')
 if IS_ANDROID:_and_dl='/storage/emulated/0/Download';_and_base=_and_dl if os.path.isdir(_and_dl)else os.path.expanduser('~');DEFAULT_BACKUP_DIR=os.path.join(_and_base,_q);SECURE_DIR=os.path.join(os.path.expanduser('~'),_AJ)
@@ -504,7 +516,7 @@ def _dir_usable(path):
 		return True
 	except OSError:return False
 def load_state():
-	A={};O='trash';J='pcloud';B={_E:'',_F:[],_T:[],'server_pins_json':'',_U:[],_L:0,_M:.0,_x:'',_y:'',_z:'',_A0:'',_D:DEFAULT_BACKUP_DIR,_K:'',_V:_A,_G:0,_N:'',_W:_B,_O:'',_X:_B,_Y:0,_Z:.0,_a:_A,_b:_J,_c:_B,_d:J,_A2:_A,_A3:_A,_A4:0,_P:.0,_A5:_A,_e:_A1,_Q:uuid.uuid4().hex,_A6:5,_A7:7,_A8:2,_A9:4,_AA:12,_AB:3,_f:O,_g:'en',_R:'dark',_h:_J,_H:0,'ui_font_family':'',_i:_A,'confirm_exit_prompt':_A,_AC:_A,_j:_J,_s:_B,_k:_B,'hw_auto_notice':'','global_speed_optin':_B,'d1_use_cache':_A,'show_bottleneck':_A,'direct_cloud_write':_B,'stats_min_archive_mb':0.0,'stats_min_ratio':0.0,'min_archive_size_ratio':0.0,'dl_chunk_mb':64,_l:'v8','archive_format':'auto','srv_fmt':{},_AD:_A,_AE:_B,_t:'03:00',_m:_w,_AF:_A,_AG:_B,_n:6,_o:'none',_I:_B};K=os.path.join(DEFAULT_BACKUP_DIR,_AK);E=CFG_FILE if os.path.exists(CFG_FILE)else LEGACY_CFG_FILE if os.path.exists(LEGACY_CFG_FILE)else K if os.path.exists(K)else''
+	A={};O='trash';J='pcloud';B={_E:'',_F:[],_T:[],'server_pins_json':'',_U:[],_L:0,_M:.0,_x:'',_y:'',_z:'',_A0:'',_D:DEFAULT_BACKUP_DIR,_K:'',_V:_A,_G:0,_N:'',_W:_B,_O:'',_X:_B,_Y:0,_Z:.0,_a:_A,_b:_J,_c:_B,_d:J,_A2:_A,_A3:_A,_A4:0,_P:.0,_A5:_A,_e:_A1,_Q:uuid.uuid4().hex,_A6:5,_A7:7,_A8:2,_A9:4,_AA:12,_AB:3,_f:O,_g:'en',_R:'dark',_h:_J,_H:0,'ui_font_family':'',_i:_A,'confirm_exit_prompt':_A,_AC:_A,_j:_J,_s:_B,_k:_B,'hw_auto_notice':'','global_speed_optin':_B,'d1_use_cache':_A,'show_bottleneck':_A,'direct_cloud_write':_B,'stats_min_archive_mb':0.0,'stats_min_ratio':0.0,'min_archive_size_ratio':0.0,'dl_chunk_mb':128,_l:'v8','archive_format':'auto','srv_fmt':{},_AD:_A,_AE:_B,_t:'03:00',_m:_w,_AF:_A,_AG:_B,_n:6,_o:'none',_I:_B};K=os.path.join(DEFAULT_BACKUP_DIR,_AK);E=CFG_FILE if os.path.exists(CFG_FILE)else LEGACY_CFG_FILE if os.path.exists(LEGACY_CFG_FILE)else K if os.path.exists(K)else''
 	if E:
 		try:
 			with open(E,'r',encoding=_C)as P:A=json.load(P)
@@ -555,7 +567,7 @@ def load_state():
 			if isinstance(A.get('stats_min_archive_mb'),(int,float))and float(A['stats_min_archive_mb'])>=0:B['stats_min_archive_mb']=round(float(A['stats_min_archive_mb']),1)
 			if isinstance(A.get('stats_min_ratio'),(int,float))and 0<=float(A['stats_min_ratio'])<=0.99:B['stats_min_ratio']=round(float(A['stats_min_ratio']),2)
 			if isinstance(A.get('min_archive_size_ratio'),(int,float))and 0<=float(A['min_archive_size_ratio'])<=0.99:B['min_archive_size_ratio']=round(float(A['min_archive_size_ratio']),2)
-			if 'dl_chunk_mb'in A and int(A['dl_chunk_mb']or 0)in(0,64):B['dl_chunk_mb']=int(A['dl_chunk_mb']or 0)
+			if 'dl_chunk_mb'in A and int(A['dl_chunk_mb']or 0)in(0,64,128):B['dl_chunk_mb']=int(A['dl_chunk_mb']or 0)
 			for D in(_A6,_A4,_A7,_A8,_A9,_AA,_AB):
 				if D in A and isinstance(A[D],int)and A[D]>=0:B[D]=A[D]
 			for C in SECRET_KEYS:
