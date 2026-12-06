@@ -1,5 +1,7 @@
+# patch-id: dl-limit-default-unlim-750kb-4.41.35-p1
+# [ФАЙЛ: core/backup.py (v2.50 | 06.12.2026 15:33)]
 # patch-id: fix-cur-lim-order-4.41.31
-# [ФАЙЛ: core/backup.py (v2.49 | 06.12.2026 13:10)]
+# [ФАЙЛ: core/backup.py (v2.50 | 06.12.2026 13:10)]
 # patch-id: dl-limit-gauge-indicator-4.41.30-p1
 # [ФАЙЛ: core/backup.py (v2.49 | 06.12.2026 13:09)]
 # patch-id: adaptive-dl-throttle-4.41.27-p1
@@ -498,7 +500,7 @@ def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 		except OSError:AB=0
 		AW=int(H*1.25)+104857600 if H>0 else 536870912
 		if not _is_slow_or_cloud_path(l)and AB>=AW:k=os.path.join(l,_y);os.makedirs(k,exist_ok=_A);A9=_A;A.log('Спершу завантажу та перевірю у тимчасову локальну папку, а потім перенесу у папку призначення.',_E);AX='увімкнено тільки мережеву папку'if AA else'папка знаходиться у хмарному або мережевому сховищі';A.log(f"Режим ({AX}): спершу завантажу та перевірю у тимчасовій папці на SSD, а потім перенесу в папку призначення.",_E)
-	m=os.path.join(k,os.path.basename(M))if A9 else M;G=m+'.part';AC=A.state['client_token']or DEFAULT_TOK;AY=A.state[_P];AZ=D.get('download_token')or AC;n=f"{I}{D[AP]}"if D.get(AP)else f"{I}/api/migration/export?_t={int(time.time()*1000)}&job_id={Z}&_download_token={AZ}";from core.network import set_socket_buffer_kb as Aa;Aa(64);_flbl=_archive_fmt(A.state,I).upper();_lim_cfg=float(A.state.get('dl_speed_limit_mbs',0.0)or 0.0);_cur_lim=(_lim_cfg if _lim_cfg>0 else 0.0);_ok_streak=0;A.live_dl_limit_mbs=round(_cur_lim,2);_lim_tag=(f' (\u043b\u0456\u043c\u0456\u0442 \u0448\u0432\u0438\u0434\u043a\u043e\u0441\u0442\u0456: {_cur_lim:.2f} \u041c\u0411/\u0441)'if _cur_lim>0 else'');A.log(f'\u0417\u0430\u0432\u0430\u043d\u0442\u0430\u0436\u0435\u043d\u043d\u044f \u0430\u0440\u0445\u0456\u0432\u0443 {_flbl} \u0437 {C}{_lim_tag}...',_H);Al=time.time();_record_cloud_event(A,S,_M,stage=AQ);o=float(H)if H>0 else _C;N=7;AD=10,15,20,25,25,25;_saved_r=(D.get('sha256')or'').strip().lower();_dl_base=0
+	m=os.path.join(k,os.path.basename(M))if A9 else M;G=m+'.part';AC=A.state['client_token']or DEFAULT_TOK;AY=A.state[_P];AZ=D.get('download_token')or AC;n=f"{I}{D[AP]}"if D.get(AP)else f"{I}/api/migration/export?_t={int(time.time()*1000)}&job_id={Z}&_download_token={AZ}";from core.network import set_socket_buffer_kb as Aa;Aa(64);_flbl=_archive_fmt(A.state,I).upper();_lim_cfg=float(A.state.get('dl_speed_limit_mbs',-1.0)if A.state.get('dl_speed_limit_mbs')is not _D else -1.0);_cur_lim=(_lim_cfg if _lim_cfg>0 else 0.0);_ok_streak=0;A.live_dl_limit_mbs=round(_cur_lim,2);_lim_tag=(f' (\u043b\u0456\u043c\u0456\u0442 \u0448\u0432\u0438\u0434\u043a\u043e\u0441\u0442\u0456: {_cur_lim:.2f} \u041c\u0411/\u0441)'if _cur_lim>0 else'');A.log(f'\u0417\u0430\u0432\u0430\u043d\u0442\u0430\u0436\u0435\u043d\u043d\u044f \u0430\u0440\u0445\u0456\u0432\u0443 {_flbl} \u0437 {C}{_lim_tag}...',_H);Al=time.time();_record_cloud_event(A,S,_M,stage=AQ);o=float(H)if H>0 else _C;N=7;AD=10,15,20,25,25,25;_saved_r=(D.get('sha256')or'').strip().lower();_dl_base=0
 	for O in range(1,N+1):
 		_ex_sz=os.path.getsize(G)if os.path.exists(G)else 0
 		if H>0 and _ex_sz>=H:
