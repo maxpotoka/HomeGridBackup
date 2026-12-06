@@ -1,3 +1,4 @@
+# patch-id: dl-chunk-64mb-4.41.38-p2a
 # patch-id: raw-pack-speed-and-avg-step-dl-4.41.37
 # [ФАЙЛ: core/backup.py (v2.52 | 06.12.2026 15:42)]
 # patch-id: smart-adaptive-dl-4.41.36
@@ -504,7 +505,7 @@ def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 		except OSError:AB=0
 		AW=int(H*1.25)+104857600 if H>0 else 536870912
 		if not _is_slow_or_cloud_path(l)and AB>=AW:k=os.path.join(l,_y);os.makedirs(k,exist_ok=_A);A9=_A;A.log('Спершу завантажу та перевірю у тимчасову локальну папку, а потім перенесу у папку призначення.',_E);AX='увімкнено тільки мережеву папку'if AA else'папка знаходиться у хмарному або мережевому сховищі';A.log(f"Режим ({AX}): спершу завантажу та перевірю у тимчасовій папці на SSD, а потім перенесу в папку призначення.",_E)
-	m=os.path.join(k,os.path.basename(M))if A9 else M;G=m+'.part';AC=A.state['client_token']or DEFAULT_TOK;AY=A.state[_P];AZ=D.get('download_token')or AC;n=f"{I}{D[AP]}"if D.get(AP)else f"{I}/api/migration/export?_t={int(time.time()*1000)}&job_id={Z}&_download_token={AZ}";from core.network import set_socket_buffer_kb as Aa;Aa(64);_flbl=_archive_fmt(A.state,I).upper();_lim_cfg=float(A.state.get('dl_speed_limit_mbs',-1.0)if A.state.get('dl_speed_limit_mbs')is not _D else -1.0);_cur_lim=(_lim_cfg if _lim_cfg>0 else 0.0);_ok_streak=0;_att_spds=[];A.live_dl_limit_mbs=round(_cur_lim,2);_lim_tag=(f' (\u043b\u0456\u043c\u0456\u0442 \u0448\u0432\u0438\u0434\u043a\u043e\u0441\u0442\u0456: {_cur_lim:.2f} \u041c\u0411/\u0441)'if _cur_lim>0 else'');A.log(f'\u0417\u0430\u0432\u0430\u043d\u0442\u0430\u0436\u0435\u043d\u043d\u044f \u0430\u0440\u0445\u0456\u0432\u0443 {_flbl} \u0437 {C}{_lim_tag}...',_H);Al=time.time();_record_cloud_event(A,S,_M,stage=AQ);o=float(H)if H>0 else _C;N=7;AD=10,15,20,25,25,25;_saved_r=(D.get('sha256')or'').strip().lower();_dl_base=0
+	m=os.path.join(k,os.path.basename(M))if A9 else M;G=m+'.part';AC=A.state['client_token']or DEFAULT_TOK;AY=A.state[_P];AZ=D.get('download_token')or AC;n=f"{I}{D[AP]}"if D.get(AP)else f"{I}/api/migration/export?_t={int(time.time()*1000)}&job_id={Z}&_download_token={AZ}";from core.network import set_socket_buffer_kb as Aa;Aa(64);_flbl=_archive_fmt(A.state,I).upper();_cm_mb=int(A.state.get('dl_chunk_mb',64)or 0);_cm_b=(_cm_mb*1048576)if(_cm_mb>0 and H>_cm_mb*1048576)else 0;_cm_tag=(f' (\u043a\u0443\u0441\u043a\u0430\u043c\u0438 \u043f\u043e {_cm_mb} \u041c\u0411)'if _cm_b>0 else'');A.log(f'\u0417\u0430\u0432\u0430\u043d\u0442\u0430\u0436\u0435\u043d\u043d\u044f \u0430\u0440\u0445\u0456\u0432\u0443 {_flbl} \u0437 {C}{_cm_tag}...',_H);Al=time.time();_record_cloud_event(A,S,_M,stage=AQ);o=float(H)if H>0 else _C;N=7;AD=10,15,20,25,25,25;_saved_r=(D.get('sha256')or'').strip().lower();_dl_base=0
 	for O in range(1,N+1):
 		_ex_sz=os.path.getsize(G)if os.path.exists(G)else 0
 		if H>0 and _ex_sz>=H:
@@ -521,31 +522,27 @@ def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 						for _ch in iter(lambda:_pf.read(1048576),b''):_pre_h.update(_ch)
 				q=A.state.get('_jar')or http.cookiejar.CookieJar();_seed_cookie(q,n,'hg_client',AC);_seed_cookie(q,n,'homegrid_dash_session',AY);AE=[urllib.request.HTTPCookieProcessor(q)]
 				if Ab:AE.append(urllib.request.ProxyHandler({}))
-				Ac=urllib.request.build_opener(*AE);_hdrs={'User-Agent':BROWSER_UA,'Accept-Encoding':'identity'}
-				if _cur_ex>0:_hdrs['Range']=f'bytes={_cur_ex}-'
-				Ad=urllib.request.Request(n,headers=_hdrs)
-				with Ac.open(Ad,timeout=300)as AF:
-					_st_code=getattr(AF,'status',200)or AF.getcode()or 200
-					if _cur_ex>0 and _st_code==206:
-						_fmode='ab';Y=_cur_ex;e=_pre_h;A.log(f'\u0414\u043e\u043a\u0430\u0447\u0443\u0432\u0430\u043d\u043d\u044f \u0437 {_cur_ex/1048576.:.1f} \u041c\u0411 (HTTP 206)...',_H)
-					else:
-						_fmode='wb';Y=0;e=hashlib.sha256()
-					r=(AF.headers.get('X-Checksum-Sha256')or _saved_r or D.get('sha256')or'').strip().lower();_saved_r=r or _saved_r;_dl_base=Y;_net_t=_C;AG=time.time();AH=p;AI=Y;Q=_D;Af=32768 if _cur_lim>0 else 65536;_att_t0=time.perf_counter();_att_b=0
-					with open(G,_fmode,buffering=1048576)as Ae:
-						while _A:
-							_rt0=time.perf_counter();f=AF.read(Af);_net_t+=time.perf_counter()-_rt0
-							if not f:break
-							Ae.write(f);e.update(f);Y+=len(f);_att_b+=len(f);_ok_streak+=len(f)
-							if _cur_lim>0:
-								_need_t=_att_b/(_cur_lim*1048576.0);_el_w=time.perf_counter()-_att_t0
-								if _need_t>_el_w:time.sleep(min(0.25,_need_t-_el_w))
-								if _lim_cfg==0.0 and _ok_streak>=1048576:
-									_cur_lim=round(_cur_lim*1.5,2);_ok_streak=0;_att_t0=time.perf_counter();_att_b=0
-									if _cur_lim>=3.0:_cur_lim=0.0
-									A.live_dl_limit_mbs=_cur_lim
-							g=time.time()
-							if g-AG>=1.:
-								AG=g;AJ=Y/1048576.;Ag=max(.001,g-AH);AK=(Y-AI)/1048576./Ag;Q=AK if Q is _D else .35*AK+.65*Q;A.live_dl_mbs=round(Q,2);A.live_dl_pct=float(min(99,int(Y/o*100)))if o>0 else 50.0;AH=g;AI=Y;AL=(f'{Q:.2f} \u041c\u0411/\u0441'if Q>=1. else f'{Q*1024:.0f} \u041a\u0411/\u0441')+(f' (\u043b\u0456\u043c\u0456\u0442 {_cur_lim:.2f})'if _cur_lim>0 else'');AM=f" [\u0441\u043f\u0440\u043e\u0431\u0430 {O}/{N}]"if O>1 else''
+				Ac=urllib.request.build_opener(*AE);Y=_cur_ex;e=_pre_h if _cur_ex>0 else hashlib.sha256();_dl_base=Y;_net_t=_C;AG=time.time();AH=p;AI=Y;Q=_D;Af=65536
+				while _A:
+					_hdrs={'User-Agent':BROWSER_UA,'Accept-Encoding':'identity'}
+					if _cm_b>0 and H>0:_hdrs['Range']=f'bytes={Y}-{min(H-1,Y+_cm_b-1)}'
+					elif Y>0:_hdrs['Range']=f'bytes={Y}-'
+					Ad=urllib.request.Request(n,headers=_hdrs)
+					with Ac.open(Ad,timeout=300)as AF:
+						_st_code=getattr(AF,'status',200)or AF.getcode()or 200
+						if Y>0 and _st_code==206:
+							_fmode='ab'
+							if _cm_b==0:A.log(f'\u0414\u043e\u043a\u0430\u0447\u0443\u0432\u0430\u043d\u043d\u044f \u0437 {Y/1048576.:.1f} \u041c\u0411 (HTTP 206)...',_H)
+						elif Y==0 and _st_code==206:_fmode='wb';e=hashlib.sha256()
+						else:_fmode='wb';Y=0;_dl_base=0;AI=0;e=hashlib.sha256()
+						r=(AF.headers.get('X-Checksum-Sha256')or _saved_r or D.get('sha256')or'').strip().lower();_saved_r=r or _saved_r
+						with open(G,_fmode,buffering=1048576)as Ae:
+							while _A:
+								_rt0=time.perf_counter();f=AF.read(Af);_net_t+=time.perf_counter()-_rt0
+								if not f:break
+								Ae.write(f);e.update(f);Y+=len(f);g=time.time()
+								if g-AG>=1.:
+									AG=g;AJ=Y/1048576.;Ag=max(.001,g-AH);AK=(Y-AI)/1048576./Ag;Q=AK if Q is _D else .35*AK+.65*Q;A.live_dl_mbs=round(Q,2);A.live_dl_pct=float(min(99,int(Y/o*100)))if o>0 else 50.0;AH=g;AI=Y;AL=f'{Q:.2f} \u041c\u0411/\u0441'if Q>=1. else f'{Q*1024:.0f} \u041a\u0411/\u0441';AM=f" [\u0441\u043f\u0440\u043e\u0431\u0430 {O}/{N}]"if O>1 else''
 								if o>0:Ah=min(99,int(Y/o*100));Ai,Aj=(1,99);A.set_progress(Ai+int(Ah*(Aj/1e2)),f"\u0417\u0430\u0432\u0430\u043d\u0442\u0430\u0436\u0435\u043d\u043d\u044f{AM}: {AJ:.1f}/{o/1048576.:.1f} \u041c\u0411 | \u0428\u0432\u0438\u0434\u043a\u0456\u0441\u0442\u044c: {AL}")
 								else:A.set_progress(50,f"\u0417\u0430\u0432\u0430\u043d\u0442\u0430\u0436\u0435\u043d\u043d\u044f{AM}: {AJ:.1f} \u041c\u0411 | \u0428\u0432\u0438\u0434\u043a\u0456\u0441\u0442\u044c: {AL}")
 				P=_A;break
