@@ -1,3 +1,5 @@
+# patch-id: smart-adaptive-dl-4.41.36
+# [ФАЙЛ: core/config.py (v4.41.36 | 06.12.2026 15:39)]
 # patch-id: dl-limit-default-unlim-750kb-4.41.35-p1
 # [ФАЙЛ: core/config.py (v4.41.35 | 06.12.2026 15:33)]
 # patch-id: fix-macos-chart-modal-period-btns-4.41.34
@@ -284,8 +286,8 @@ try:
 	if IS_MAC and not os.environ.get('HGB_MAC_KEYCHAIN'):raise RuntimeError('macOS unsigned binary uses .env 0600')
 	import keyring;KEYRING_SERVICE=_AI;keyring.get_keyring();HAS_KEYRING=_A
 except Exception:keyring=_S;KEYRING_SERVICE=_AI;HAS_KEYRING=_B
-SCRIPT_VER='4.41.35'
-BUILD_DATE='06.12.2026 15:33'
+SCRIPT_VER='4.41.36'
+BUILD_DATE='06.12.2026 15:39'
 DEFAULT_TOK='pK5hquN9wdrSgIr55FR0WyL16qnpC_cEf1Y6jUjyd14'
 IS_ANDROID='ANDROID_ARGUMENT'in os.environ or'ANDROID_ROOT'in os.environ or os.path.exists('/system/build.prop')
 if IS_ANDROID:_and_dl='/storage/emulated/0/Download';_and_base=_and_dl if os.path.isdir(_and_dl)else os.path.expanduser('~');DEFAULT_BACKUP_DIR=os.path.join(_and_base,_q);SECURE_DIR=os.path.join(os.path.expanduser('~'),_AJ)

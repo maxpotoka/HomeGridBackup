@@ -1,5 +1,7 @@
+# patch-id: smart-adaptive-dl-4.41.36
+# [ФАЙЛ: core/backup.py (v2.51 | 06.12.2026 15:39)]
 # patch-id: dl-limit-default-unlim-750kb-4.41.35-p1
-# [ФАЙЛ: core/backup.py (v2.50 | 06.12.2026 15:33)]
+# [ФАЙЛ: core/backup.py (v2.51 | 06.12.2026 15:33)]
 # patch-id: fix-cur-lim-order-4.41.31
 # [ФАЙЛ: core/backup.py (v2.50 | 06.12.2026 13:10)]
 # patch-id: dl-limit-gauge-indicator-4.41.30-p1
@@ -526,17 +528,19 @@ def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 						_fmode='ab';Y=_cur_ex;e=_pre_h;A.log(f'\u0414\u043e\u043a\u0430\u0447\u0443\u0432\u0430\u043d\u043d\u044f \u0437 {_cur_ex/1048576.:.1f} \u041c\u0411 (HTTP 206)...',_H)
 					else:
 						_fmode='wb';Y=0;e=hashlib.sha256()
-					r=(AF.headers.get('X-Checksum-Sha256')or _saved_r or D.get('sha256')or'').strip().lower();_saved_r=r or _saved_r;_dl_base=Y;_net_t=_C;AG=time.time();AH=p;AI=Y;Q=_D;Af=16384 if(0<_cur_lim<=1.0)else(32768 if _cur_lim>0 else 65536);_win_t=time.perf_counter();_win_b=0
+					r=(AF.headers.get('X-Checksum-Sha256')or _saved_r or D.get('sha256')or'').strip().lower();_saved_r=r or _saved_r;_dl_base=Y;_net_t=_C;AG=time.time();AH=p;AI=Y;Q=_D;Af=32768 if _cur_lim>0 else 65536;_att_t0=time.perf_counter();_att_b=0
 					with open(G,_fmode,buffering=1048576)as Ae:
 						while _A:
 							_rt0=time.perf_counter();f=AF.read(Af);_net_t+=time.perf_counter()-_rt0
 							if not f:break
-							Ae.write(f);e.update(f);Y+=len(f);_win_b+=len(f);_ok_streak+=len(f)
+							Ae.write(f);e.update(f);Y+=len(f);_att_b+=len(f);_ok_streak+=len(f)
 							if _cur_lim>0:
-								_need_t=_win_b/(_cur_lim*1048576.0);_el_w=time.perf_counter()-_win_t
-								if _need_t>_el_w:time.sleep(min(0.5,_need_t-_el_w))
-								if _win_b>=131072:_win_t=time.perf_counter();_win_b=0
-								if _lim_cfg==0.0 and _ok_streak>=3145728:_cur_lim=min(3.0,round(_cur_lim*1.15,2));A.live_dl_limit_mbs=_cur_lim;_ok_streak=0
+								_need_t=_att_b/(_cur_lim*1048576.0);_el_w=time.perf_counter()-_att_t0
+								if _need_t>_el_w:time.sleep(min(0.25,_need_t-_el_w))
+								if _lim_cfg==0.0 and _ok_streak>=1572864:
+									_cur_lim=round(_cur_lim*1.25,2);_ok_streak=0;_att_t0=time.perf_counter();_att_b=0
+									if _cur_lim>=2.5:_cur_lim=0.0
+									A.live_dl_limit_mbs=_cur_lim
 							g=time.time()
 							if g-AG>=1.:
 								AG=g;AJ=Y/1048576.;Ag=max(.001,g-AH);AK=(Y-AI)/1048576./Ag;Q=AK if Q is _D else .35*AK+.65*Q;A.live_dl_mbs=round(Q,2);A.live_dl_pct=float(min(99,int(Y/o*100)))if o>0 else 50.0;AH=g;AI=Y;AL=(f'{Q:.2f} \u041c\u0411/\u0441'if Q>=1. else f'{Q*1024:.0f} \u041a\u0411/\u0441')+(f' (\u043b\u0456\u043c\u0456\u0442 {_cur_lim:.2f})'if _cur_lim>0 else'');AM=f" [\u0441\u043f\u0440\u043e\u0431\u0430 {O}/{N}]"if O>1 else''
@@ -585,7 +589,7 @@ def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 		if O<N:
 			_ok_streak=0
 			if _lim_cfg==0.0:
-				_cur_lim=1.5 if _cur_lim<=0 else max(0.25,round(_cur_lim*0.5,2));A.live_dl_limit_mbs=_cur_lim
+				_cur_lim=1.25 if _cur_lim<=0 else max(0.75,round(_cur_lim*0.75,2));A.live_dl_limit_mbs=_cur_lim
 				A.log(f"Адаптивне обмеження швидкості: {_cur_lim:.2f} МБ/с",_H)
 			AO=AD[min(O-1,len(AD)-1)];A.log(f"Збій завантаження ({X}). Повтор {O+1}/{N} через {AO} с...",_E)
 			for i in range(AO,0,-1):A.set_progress(75,f"Очікування мережі: повтор {O+1}/{N} через {i} с...");time.sleep(1.)
