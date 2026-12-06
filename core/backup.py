@@ -1,3 +1,4 @@
+# patch-id: tray-sync-icons-and-en-logs-4.41.14
 # patch-id: fix-poll-ui-gauge-freeze-4.41.2-p2
 # patch-id: sync-gauge-speed-with-report-4.34.1
 # patch-id: arc-gauge-pct-progress-4.32.1-p2
@@ -560,7 +561,7 @@ def run_backup_task(engine,raw_url=_D,force_skip=_B,skip_cleanup=_B,auto_quiet=_
 	AI='record_op_event';AH='all_time_mb';AG='gfs_rotation';AF='local_mirror';AE='archive_sha256_verification';AD='archive_crc32_verification';AC='server_connection_and_preparation';AB='%H:%M:%S';h=auto_quiet;g='success';f='all_time_cnt';A=engine
 	with A.lock:
 		if A.is_running:return
-		A.is_running=_A;A.live_pack_mbs=_C;A.live_dl_mbs=_C;A.live_pack_pct=_C;A.live_dl_pct=_C
+		A.is_running=_A;A.progress=0;A.live_pack_mbs=_C;A.live_dl_mbs=_C;A.live_pack_pct=_C;A.live_dl_pct=_C
 	A.set_pill('Резервне копіювання...','work');F=time.time();i=datetime.now().strftime(AB);from core.cloud import new_operation_id as AJ;C=AJ();B='';D=_C;_record_cloud_event(A,C,'started',stage='server_connection',archive_sequence=max(0,int(A.state.get(f,0)))+1)
 	try:
 		L=bool(A.state.get(_O,_A));R=bool(A.state.get(_T,_B))and bool((A.state.get(_K)or'').strip())

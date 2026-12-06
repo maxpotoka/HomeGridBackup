@@ -1,3 +1,5 @@
+# patch-id: fix-remaining-en-strings-4.41.18
+# patch-id: tray-sync-icons-and-en-logs-4.41.14
 # patch-id: settings-8tabs-4.28
 # [ФАЙЛ: core/i18n.py (v2.31 | 01.12.2026 00:25)]
 # patch-id: ui-font-family-4.21
@@ -116,3 +118,19 @@ EN_EXACT.update({
 '\u0417\u0431\u0456\u043b\u044c\u0448\u0435\u043d\u043d\u044f':'Increase','\u0417\u043c\u0435\u043d\u0448\u0435\u043d\u043d\u044f':'Decrease','\u0421\u0435\u0440\u0435\u0434\u043d\u0456\u0439':'Average','\u0417\u043c\u0456\u043d\u0430':'Change',
 '\u041d\u0435\u043c\u0430\u0454 \u0430\u0440\u0445\u0456\u0432\u0456\u0432 \u0434\u043b\u044f \u0433\u0440\u0430\u0444\u0456\u043a\u0430.':'No archives for the chart.','\u0424\u043e\u0440\u043c\u0430\u0442 \u0430\u0440\u0445\u0456\u0432\u0443:':'Archive format:','\u0421\u0435\u0440\u0432\u0435\u0440 \u043f\u043e\u0432\u0435\u0440\u043d\u0443\u0432 \u0430\u0440\u0445\u0456\u0432 \u0443 \u0444\u043e\u0440\u043c\u0430\u0442\u0456 TAR.ZST (\u0444\u043e\u0440\u043c\u0430\u0442 ZIP \u043d\u0435 \u043f\u0456\u0434\u0442\u0440\u0438\u043c\u0443\u0454\u0442\u044c\u0441\u044f \u0441\u0435\u0440\u0432\u0435\u0440\u043e\u043c).':'Server returned archive in TAR.ZST format (ZIP format is not supported by server).','\u0417\u0430\u0432\u0430\u043d\u0442\u0430\u0436е\u043d\u043d\u044f \u0430\u0440\u0445\u0456\u0432\u0443 ZIP \u0437':'Downloading ZIP archive from','Шрифт інтерфейсу:':'Interface font:','Авто':'Auto','Загальні':'General','Шрифти та вигляд':'Fonts & Appearance','Трей та вихід':'Tray & Exit','Розклад':'Schedule','Зберігання':'Storage','Продуктивність':'Performance','Безпека':'Security','Підтверджувати вихід із програми':'Confirm before exiting application','Стиль індикатора прогресу:':'Progress bar style:','Очистити збережені PIN-коди та токени':'Clear saved PINs and tokens'})
 UK_EXACT={B:A for(A,B)in EN_EXACT.items()}
+
+# patch-id: tray-sync-icons-and-en-logs-4.41.14
+EN_EXACT.update({
+'Призначення:':'Destination:',
+'Локально:':'Local:'
+})
+EN_SUBSTR=EN_SUBSTR+(('Призначення:','Destination:'),('Локально:','Local:'),(' в 1 прохід ',' in 1 pass '),(' за ',' in '))
+UK_EXACT={B:A for(A,B)in EN_EXACT.items()}
+UK_EXACT[None]=None
+_SUBSTR_CACHE.clear()
+_tr_cached.cache_clear()
+
+# patch-id: fix-remaining-en-strings-4.41.18
+EN_SUBSTR=(('Версія програми:','App version:'),('Значок системного трею активовано','System tray icon activated'),('Налаштування програми, тем, масштабу, GFS та Планувальника','Application, Theme, Scale, GFS & Scheduler Settings'))+EN_SUBSTR
+_SUBSTR_CACHE.clear()
+_tr_cached.cache_clear()

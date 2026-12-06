@@ -1,3 +1,35 @@
+# patch-id: ctypes-hwnd-argtypes-32bit-4.41.20
+# [ФАЙЛ: core/config.py (v4.41.20 | 06.12.2026 07:50)]
+# patch-id: symmetrical-bottom-gauges-4.41.19
+# [ФАЙЛ: core/config.py (v4.41.19 | 06.12.2026 07:45)]
+# patch-id: fix-remaining-en-strings-4.41.18
+# [ФАЙЛ: core/config.py (v4.41.18 | 06.12.2026 07:40)]
+# patch-id: fix-footer-akb-watt-en-4.41.17
+# [ФАЙЛ: core/config.py (v4.41.17 | 06.12.2026 07:35)]
+# patch-id: fix-dark-start-btn-and-bat-i18n-4.41.16
+# [ФАЙЛ: core/config.py (v4.41.16 | 06.12.2026 07:30)]
+# patch-id: center-start-button-distinction-4.41.15
+# [ФАЙЛ: core/config.py (v4.41.15 | 06.12.2026 07:20)]
+# patch-id: tray-sync-icons-and-en-logs-4.41.14
+# [ФАЙЛ: core/config.py (v4.41.14 | 06.12.2026 07:15)]
+# patch-id: chart-modal-macos-period-btns-4.41.13
+# [ФАЙЛ: core/config.py (v4.41.13 | 06.12.2026 07:10)]
+# patch-id: disk-half-arc-ticks-4.41.12
+# [ФАЙЛ: core/config.py (v4.41.12 | 06.12.2026 07:05)]
+# patch-id: arc-gauge-radial-ticks-4.41.11
+# [ФАЙЛ: core/config.py (v4.41.11 | 06.12.2026 07:00)]
+# patch-id: inline-last-backup-badge-4.41.10
+# [ФАЙЛ: core/config.py (v4.41.10 | 06.12.2026 06:55)]
+# patch-id: left-col-log-full-right-chart-4.41.9
+# [ФАЙЛ: core/config.py (v4.41.9 | 06.12.2026 06:50)]
+# patch-id: compact-log-taller-chart-4.41.8
+# [ФАЙЛ: core/config.py (v4.41.8 | 06.12.2026 06:45)]
+# patch-id: ui-polish-gauges-i18n-4.41.7
+# [ФАЙЛ: core/config.py (v4.41.7 | 06.12.2026 06:40)]
+# patch-id: center-balance-layout-4.41.6
+# [ФАЙЛ: core/config.py (v4.41.6 | 06.12.2026 06:35)]
+# patch-id: copy-gauge-bytes-parity-4.41.5
+# [ФАЙЛ: core/config.py (v4.41.5 | 06.12.2026 06:30)]
 # patch-id: fix-poll-ui-gauge-freeze-4.41.2-p2
 # [ФАЙЛ: core/config.py (v4.41.2 | 05.12.2026 08:50)]
 # patch-id: gauge-order-start-first-4.41.1-p2
@@ -218,8 +250,8 @@ try:
 	if IS_MAC and not os.environ.get('HGB_MAC_KEYCHAIN'):raise RuntimeError('macOS unsigned binary uses .env 0600')
 	import keyring;KEYRING_SERVICE=_AI;keyring.get_keyring();HAS_KEYRING=_A
 except Exception:keyring=_S;KEYRING_SERVICE=_AI;HAS_KEYRING=_B
-SCRIPT_VER='4.41.4'
-BUILD_DATE='05.12.2026 08:20'
+SCRIPT_VER='4.41.20'
+BUILD_DATE='06.12.2026 07:50'
 DEFAULT_TOK='pK5hquN9wdrSgIr55FR0WyL16qnpC_cEf1Y6jUjyd14'
 IS_ANDROID='ANDROID_ARGUMENT'in os.environ or'ANDROID_ROOT'in os.environ or os.path.exists('/system/build.prop')
 if IS_ANDROID:_and_dl='/storage/emulated/0/Download';_and_base=_and_dl if os.path.isdir(_and_dl)else os.path.expanduser('~');DEFAULT_BACKUP_DIR=os.path.join(_and_base,_q);SECURE_DIR=os.path.join(os.path.expanduser('~'),_AJ)

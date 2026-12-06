@@ -1,3 +1,4 @@
+# patch-id: tray-sync-icons-and-en-logs-4.41.14
 # patch-id: no-pip-auto-install-and-uk-tray-hints-3.96
 # patch-id: fix-linux-tray-menu-2.76
 # [ФАЙЛ: gui/tray.py (v2.11 | 27.11.2026 01:25)
@@ -169,7 +170,7 @@ def _tray_backend_available():return HAS_TRAY and(not os.sys.platform.startswith
 def _tray_status_text(engine,language,elapsed_sec=0):
 	C=language;B=engine;A=elapsed_sec;from core.i18n import tr
 	if not B.is_running:return tr('Готовий до резервного копіювання',C)
-	G=int(B.progress);A=max(0,int(A));D,H=divmod(A,3600);E,F=divmod(H,60);I=f"{D}:{E:02d}:{F:02d}"if D else f"{E}:{F:02d}";return f"{tr('Архівація',C)} · {I} · {G}%"
+	G=max(0,min(99,int(B.progress or 0)));A=max(0,int(A));D,H=divmod(A,3600);E,F=divmod(H,60);I=f"{D}:{E:02d}:{F:02d}"if D else f"{E}:{F:02d}";return f"{tr('Архівація',C)} · {I} · {G}%"
 def _tray_problem():
 	import sys
 	if not HAS_TRAY:return'Трей: не встановлено pystray і Pillow'
@@ -236,7 +237,12 @@ def _start_tray_thread(engine):
 		if not A.is_running:B=_A;return 0
 		if B is _A:B=time.monotonic()
 		return int(time.monotonic()-B)
-	def L():B=A.state.get(_R,_S);E=K();F=_tray_status_text(A,B,E);return pystray.Menu(pystray.MenuItem(C(_c,B),S,default=_B,enabled=lambda item:A.app_ref is not _A),pystray.Menu.SEPARATOR,pystray.MenuItem(F,lambda i,it:_A,enabled=_C),pystray.MenuItem(C(_d,B),T,enabled=lambda item:not A.is_running),pystray.MenuItem(C(_e,B),V),pystray.Menu.SEPARATOR,pystray.MenuItem(C(_f,B),D('open_stats_modal'),enabled=lambda item:A.app_ref is not _A),pystray.MenuItem('☁ '+('Статистика pCloud'if B=='uk'else'pCloud Stats'),D('open_cloud_stats_modal'),enabled=lambda item:A.app_ref is not _A),pystray.MenuItem(C(_g,B),D('open_ops_history'),enabled=lambda item:A.app_ref is not _A),pystray.MenuItem(C(_h,B),D('open_analyze'),enabled=lambda item:A.app_ref is not _A),pystray.MenuItem(C(_i,B),D('open_settings'),enabled=lambda item:A.app_ref is not _A),pystray.Menu.SEPARATOR,pystray.MenuItem(C(_j,B),U))
+	def L():
+		B=A.state.get(_R,_S);E=K();F=_tray_status_text(A,B,E);_en_app=lambda item:A.app_ref is not _A
+		_mi=[pystray.MenuItem(C(_c,B),S,default=_B,enabled=_en_app),pystray.Menu.SEPARATOR,pystray.MenuItem(F,lambda i,it:_A,enabled=_C),pystray.MenuItem(C(_d,B),T,enabled=lambda item:not A.is_running),pystray.MenuItem('📂 '+C(_e,B),V),pystray.Menu.SEPARATOR,pystray.MenuItem('📊 '+C(_f,B),D('open_stats_modal'),enabled=_en_app)]
+		if bool(A.state.get('cloud_enabled',_C)):_mi.append(pystray.MenuItem('☁ '+('Статистика pCloud'if B=='uk'else'pCloud Stats'),D('open_cloud_stats_modal'),enabled=_en_app))
+		_mi.extend([pystray.MenuItem('📋 '+C(_g,B),D('open_ops_history'),enabled=_en_app),pystray.MenuItem('🛡 '+C(_h,B),D('open_analyze'),enabled=_en_app),pystray.MenuItem('⚙ '+C(_i,B),D('open_settings'),enabled=_en_app),pystray.Menu.SEPARATOR,pystray.MenuItem(C(_j,B),U)])
+		return pystray.Menu(*_mi)
 	try:E=pystray.Icon(f"HomeGridBackup_{os.getpid()}",_get_tray_img_safe(0,_C,_U,0),N,L())
 	except Exception as W:
 		with _TRAY_LOCK:_TRAY_STARTED=_C
@@ -264,7 +270,7 @@ def _start_tray_thread(engine):
 				if A.tray_icon is _A:break
 				if not A.tray_ready:continue
 				if not getattr(A.tray_icon,O,_B):continue
-				H=int(A.progress)if A.is_running else 0;T=H//10*10 if G and A.is_running else H;U=A.state.get(_R,_S);V=T,A.is_running,A.pill_type;W=0 if G else H if A.is_running else 0,A.is_running,U,A.app_ref is not _A;Z=K();I=f"HomeGrid Backup: {_tray_status_text(A,U,Z)}"if A.is_running else N;B=_A
+				H=int(A.progress)if A.is_running else 0;T=H//10*10 if G and A.is_running else H;U=A.state.get(_R,_S);V=T,A.is_running,A.pill_type;W=(H//5*5 if G else H)if A.is_running else 0,A.is_running,U,bool(A.state.get('cloud_enabled',_C)),A.app_ref is not _A;Z=K();I=f"HomeGrid Backup: {_tray_status_text(A,U,Z)}"if A.is_running else N;B=_A
 				if V!=P:B=_get_tray_img_safe(T,A.is_running,A.pill_type,0);P=V
 				C=_A;X=time.monotonic();a=not G and X-S>=3.
 				if W!=Q or A.is_running and a:C=L();Q=W;S=X

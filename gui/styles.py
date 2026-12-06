@@ -1,3 +1,4 @@
+# patch-id: ctypes-hwnd-argtypes-32bit-4.41.20
 # patch-id: rounded-ui-4.30-p1a
 # patch-id: cap-ui-font-size-16-4.25
 # [ФАЙЛ: gui/styles.py (v2.06 | 02.12.2026 11:35)
@@ -138,7 +139,10 @@ def apply_rounded_window(win):
 	if os.name!='nt' or win is _A:return
 	try:
 		win.update_idletasks()
-		hwnd=ctypes.windll.user32.GetParent(win.winfo_id())or win.winfo_id()
+		import ctypes.wintypes as _wt
+		_gp=ctypes.windll.user32.GetParent;_gp.argtypes=[_wt.HWND];_gp.restype=_wt.HWND
+		hwnd=_gp(win.winfo_id())or win.winfo_id()
 		pref=ctypes.c_int(2)
-		ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd,33,ctypes.byref(pref),ctypes.sizeof(pref))
+		_dwm=ctypes.windll.dwmapi.DwmSetWindowAttribute;_dwm.argtypes=[_wt.HWND,_wt.DWORD,_wt.LPCVOID,_wt.DWORD];_dwm.restype=ctypes.c_long
+		_dwm(hwnd,33,ctypes.byref(pref),ctypes.sizeof(pref))
 	except Exception:0
