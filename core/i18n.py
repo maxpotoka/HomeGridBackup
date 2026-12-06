@@ -1,3 +1,5 @@
+# patch-id: auto-rebuild-on-http-409-4.41.22
+# patch-id: handle-http-409-conflict-4.41.21
 # patch-id: fix-remaining-en-strings-4.41.18
 # patch-id: tray-sync-icons-and-en-logs-4.41.14
 # patch-id: settings-8tabs-4.28
@@ -132,5 +134,15 @@ _tr_cached.cache_clear()
 
 # patch-id: fix-remaining-en-strings-4.41.18
 EN_SUBSTR=(('Версія програми:','App version:'),('Значок системного трею активовано','System tray icon activated'),('Налаштування програми, тем, масштабу, GFS та Планувальника','Application, Theme, Scale, GFS & Scheduler Settings'))+EN_SUBSTR
+_SUBSTR_CACHE.clear()
+_tr_cached.cache_clear()
+
+# patch-id: handle-http-409-conflict-4.41.21
+EN_SUBSTR=(('Сервер зайнятий іншою задачею експорту або перезапускається','Server is busy with another export task or restarting'),('після обриву зв’язку служба перезапустилася і архів скинуто. Запустіть бекап повторно.','service restarted after disconnect and reset the archive. Please start backup again.'))+EN_SUBSTR
+_SUBSTR_CACHE.clear()
+_tr_cached.cache_clear()
+
+# patch-id: auto-rebuild-on-http-409-4.41.22
+EN_SUBSTR=(('Автоматичний перезапуск збірки','Automatic export rebuild'),('після обриву зв’язку (поточний архів скинуто)','after disconnect (current archive reset)'))+EN_SUBSTR
 _SUBSTR_CACHE.clear()
 _tr_cached.cache_clear()

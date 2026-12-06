@@ -1,3 +1,23 @@
+# patch-id: sparkline-max-min-dates-4.41.28-p1
+# [ФАЙЛ: core/config.py (v4.41.28 | 06.12.2026 13:02)]
+# patch-id: adaptive-dl-throttle-4.41.27-p1
+# [ФАЙЛ: core/config.py (v4.41.27 | 06.12.2026 12:57)]
+# patch-id: fix-last-box-sha-clip-4.41.26
+# [ФАЙЛ: core/config.py (v4.41.26 | 06.12.2026 12:54)]
+# patch-id: move-last-box-to-disk-row-4.41.25
+# [ФАЙЛ: core/config.py (v4.41.25 | 06.12.2026 12:52)]
+# patch-id: fix-ent-dir-bind-order-4.41.24
+# [ФАЙЛ: core/config.py (v4.41.24 | 06.12.2026 12:49)]
+# patch-id: move-folder-disk-to-bottom-4.41.23-p2
+# [ФАЙЛ: core/config.py (v4.41.23 | 06.12.2026 12:46)]
+# patch-id: move-folder-disk-to-bottom-4.41.23-p2
+# [ФАЙЛ: core/config.py (v4.41.23 | 06.12.2026 12:44)]
+# patch-id: move-folder-disk-to-bottom-4.41.23
+# [ФАЙЛ: core/config.py (v4.41.23 | 06.12.2026 08:40)]
+# patch-id: auto-rebuild-on-http-409-4.41.22
+# [ФАЙЛ: core/config.py (v4.41.22 | 06.12.2026 08:25)]
+# patch-id: handle-http-409-conflict-4.41.21
+# [ФАЙЛ: core/config.py (v4.41.21 | 06.12.2026 08:10)]
 # patch-id: ctypes-hwnd-argtypes-32bit-4.41.20
 # [ФАЙЛ: core/config.py (v4.41.20 | 06.12.2026 07:50)]
 # patch-id: symmetrical-bottom-gauges-4.41.19
@@ -250,8 +270,8 @@ try:
 	if IS_MAC and not os.environ.get('HGB_MAC_KEYCHAIN'):raise RuntimeError('macOS unsigned binary uses .env 0600')
 	import keyring;KEYRING_SERVICE=_AI;keyring.get_keyring();HAS_KEYRING=_A
 except Exception:keyring=_S;KEYRING_SERVICE=_AI;HAS_KEYRING=_B
-SCRIPT_VER='4.41.20'
-BUILD_DATE='06.12.2026 07:50'
+SCRIPT_VER='4.41.28'
+BUILD_DATE='06.12.2026 13:02'
 DEFAULT_TOK='pK5hquN9wdrSgIr55FR0WyL16qnpC_cEf1Y6jUjyd14'
 IS_ANDROID='ANDROID_ARGUMENT'in os.environ or'ANDROID_ROOT'in os.environ or os.path.exists('/system/build.prop')
 if IS_ANDROID:_and_dl='/storage/emulated/0/Download';_and_base=_and_dl if os.path.isdir(_and_dl)else os.path.expanduser('~');DEFAULT_BACKUP_DIR=os.path.join(_and_base,_q);SECURE_DIR=os.path.join(os.path.expanduser('~'),_AJ)
@@ -464,7 +484,7 @@ def _dir_usable(path):
 		return True
 	except OSError:return False
 def load_state():
-	A={};O='trash';J='pcloud';B={_E:'',_F:[],_T:[],'server_pins_json':'',_U:[],_L:0,_M:.0,_x:'',_y:'',_z:'',_A0:'',_D:DEFAULT_BACKUP_DIR,_K:'',_V:_A,_G:0,_N:'',_W:_B,_O:'',_X:_B,_Y:0,_Z:.0,_a:_A,_b:_J,_c:_B,_d:J,_A2:_A,_A3:_A,_A4:0,_P:.0,_A5:_A,_e:_A1,_Q:uuid.uuid4().hex,_A6:5,_A7:7,_A8:2,_A9:4,_AA:12,_AB:3,_f:O,_g:'en',_R:'dark',_h:_J,_H:0,'ui_font_family':'',_i:_A,'confirm_exit_prompt':_A,_AC:_A,_j:_J,_s:_B,_k:_B,'hw_auto_notice':'','global_speed_optin':_B,'d1_use_cache':_A,'show_bottleneck':_A,'direct_cloud_write':_B,'stats_min_archive_mb':0.0,'stats_min_ratio':0.0,'min_archive_size_ratio':0.0,_l:'v8','archive_format':'auto','srv_fmt':{},_AD:_A,_AE:_B,_t:'03:00',_m:_w,_AF:_A,_AG:_B,_n:6,_o:'none',_I:_B};K=os.path.join(DEFAULT_BACKUP_DIR,_AK);E=CFG_FILE if os.path.exists(CFG_FILE)else LEGACY_CFG_FILE if os.path.exists(LEGACY_CFG_FILE)else K if os.path.exists(K)else''
+	A={};O='trash';J='pcloud';B={_E:'',_F:[],_T:[],'server_pins_json':'',_U:[],_L:0,_M:.0,_x:'',_y:'',_z:'',_A0:'',_D:DEFAULT_BACKUP_DIR,_K:'',_V:_A,_G:0,_N:'',_W:_B,_O:'',_X:_B,_Y:0,_Z:.0,_a:_A,_b:_J,_c:_B,_d:J,_A2:_A,_A3:_A,_A4:0,_P:.0,_A5:_A,_e:_A1,_Q:uuid.uuid4().hex,_A6:5,_A7:7,_A8:2,_A9:4,_AA:12,_AB:3,_f:O,_g:'en',_R:'dark',_h:_J,_H:0,'ui_font_family':'',_i:_A,'confirm_exit_prompt':_A,_AC:_A,_j:_J,_s:_B,_k:_B,'hw_auto_notice':'','global_speed_optin':_B,'d1_use_cache':_A,'show_bottleneck':_A,'direct_cloud_write':_B,'stats_min_archive_mb':0.0,'stats_min_ratio':0.0,'min_archive_size_ratio':0.0,'dl_speed_limit_mbs':0.0,_l:'v8','archive_format':'auto','srv_fmt':{},_AD:_A,_AE:_B,_t:'03:00',_m:_w,_AF:_A,_AG:_B,_n:6,_o:'none',_I:_B};K=os.path.join(DEFAULT_BACKUP_DIR,_AK);E=CFG_FILE if os.path.exists(CFG_FILE)else LEGACY_CFG_FILE if os.path.exists(LEGACY_CFG_FILE)else K if os.path.exists(K)else''
 	if E:
 		try:
 			with open(E,'r',encoding=_C)as P:A=json.load(P)
@@ -515,6 +535,7 @@ def load_state():
 			if isinstance(A.get('stats_min_archive_mb'),(int,float))and float(A['stats_min_archive_mb'])>=0:B['stats_min_archive_mb']=round(float(A['stats_min_archive_mb']),1)
 			if isinstance(A.get('stats_min_ratio'),(int,float))and 0<=float(A['stats_min_ratio'])<=0.99:B['stats_min_ratio']=round(float(A['stats_min_ratio']),2)
 			if isinstance(A.get('min_archive_size_ratio'),(int,float))and 0<=float(A['min_archive_size_ratio'])<=0.99:B['min_archive_size_ratio']=round(float(A['min_archive_size_ratio']),2)
+			if isinstance(A.get('dl_speed_limit_mbs'),(int,float))and -1.0<=float(A['dl_speed_limit_mbs'])<=100.0:B['dl_speed_limit_mbs']=round(float(A['dl_speed_limit_mbs']),2)
 			for D in(_A6,_A4,_A7,_A8,_A9,_AA,_AB):
 				if D in A and isinstance(A[D],int)and A[D]>=0:B[D]=A[D]
 			for C in SECRET_KEYS:
@@ -558,7 +579,7 @@ def commit_state(state):
 	try:os.makedirs(A[_D],exist_ok=_A)
 	except PermissionError:A[_D]=os.path.join(os.path.expanduser('~'),_q);os.makedirs(A[_D],exist_ok=_A)
 	if A.get(_E):record_server_history(A,A[_E])
-	F=_E,_F,_T,_U,_L,_M,_D,_V,_G,_K,_N,_W,_O,_X,_Y,_Z,_a,_b,_c,_d,_A2,_A3,_A4,_P,_A5,_e,_Q,_A6,_A7,_A8,_A9,_AA,_AB,_f,_g,_R,_h,_H,'ui_font_family',_i,'confirm_exit_prompt',_AC,_j,_s,_k,_l,'archive_format','srv_fmt',_AD,_AE,_t,_m,_AF,_AG,_n,'global_speed_optin','d1_use_cache','show_bottleneck','direct_cloud_write','min_archive_size_ratio';G={B:A[B]for B in F};D=CFG_FILE+'.tmp'
+	F=_E,_F,_T,_U,_L,_M,_D,_V,_G,_K,_N,_W,_O,_X,_Y,_Z,_a,_b,_c,_d,_A2,_A3,_A4,_P,_A5,_e,_Q,_A6,_A7,_A8,_A9,_AA,_AB,_f,_g,_R,_h,_H,'ui_font_family',_i,'confirm_exit_prompt',_AC,_j,_s,_k,_l,'archive_format','srv_fmt',_AD,_AE,_t,_m,_AF,_AG,_n,'global_speed_optin','d1_use_cache','show_bottleneck','direct_cloud_write','min_archive_size_ratio','dl_speed_limit_mbs';G={B:A[B]for B in F};D=CFG_FILE+'.tmp'
 	if A.get('_backup_dir_cfg')and A[_D]==DEFAULT_BACKUP_DIR:G[_D]=A['_backup_dir_cfg']
 	with open(D,'w',encoding=_C)as H:json.dump(G,H,indent=2,ensure_ascii=_B)
 	os.replace(D,CFG_FILE);B=_B
