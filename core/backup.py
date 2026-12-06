@@ -1,5 +1,9 @@
+# patch-id: fix-cur-lim-order-4.41.31
+# [ФАЙЛ: core/backup.py (v2.49 | 06.12.2026 13:10)]
+# patch-id: dl-limit-gauge-indicator-4.41.30-p1
+# [ФАЙЛ: core/backup.py (v2.49 | 06.12.2026 13:09)]
 # patch-id: adaptive-dl-throttle-4.41.27-p1
-# [ФАЙЛ: core/backup.py (v2.47 | 06.12.2026 12:57)]
+# [ФАЙЛ: core/backup.py (v2.48 | 06.12.2026 12:57)]
 # patch-id: auto-rebuild-on-http-409-4.41.22
 # patch-id: handle-http-409-conflict-4.41.21
 # patch-id: tray-sync-icons-and-en-logs-4.41.14
@@ -494,7 +498,7 @@ def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 		except OSError:AB=0
 		AW=int(H*1.25)+104857600 if H>0 else 536870912
 		if not _is_slow_or_cloud_path(l)and AB>=AW:k=os.path.join(l,_y);os.makedirs(k,exist_ok=_A);A9=_A;A.log('Спершу завантажу та перевірю у тимчасову локальну папку, а потім перенесу у папку призначення.',_E);AX='увімкнено тільки мережеву папку'if AA else'папка знаходиться у хмарному або мережевому сховищі';A.log(f"Режим ({AX}): спершу завантажу та перевірю у тимчасовій папці на SSD, а потім перенесу в папку призначення.",_E)
-	m=os.path.join(k,os.path.basename(M))if A9 else M;G=m+'.part';AC=A.state['client_token']or DEFAULT_TOK;AY=A.state[_P];AZ=D.get('download_token')or AC;n=f"{I}{D[AP]}"if D.get(AP)else f"{I}/api/migration/export?_t={int(time.time()*1000)}&job_id={Z}&_download_token={AZ}";from core.network import set_socket_buffer_kb as Aa;Aa(64);_flbl=_archive_fmt(A.state,I).upper();A.log(f"Завантаження архіву {_flbl} з {C}...",_H);Al=time.time();_record_cloud_event(A,S,_M,stage=AQ);o=float(H)if H>0 else _C;N=7;AD=10,15,20,25,25,25;_saved_r=(D.get('sha256')or'').strip().lower();_dl_base=0;_lim_cfg=float(A.state.get('dl_speed_limit_mbs',0.0)or 0.0);_cur_lim=(_lim_cfg if _lim_cfg>0 else 0.0);_ok_streak=0
+	m=os.path.join(k,os.path.basename(M))if A9 else M;G=m+'.part';AC=A.state['client_token']or DEFAULT_TOK;AY=A.state[_P];AZ=D.get('download_token')or AC;n=f"{I}{D[AP]}"if D.get(AP)else f"{I}/api/migration/export?_t={int(time.time()*1000)}&job_id={Z}&_download_token={AZ}";from core.network import set_socket_buffer_kb as Aa;Aa(64);_flbl=_archive_fmt(A.state,I).upper();_lim_cfg=float(A.state.get('dl_speed_limit_mbs',0.0)or 0.0);_cur_lim=(_lim_cfg if _lim_cfg>0 else 0.0);_ok_streak=0;A.live_dl_limit_mbs=round(_cur_lim,2);_lim_tag=(f' (\u043b\u0456\u043c\u0456\u0442 \u0448\u0432\u0438\u0434\u043a\u043e\u0441\u0442\u0456: {_cur_lim:.2f} \u041c\u0411/\u0441)'if _cur_lim>0 else'');A.log(f'\u0417\u0430\u0432\u0430\u043d\u0442\u0430\u0436\u0435\u043d\u043d\u044f \u0430\u0440\u0445\u0456\u0432\u0443 {_flbl} \u0437 {C}{_lim_tag}...',_H);Al=time.time();_record_cloud_event(A,S,_M,stage=AQ);o=float(H)if H>0 else _C;N=7;AD=10,15,20,25,25,25;_saved_r=(D.get('sha256')or'').strip().lower();_dl_base=0
 	for O in range(1,N+1):
 		_ex_sz=os.path.getsize(G)if os.path.exists(G)else 0
 		if H>0 and _ex_sz>=H:
@@ -530,10 +534,10 @@ def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 								_need_t=_win_b/(_cur_lim*1048576.0);_el_w=time.perf_counter()-_win_t
 								if _need_t>_el_w:time.sleep(min(0.5,_need_t-_el_w))
 								if _win_b>=131072:_win_t=time.perf_counter();_win_b=0
-								if _lim_cfg==0.0 and _ok_streak>=3145728:_cur_lim=min(3.0,round(_cur_lim*1.15,2));_ok_streak=0
+								if _lim_cfg==0.0 and _ok_streak>=3145728:_cur_lim=min(3.0,round(_cur_lim*1.15,2));A.live_dl_limit_mbs=_cur_lim;_ok_streak=0
 							g=time.time()
 							if g-AG>=1.:
-								AG=g;AJ=Y/1048576.;Ag=max(.001,g-AH);AK=(Y-AI)/1048576./Ag;Q=AK if Q is _D else .35*AK+.65*Q;A.live_dl_mbs=round(Q,2);A.live_dl_pct=float(min(99,int(Y/o*100)))if o>0 else 50.0;AH=g;AI=Y;AL=f"{Q:.2f} \u041c\u0411/\u0441"if Q>=1. else f"{Q*1024:.0f} \u041a\u0411/\u0441";AM=f" [\u0441\u043f\u0440\u043e\u0431\u0430 {O}/{N}]"if O>1 else''
+								AG=g;AJ=Y/1048576.;Ag=max(.001,g-AH);AK=(Y-AI)/1048576./Ag;Q=AK if Q is _D else .35*AK+.65*Q;A.live_dl_mbs=round(Q,2);A.live_dl_pct=float(min(99,int(Y/o*100)))if o>0 else 50.0;AH=g;AI=Y;AL=(f'{Q:.2f} \u041c\u0411/\u0441'if Q>=1. else f'{Q*1024:.0f} \u041a\u0411/\u0441')+(f' (\u043b\u0456\u043c\u0456\u0442 {_cur_lim:.2f})'if _cur_lim>0 else'');AM=f" [\u0441\u043f\u0440\u043e\u0431\u0430 {O}/{N}]"if O>1 else''
 								if o>0:Ah=min(99,int(Y/o*100));Ai,Aj=(1,99);A.set_progress(Ai+int(Ah*(Aj/1e2)),f"\u0417\u0430\u0432\u0430\u043d\u0442\u0430\u0436\u0435\u043d\u043d\u044f{AM}: {AJ:.1f}/{o/1048576.:.1f} \u041c\u0411 | \u0428\u0432\u0438\u0434\u043a\u0456\u0441\u0442\u044c: {AL}")
 								else:A.set_progress(50,f"\u0417\u0430\u0432\u0430\u043d\u0442\u0430\u0436\u0435\u043d\u043d\u044f{AM}: {AJ:.1f} \u041c\u0411 | \u0428\u0432\u0438\u0434\u043a\u0456\u0441\u0442\u044c: {AL}")
 				P=_A;break
@@ -570,7 +574,7 @@ def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 			except OSError:0
 			t=max(.05,_net_t if _net_t>.05 else time.time()-p);_dl_got=max(1,L-_dl_base)
 			if hasattr(A,_z):A._last_srv_timings[_j]=t
-			A.live_dl_pct=100.0;A.live_dl_mbs=round(_dl_got/1048576./max(t,.001),2)
+			A.live_dl_limit_mbs=0.0;A.live_dl_pct=100.0;A.live_dl_mbs=round(_dl_got/1048576./max(t,.001),2)
 			A.log(f"Архів завантажено: {L/1048576.:.2f} МБ за {round(t,1)} с",_F);_record_cloud_event(A,S,_J,stage=AQ,archive=M,size_mb=L/1048576.,size_bytes=L,duration_sec=t,speed_mbps=_dl_got/1048576./max(t,.001));return m,M,AN
 		if P and not s:
 			X=f"завантажено лише {L/1048576.:.1f} із {H/1048576.:.1f} МБ (обрив потоку)"
@@ -579,7 +583,7 @@ def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 		if O<N:
 			_ok_streak=0
 			if _lim_cfg==0.0:
-				_cur_lim=1.5 if _cur_lim<=0 else max(0.25,round(_cur_lim*0.5,2))
+				_cur_lim=1.5 if _cur_lim<=0 else max(0.25,round(_cur_lim*0.5,2));A.live_dl_limit_mbs=_cur_lim
 				A.log(f"Адаптивне обмеження швидкості: {_cur_lim:.2f} МБ/с",_H)
 			AO=AD[min(O-1,len(AD)-1)];A.log(f"Збій завантаження ({X}). Повтор {O+1}/{N} через {AO} с...",_E)
 			for i in range(AO,0,-1):A.set_progress(75,f"Очікування мережі: повтор {O+1}/{N} через {i} с...");time.sleep(1.)
@@ -588,7 +592,7 @@ def run_backup_task(engine,raw_url=_D,force_skip=_B,skip_cleanup=_B,auto_quiet=_
 	AI='record_op_event';AH='all_time_mb';AG='gfs_rotation';AF='local_mirror';AE='archive_sha256_verification';AD='archive_crc32_verification';AC='server_connection_and_preparation';AB='%H:%M:%S';h=auto_quiet;g='success';f='all_time_cnt';A=engine
 	with A.lock:
 		if A.is_running:return
-		A.is_running=_A;A.progress=0;A.live_pack_mbs=_C;A.live_dl_mbs=_C;A.live_pack_pct=_C;A.live_dl_pct=_C
+		A.is_running=_A;A.progress=0;A.live_pack_mbs=_C;A.live_dl_mbs=_C;A.live_pack_pct=_C;A.live_dl_pct=_C;A.live_dl_limit_mbs=_C
 	A.set_pill('Резервне копіювання...','work');F=time.time();i=datetime.now().strftime(AB);from core.cloud import new_operation_id as AJ;C=AJ();B='';D=_C;_record_cloud_event(A,C,'started',stage='server_connection',archive_sequence=max(0,int(A.state.get(f,0)))+1)
 	try:
 		L=bool(A.state.get(_O,_A));R=bool(A.state.get(_T,_B))and bool((A.state.get(_K)or'').strip())
