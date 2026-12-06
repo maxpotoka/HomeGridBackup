@@ -1,5 +1,7 @@
+# patch-id: fix-macos-chart-modal-period-btns-4.41.34
+# [ФАЙЛ: gui/window.py (v2.84 | 06.12.2026 15:11)]
 # patch-id: fix-py38-fstring-backslash-4.41.33
-# [ФАЙЛ: gui/window.py (v2.83 | 06.12.2026 14:43)]
+# [ФАЙЛ: gui/window.py (v2.84 | 06.12.2026 14:43)]
 # patch-id: sparkline-max-min-dates-4.41.28-p2
 # [ФАЙЛ: gui/window.py (v2.81 | 06.12.2026 13:02)]
 # patch-id: fix-last-box-sha-clip-4.41.26
@@ -514,7 +516,7 @@ class HomeGridApp(DialogsMixin):
 		def _set_p(d):
 			A._chart_period=d;A._last_spark_sig=None;redraw()
 		for pd,pl in((7,_tx('7 \u0434\u043d\u0456\u0432')),(30,_tx('30 \u0434\u043d\u0456\u0432')),(90,_tx('90 \u0434\u043d\u0456\u0432')),(0,_tx('\u0423\u0441\u0456'))):
-			_ptips={7:_tx('Показати архіви за останні 7 днів'),30:_tx('Показати архіви за останні 30 днів'),90:_tx('Показати архіви за останні 90 днів'),0:_tx('Показати всі доступні архіви')};b=RoundedButton(pbar,text=pl,command=lambda d=pd:_set_p(d),font=(fam,10,'bold'),padx=12,pady=5,radius=8,bg=card,fg=txt,highlightbackground=grid,bd=1);b.pack(side='left',padx=3);pbtns[pd]=b;ToolTip(b,_ptips[pd])
+			_ptips={7:_tx('\u041f\u043e\u043a\u0430\u0437\u0430\u0442\u0438 \u0430\u0440\u0445\u0456\u0432\u0438 \u0437\u0430 \u043e\u0441\u0442\u0430\u043d\u043d\u0456 7 \u0434\u043d\u0456\u0432'),30:_tx('\u041f\u043e\u043a\u0430\u0437\u0430\u0442\u0438 \u0430\u0440\u0445\u0456\u0432\u0438 \u0437\u0430 \u043e\u0441\u0442\u0430\u043d\u043d\u0456 30 \u0434\u043d\u0456\u0432'),90:_tx('\u041f\u043e\u043a\u0430\u0437\u0430\u0442\u0438 \u0430\u0440\u0445\u0456\u0432\u0438 \u0437\u0430 \u043e\u0441\u0442\u0430\u043d\u043d\u0456 90 \u0434\u043d\u0456\u0432'),0:_tx('\u041f\u043e\u043a\u0430\u0437\u0430\u0442\u0438 \u0432\u0441\u0456 \u0434\u043e\u0441\u0442\u0443\u043f\u043d\u0456 \u0430\u0440\u0445\u0456\u0432\u0438')};b=tk.Label(pbar,text=pl,font=(fam,10,'bold'),padx=12,pady=5,bg=card,fg=txt,highlightbackground=grid,highlightthickness=1,bd=0,relief='flat',cursor='hand2');b.bind('<Button-1>',lambda _e,d=pd:_set_p(d));b.pack(side='left',padx=3);pbtns[pd]=b;ToolTip(b,_ptips[pd])
 		cards=tk.Frame(dlg,bg=bg,padx=16);cards.pack(fill='x');card_vars=[]
 		for _k in range(4):
 			f=tk.Frame(cards,bg=card,padx=14,pady=8);f.pack(side='left',fill='x',expand=True,padx=4)
@@ -531,7 +533,7 @@ class HomeGridApp(DialogsMixin):
 		def redraw(_e=None):
 			for pd,b in pbtns.items():
 				on=pd==getattr(A,'_chart_period',30)
-				b.configure(bg=c_acc if on else card,fg='#ffffff'if on else txt,activebackground=c_acc,activeforeground='#ffffff',highlightbackground='#38bdf8'if on else grid)
+				b.configure(bg=c_acc if on else card,fg='#ffffff'if on else txt,highlightbackground='#38bdf8'if on else grid)
 			rows=A._chart_series();cw,ch=cv.winfo_width(),cv.winfo_height()
 			if not rows or cw<200 or ch<120:return
 			mbs=[r[1] for r in rows];n=len(rows);total=sum(mbs);avg=total/n;chg=mbs[-1]-mbs[0] if n>1 else 0.0;pct=chg/mbs[0]*100 if n>1 and mbs[0]>0 else 0.0
