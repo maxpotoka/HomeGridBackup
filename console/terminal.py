@@ -1,6 +1,8 @@
+# patch-id: ctypes-explicit-wintypes-4.41.32
+# [ФАЙЛ: console/terminal.py (v2.04 | 06.12.2026 14:25)]
 # patch-id: regex-stage-tr-4.09
 # patch-id: stage-window-2.21
-# [ФАЙЛ: console/terminal.py (v2.03 | 22.11.2026 09:10) — ВЫВОД В КОНСОЛЬ WINDOWS 7/10/11]
+# [ФАЙЛ: console/terminal.py (v2.04 | 22.11.2026 09:10) — ВЫВОД В КОНСОЛЬ WINDOWS 7/10/11]
 _C=False
 _B='replace'
 _A='\r'
@@ -18,8 +20,8 @@ def _safe_con_write(text):
 	if not A:return
 	if os.name=='nt':
 		try:
-			C=ctypes.windll.kernel32;B=C.GetStdHandle(-11)
-			if B and B!=-1 and B!=0:
+			import ctypes.wintypes as _wt;C=ctypes.windll.kernel32;C.GetStdHandle.argtypes=[_wt.DWORD];C.GetStdHandle.restype=_wt.HANDLE;C.WriteConsoleW.argtypes=[_wt.HANDLE,_wt.LPCVOID,_wt.DWORD,ctypes.POINTER(_wt.DWORD),_wt.LPVOID];C.WriteConsoleW.restype=_wt.BOOL;B=C.GetStdHandle(0xFFFFFFF5)
+			if B and B!=_wt.HANDLE(-1).value:
 				E=ctypes.c_ulong(0)
 				if C.WriteConsoleW(B,ctypes.c_wchar_p(A),len(A),ctypes.byref(E),None):return
 		except Exception:0
@@ -40,8 +42,8 @@ def _init_console_for_cli():
 		except Exception:0
 		_print_cli_banner();return
 	try:
-		A=ctypes.windll.kernel32
-		if A.GetConsoleWindow()==0:
+		import ctypes.wintypes as _wt;A=ctypes.windll.kernel32;A.GetConsoleWindow.argtypes=[];A.GetConsoleWindow.restype=_wt.HWND;A.AttachConsole.argtypes=[_wt.DWORD];A.AttachConsole.restype=_wt.BOOL;A.AllocConsole.argtypes=[];A.AllocConsole.restype=_wt.BOOL;A.SetConsoleOutputCP.argtypes=[_wt.UINT];A.SetConsoleOutputCP.restype=_wt.BOOL;A.SetConsoleCP.argtypes=[_wt.UINT];A.SetConsoleCP.restype=_wt.BOOL;A.SetConsoleTitleW.argtypes=[_wt.LPCWSTR];A.SetConsoleTitleW.restype=_wt.BOOL
+		if not A.GetConsoleWindow():
 			if not A.AttachConsole(-1):A.AllocConsole()
 		try:A.SetConsoleOutputCP(65001);A.SetConsoleCP(65001);A.SetConsoleTitleW(f"HomeGrid Backup v{SCRIPT_VER} ({BUILD_DATE}) - Inverter Data Backup")
 		except Exception:0

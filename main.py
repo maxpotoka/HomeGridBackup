@@ -1,3 +1,5 @@
+# patch-id: ctypes-explicit-wintypes-4.41.32
+# [ФАЙЛ: main.py (v2.13 | 06.12.2026 14:25)]
 # patch-id: auto-gui-mode-with-display-4.11
 # patch-id: safe-tkinter-fallback-and-apt-hint-4.09
 # patch-id: linux-single-instance-exit-4.09
@@ -6,7 +8,7 @@
 # patch-id: main-nuitka-global-ssl-3.73
 # patch-id: main-zstd-dep-3.37
 #!/usr/bin/env python3
-# [ФАЙЛ: main.py (v2.12 | 28.11.2026 08:00) — ТОЧКА ВХОДА, MUTEX, CRASH-ЛОГ И ЛЕНИВЫЙ ЗАПУСК РЕЖИМОВ]
+# [ФАЙЛ: main.py (v2.13 | 28.11.2026 08:00) — ТОЧКА ВХОДА, MUTEX, CRASH-ЛОГ И ЛЕНИВЫЙ ЗАПУСК РЕЖИМОВ]
 #!/usr/bin/env python3
 _E='pystray'
 _D='keyring'
@@ -37,8 +39,8 @@ _SHOW_EVENT_NAME='Global\\HomeGridBackup_ShowWindow_v1'
 _IS_PY_CONSOLE_LAUNCHER=not is_compiled_app()and sys.executable.lower().endswith('python.exe')and not any(A.lower()in('--cli','--console','-c','/console','--silent','-s','/silent','/s')for A in sys.argv[1:])
 if not _IS_PY_CONSOLE_LAUNCHER:
 	try:
-		_k32=ctypes.windll.kernel32;_APP_MUTEX=_k32.CreateMutexW(None,_A,'Global\\HomeGridBackup_SingleInstance_v1')
-		if _k32.GetLastError()==183:
+		import ctypes.wintypes as _wt;_k32=ctypes.WinDLL('kernel32',use_last_error=_A);_k32.CreateMutexW.argtypes=[_wt.LPVOID,_wt.BOOL,_wt.LPCWSTR];_k32.CreateMutexW.restype=_wt.HANDLE;_k32.OpenEventW.argtypes=[_wt.DWORD,_wt.BOOL,_wt.LPCWSTR];_k32.OpenEventW.restype=_wt.HANDLE;_k32.SetEvent.argtypes=[_wt.HANDLE];_k32.SetEvent.restype=_wt.BOOL;_k32.CloseHandle.argtypes=[_wt.HANDLE];_k32.CloseHandle.restype=_wt.BOOL;_APP_MUTEX=_k32.CreateMutexW(None,_A,'Global\\HomeGridBackup_SingleInstance_v1')
+		if ctypes.get_last_error()==183:
 			_h_ev=_k32.OpenEventW(2,_B,_SHOW_EVENT_NAME)
 			if _h_ev:_k32.SetEvent(_h_ev);_k32.CloseHandle(_h_ev)
 			os._exit(0)
@@ -87,7 +89,7 @@ def main():
 		if GUI_EXPLICIT:sys.exit(1)
 		from console.terminal import _init_console_for_cli as G,_finish_cli_inline as H;G();run_backup_task(A,B.get(D,''),_B,NO_CLEAN,_B);H(A);sys.exit(A.exit_code)
 	from gui.tray import _start_show_window_listener as M,_start_tray_thread as C;from gui.window import HomeGridApp as N
-	try:ctypes.windll.shcore.SetProcessDpiAwareness(1)
+	try:_shc=ctypes.windll.shcore;_shc.SetProcessDpiAwareness.argtypes=[ctypes.c_int];_shc.SetProcessDpiAwareness.restype=ctypes.c_long;_shc.SetProcessDpiAwareness(1)
 	except Exception:
 		try:ctypes.windll.user32.SetProcessDPIAware()
 		except Exception:0
