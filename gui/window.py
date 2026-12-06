@@ -1,3 +1,5 @@
+# patch-id: fix-py38-fstring-backslash-4.41.33
+# [ФАЙЛ: gui/window.py (v2.83 | 06.12.2026 14:43)]
 # patch-id: sparkline-max-min-dates-4.41.28-p2
 # [ФАЙЛ: gui/window.py (v2.81 | 06.12.2026 13:02)]
 # patch-id: fix-last-box-sha-clip-4.41.26
@@ -743,7 +745,8 @@ class HomeGridApp(DialogsMixin):
 					n_p=len(_mser);plot_w=max(40,sw-pad_l-pad_r);min_gap=max(62,g*6.5);step_x=max(1,-(-n_p*min_gap//max(60,plot_w)));coords=[];flat=[];last_lx=-999;end_x=pad_l+plot_w
 					_tot_mb=sum(vals);_tr_pct=((vals[-1]-vals[0])/vals[0]*100.0)if(n_p>1 and vals[0]>0)else 0.0
 					_tr_s=(f"{'+'if _tr_pct>=0 else''}{_tr_pct:.0f}%")if n_p>1 else''
-					if hasattr(A,'var_stat_kpi'):A.var_stat_kpi.set(f"{n_p} {'\u0430\u0440\u0445.'if C=='uk'else'arch.'} \u2022 {round(_tot_mb,0):.0f} {u_mb}" + (f" ({_tr_s})"if _tr_s else''))
+					_albl='\u0430\u0440\u0445.'if C=='uk'else'arch.'
+					if hasattr(A,'var_stat_kpi'):A.var_stat_kpi.set(f"{n_p} {_albl} \u2022 {round(_tot_mb,0):.0f} {u_mb}" + (f" ({_tr_s})"if _tr_s else''))
 					_med_v=sorted(vals)[n_p//2];_max_i=max(range(n_p),key=lambda ix:vals[ix]);_min_i=min(range(n_p),key=lambda ix:vals[ix])
 					for k,(ml,v_mb,det_s,ts_s)in enumerate(_mser):
 						px=pad_l+(plot_w//2 if n_p==1 else int(plot_w*(k/max(1,n_p-1))));py=bot_y-int((bot_y-top_y)*(v_mb/mx))if v_mb>0 else bot_y
@@ -775,7 +778,7 @@ class HomeGridApp(DialogsMixin):
 					if n_p>=2:
 						for _tag,_pi,_tcol,_above in(('MAX',_max_i,'#10b981',True),('MIN',_min_i,'#38bdf8',False)):
 							if _tag=='MIN'and _min_i==_max_i:continue
-							_mx_x,_mx_y=coords[_pi];_m_dt=_mser[_pi][0];_m_txt=f"{'\u25b2'if _above else'\u25bc'} {_tag} {vals[_pi]:.1f} ({_m_dt})"
+							_mx_x,_mx_y=coords[_pi];_m_dt=_mser[_pi][0];_arr='\u25b2'if _above else'\u25bc';_m_txt=f"{_arr} {_tag} {vals[_pi]:.1f} ({_m_dt})"
 							_mw=max(82,len(_m_txt)*6+10);_bx=min(sw-pad_r-_mw,max(pad_l+2,_mx_x-_mw//2))
 							_by=max(top_y+2,_mx_y-21)if _above else min(bot_y-16,_mx_y+7)
 							A.spark_cv.create_rectangle(_bx,_by,_bx+_mw,_by+14,fill=cv_bg,outline=_tcol,width=1)
