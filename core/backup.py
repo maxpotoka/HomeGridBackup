@@ -1,5 +1,9 @@
+# patch-id: fix-chunk-transition-speed-spike-4.41.52
+# [ФАЙЛ: core/backup.py (v2.61 | 07.12.2026 03:43)]
+# patch-id: partial-success-atomic-copy-4.41.46-p2a
+# [ФАЙЛ: core/backup.py (v2.61 | 07.12.2026 03:27)]
 # patch-id: compressed-size-range-parts-4.41.44
-# [ФАЙЛ: core/backup.py (v2.59 | 06.12.2026 16:10)]
+# [ФАЙЛ: core/backup.py (v2.60 | 06.12.2026 16:10)]
 # patch-id: log-download-chunk-part-number-4.41.43
 # [ФАЙЛ: core/backup.py (v2.59 | 06.12.2026 16:09)]
 # patch-id: dl-chunk-128mb-default-4.41.42
@@ -359,54 +363,55 @@ def verify_all_archives(state,progress_callback=_D,buf_size=65536,cancel_flag=_D
 		if D:D(int(F*100/max(1,N)),f"Архів {O}/{len(K)}: {os.path.basename(P)}")
 		A.append(verify_single_archive(P,D,F,N,buf_size=buf_size,cancel_flag=B,io_pause=T));F+=M[O-1]
 	Q=max(.001,time.time()-S);R=sum(L)/1048576.;U=R/Q;return{'total':len(A),'ok_cnt':sum(1 for A in A if A[_G]==_F),'warn_cnt':sum(1 for A in A if A[_G]==_E),'err_cnt':sum(1 for A in A if A[_G]==_I),'elapsed':round(Q,2),'speed_mbs':round(U,1),'total_mb':round(R,1),'cancelled':bool(B and B.get(_f)),'items':A}
-def _copy_to_mirror(engine,out_file,sha_file):
-	F=sha_file;D=out_file;B=engine
-	if not bool(B.state.get(_r,_B)):return
-	E=(B.state.get(_s)or'').strip()
-	if not E or E in('.','./','.\\','/',_Y):return
+def _rotate_dest_dir(engine, dst_dir, keep_file):
+	from core.files import remove_backup_file
+	st = engine.state; max_c = max(0, int(st.get(_t, 0) or 0)); max_b = max(0, int(float(st.get(_u, 0) or 0) * 1024**3)); fit_f = bool(st.get(_v, _A)); dmode = st.get('delete_mode', 'trash')
+	if not (max_c or max_b or fit_f): return
+	cnt = 0; tot_sz = 0; cands = []
+	with os.scandir(dst_dir) as it:
+		for ent in it:
+			if ent.name.startswith('.') or not ent.name.lower().endswith(_g) or not ent.is_file(follow_symlinks=_B): continue
+			inf = ent.stat(follow_symlinks=_B); cnt += 1; tot_sz += inf.st_size
+			if os.path.normcase(ent.path) != os.path.normcase(keep_file) and _w not in ent.name.upper(): cands.append((inf.st_mtime_ns, ent.path, inf.st_size))
+	for _, fp, sz in sorted(cands):
+		if not ((max_c and cnt > max_c) or (max_b and tot_sz > max_b) or (fit_f and shutil.disk_usage(dst_dir).free < 67108864)): break
+		if remove_backup_file(fp, dmode): remove_backup_file(fp + _W, dmode); cnt -= 1; tot_sz -= sz
+		else: break
+def _copy_to_mirror(engine, out_file, sha_file):
+	B = engine
+	if not bool(B.state.get(_r, _B)): return _A
+	E = (B.state.get(_s) or '').strip()
+	if not E or E in ('.', './', '.\\', '/', _Y): return _A
 	try:
-		P=os.path.normcase(os.path.realpath(os.path.dirname(D)));A=os.path.normcase(os.path.realpath(os.path.expanduser(E)))
-		if P==A:return
-		os.makedirs(A,exist_ok=_A);G=B.state;Q=os.path.getsize(D)+67108864;J=max(0,int(G.get(_t,0)or 0));K=int(max(_C,float(G.get(_u,_C)or _C))*1024**3);R=bool(G.get(_v,_A));C=[]
-		for H in os.listdir(A):
-			if H.lower().endswith(_g)and _w not in H.upper():
-				L=os.path.join(A,H)
-				try:M=os.stat(L);C.append([L,M.st_size,M.st_mtime])
-				except OSError:0
-		C.sort(key=lambda x:x);I=0
-		while C:
-			S=shutil.disk_usage(A).free;T=sum(A for A in C)+os.path.getsize(D);U=R and S<Q or J>0 and len(C)+1>J or K>0 and T>K
-			if not U:break
-			N,V,V=C.pop(0)
-			for O in(N,N+_W):
-				try:
-					if os.path.exists(O):os.remove(O)
-				except OSError:0
-			I+=1
-		if I:B.log(f"\u0420\u043e\u0442\u0430\u0446\u0456\u044f \u043c\u0435\u0440\u0435\u0436\u0456: \u0432\u0438\u0434\u0430\u043b\u0435\u043d\u043e {I} \u0441\u0442\u0430\u0440\u0438\u0445 \u0430\u0440\u0445\u0456\u0432\u0456\u0432.",_H)
-		shutil.copy2(D,os.path.join(A,os.path.basename(D)))
-		if os.path.exists(F):shutil.copy2(F,os.path.join(A,os.path.basename(F)))
-		B.log(f"Дзеркальну копію збережено у: {A}",_F)
-	except Exception as W:B.log(f"Попередження: не вдалося скопіювати у дзеркальну папку ({E}): {W}",_E)
-def _copy_to_network(engine,out_file,sha_file):
-	F=sha_file;C=out_file;B=engine
-	if not bool(B.state.get(_T,_B)):return
-	E=(B.state.get(_K)or'').strip()
-	if not E or E in('.','./','.\\','/',_Y):return
+		P = os.path.normcase(os.path.realpath(os.path.dirname(out_file))); A = os.path.normcase(os.path.realpath(os.path.expanduser(E)))
+		if P == A: return _A
+		os.makedirs(A, exist_ok=_A); dst_f = os.path.join(A, os.path.basename(out_file)); dst_s = dst_f + _W
+		shutil.copy2(out_file, dst_f + '.tmp')
+		if os.path.getsize(dst_f + '.tmp') != os.path.getsize(out_file): raise OSError('Mirror copy size mismatch')
+		os.replace(dst_f + '.tmp', dst_f)
+		if os.path.exists(sha_file): shutil.copy2(sha_file, dst_s + '.tmp'); os.replace(dst_s + '.tmp', dst_s)
+		_rotate_dest_dir(B, A, dst_f)
+		B.log(f'\u0414\u0437\u0435\u0440\u043a\u0430\u043b\u044c\u043d\u0443 \u043a\u043e\u043f\u0456\u044e \u0437\u0431\u0435\u0440\u0435\u0436\u0435\u043d\u043e \u0443: {A}', _F); return _A
+	except Exception as W:
+		B.log(f'\u041f\u043e\u043f\u0435\u0440\u0435\u0434\u0436\u0435\u043d\u043d\u044f: \u043d\u0435 \u0432\u0434\u0430\u043b\u043e\u0441\u044f \u0441\u043a\u043e\u043f\u0456\u044e\u0432\u0430\u0442\u0438 \u0443 \u0434\u0437\u0435\u0440\u043a\u0430\u043b\u044c\u043d\u0443 \u043f\u0430\u043f\u043a\u0443 ({E}): {W}', _E); return _B
+def _copy_to_network(engine, out_file, sha_file):
+	B = engine
+	if not bool(B.state.get(_T, _B)): return _A, ''
+	E = (B.state.get(_K) or '').strip()
+	if not E or E in ('.', './', '.\\', '/', _Y): return _B, 'Invalid network path'
 	try:
-		from operator import itemgetter as O;P=os.path.normcase(os.path.realpath(os.path.dirname(C)));A=os.path.normcase(os.path.realpath(os.path.expanduser(E)))
-		if P==A:return
-		os.makedirs(A,exist_ok=_A);Q=os.path.basename(C);I=os.path.getsize(C)/1048576.;B.set_progress(96,f"Копіювання у мережу ({I:.1f} МБ)...");B.log(f"Копіювання архіву у мережеву папку: {A}...",_H);G=B.state;R=os.path.getsize(C)+67108864;J=max(0,int(G.get(_t,0)or 0));K=int(max(_C,float(G.get(_u,_C)or _C))*1024**3);S=bool(G.get(_v,_A));D=[(os.path.join(A,B),os.path.getsize(os.path.join(A,B)),os.path.getmtime(os.path.join(A,B)))for B in os.listdir(A)if B.lower().endswith(_g)and _w not in B.upper()];D.sort(key=O(2));H=0
-		while D and(S and shutil.disk_usage(A).free<R or J>0 and len(D)+1>J or K>0 and sum(B for(A,B,A)in D)+os.path.getsize(C)>K):
-			L,T,T=D.pop(0)
-			for M in(L,L+_W):
-				if os.path.exists(M):os.remove(M)
-			H+=1
-		if H:B.log(f"Ротація мережі: видалено {H} старих архівів.",_H)
-		U=time.time();shutil.copy2(C,os.path.join(A,Q))
-		if os.path.exists(F):shutil.copy2(F,os.path.join(A,os.path.basename(F)))
-		N=round(max(.1,time.time()-U),1);V=round(I/N,1);B.log(f"Мережеву копію збережено у: {A} ({N} с, {V} МБ/с)",_F)
-	except Exception as W:B.log(f"Попередження: не вдалося скопіювати у мережеву папку ({E}): {W}",_E)
+		P = os.path.normcase(os.path.realpath(os.path.dirname(out_file))); A = os.path.normcase(os.path.realpath(os.path.expanduser(E)))
+		if P == A: return _A, ''
+		os.makedirs(A, exist_ok=_A); Q = os.path.basename(out_file); I = os.path.getsize(out_file) / 1048576.; dst_f = os.path.join(A, Q); dst_s = dst_f + _W
+		B.set_progress(96, f'\u041a\u043e\u043f\u0456\u044e\u0432\u0430\u043d\u043d\u044f \u0443 \u043c\u0435\u0440\u0435\u0436\u0443 ({I:.1f} \u041c\u0411)...'); B.log(f'\u041a\u043e\u043f\u0456\u044e\u0432\u0430\u043d\u043d\u044f \u0430\u0440\u0445\u0456\u0432\u0443 \u0443 \u043c\u0435\u0440\u0435\u0436\u0435\u0432\u0443 \u043f\u0430\u043f\u043a\u0443: {A}...', _H)
+		U = time.time(); shutil.copy2(out_file, dst_f + '.tmp')
+		if os.path.getsize(dst_f + '.tmp') != os.path.getsize(out_file): raise OSError('Network copy size mismatch')
+		os.replace(dst_f + '.tmp', dst_f)
+		if os.path.exists(sha_file): shutil.copy2(sha_file, dst_s + '.tmp'); os.replace(dst_s + '.tmp', dst_s)
+		_rotate_dest_dir(B, A, dst_f)
+		N = round(max(.1, time.time() - U), 1); V = round(I / N, 1); B.log(f'\u041c\u0435\u0440\u0435\u0436\u0435\u0432\u0443 \u043a\u043e\u043f\u0456\u044e \u0437\u0431\u0435\u0440\u0435\u0436\u0435\u043d\u043e \u0443: {A} ({N} \u0441, {V} \u041c\u0411/\u0441)', _F); return _A, ''
+	except Exception as W:
+		B.log(f'\u041f\u043e\u043f\u0435\u0440\u0435\u0434\u0436\u0435\u043d\u043d\u044f: \u043d\u0435 \u0432\u0434\u0430\u043b\u043e\u0441\u044f \u0441\u043a\u043e\u043f\u0456\u044e\u0432\u0430\u0442\u0438 \u0443 \u043c\u0435\u0440\u0435\u0436\u0435\u0432\u0443 \u043f\u0430\u043f\u043a\u0443 ({E}): {W}', _E); return _B, str(W)
 def _check_archive_size(engine,new_path,size_bytes,min_ratio=None):
 	try:
 		_st=getattr(engine,'state',{})or{}
@@ -569,7 +574,7 @@ def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 									if o>0:Ah=min(99,int(Y/o*100));Ai,Aj=(1,99);A.set_progress(Ai+int(Ah*(Aj/1e2)),f"\u0417\u0430\u0432\u0430\u043d\u0442\u0430\u0436\u0435\u043d\u043d\u044f{AM}: {AJ:.1f}/{o/1048576.:.1f} \u041c\u0411 | \u0428\u0432\u0438\u0434\u043a\u0456\u0441\u0442\u044c: {AL}")
 									else:A.set_progress(50,f"\u0417\u0430\u0432\u0430\u043d\u0442\u0430\u0436\u0435\u043d\u043d\u044f{AM}: {AJ:.1f} \u041c\u0411 | \u0428\u0432\u0438\u0434\u043a\u0456\u0441\u0442\u044c: {AL}")
 					if _cm_b==0 or _st_code!=206 or _real_h<=0 or Y>=_real_h:break
-					time.sleep(2.0);AH=time.time()
+					time.sleep(2.0);AG=AH=time.time();AI=Y
 				P=_A;break
 			except Exception as Ak:
 				X=str(Ak)
@@ -688,14 +693,18 @@ def run_backup_task(engine,raw_url=_D,force_skip=_B,skip_cleanup=_B,auto_quiet=_
 			if os.path.exists(E):shutil.move(E,z)
 			B=H;E=z;A.log(f"Архів та .sha256 перенесено у папку призначення: {os.path.dirname(B)}",_F)
 		A.log(f"Цілісність перевірено в 1 прохід ({G} файлів) за {AW} с. Збережено {os.path.basename(E)}",_F);_record_cloud_event(A,C,_J,stage=AE,archive=B,size_mb=D,duration_sec=v,files_count=G,size_bytes=M);V=bool(A.state.get(_r,_B))and bool((A.state.get(_s)or'').strip());W=_C
-		if V:AZ=time.time();_record_cloud_event(A,C,_M,stage=AF,archive=B);_copy_to_mirror(A,B,E);A0=max(.001,time.time()-AZ);W=round(max(.1,A0),1);_record_cloud_event(A,C,_J,stage=AF,archive=B,duration_sec=A0)
+		mirror_ok=_A;net_ok=_A;net_err=''
+		if V:AZ=time.time();_record_cloud_event(A,C,_M,stage=AF,archive=B);mirror_ok=bool(_copy_to_mirror(A,B,E));A0=max(.001,time.time()-AZ);W=round(max(.1,A0),1);_record_cloud_event(A,C,_J,stage=AF,archive=B,duration_sec=A0,result=g if mirror_ok else'failed')
 		A1=bool(R);Aa=time.time()
-		if A1:_copy_to_network(A,B,E)
+		if A1:
+			net_ok,net_err=_copy_to_network(A,B,E)
+			if not net_ok and not L:
+				raise RuntimeError(f'\u041c\u0435\u0440\u0435\u0436\u0435\u0432\u0443 \u043a\u043e\u043f\u0456\u044e \u043d\u0435 \u0437\u0430\u043f\u0438\u0441\u0430\u043d\u043e ({net_err}). \u041f\u0435\u0440\u0435\u0432\u0456\u0440\u0435\u043d\u0438\u0439 \u0430\u0440\u0445\u0456\u0432 \u0437\u0431\u0435\u0440\u0435\u0436\u0435\u043d\u043e \u0443: {B}')
 		Ab=round(max(.1,time.time()-Aa),1)if A1 else _C
 		with A.lock:
 			if hasattr(A,'_dest_stats'):A._dest_stats[_m]=_D
 		if hasattr(A,'request_dest_stats_refresh'):A.request_dest_stats_refresh()
-		if not bool(A.state.get(_O,_A)):
+		if not bool(A.state.get(_O,_A)) and net_ok:
 			for X in(B,E):
 				try:
 					if X and os.path.exists(X):os.remove(X)
@@ -707,7 +716,7 @@ def run_backup_task(engine,raw_url=_D,force_skip=_B,skip_cleanup=_B,auto_quiet=_
 		if _size_ok and not skip_cleanup and not NO_CLEAN and(h or bool(A.state.get('silent_cleanup',_B))):Af,Y,Y=Ac(A,skip_prompt=_A,sync_cloud=_B);A4=Af==len(A2)
 		_record_cloud_event(A,C,_J,stage=AG,archive=B,duration_sec=time.time()-Ae);Ag=time.time()
 		def Ah(cpct,cinfo):B=73+int((cpct or 0)/1e2*26);A.set_progress(min(99,B),f"pCloud: {cinfo}")
-		Ai=_sync_cloud_backups(A,prune=A4,progress_cb=Ah);_record_cloud_event(A,C,_J,stage='cloud_archive_sync',archive=B,duration_sec=time.time()-Ag,result=g if Ai else'disabled'if not A.state.get(_N)else'failed');N=time.time();A5=datetime.now().strftime(AB);I=getattr(A,_z,{});Aj=I.get(_j,AP);O=round(max(.1,I.get(_j,S-Aj)),1);Z=round(I.get(_h,_C),1);adb=round(I.get('db',_C),1);a=round(I.get(_x,_C),1);ah=round(I.get('history',_C),1);b=round(I.get(_i,_C),1);c=round(I.get(_b,_C),1);d=round(I.get(_c,_C),1);P=round(max(.1,N-F),1);A6=round(adb+Z+a+ah+c+b+d,1);e=round(D/max(.1,O),1);_rmb=float(I.get('raw_mb')or 0)or D;_pk_t=float(I.get(_i)or 0)or A6;_sspd=round(_rmb/max(.1,_pk_t),1)if _pk_t>0 else _C;A.live_pack_mbs=_sspd;A.live_dl_mbs=e;Q=os.path.basename(B);A.set_progress(100,f"Готово! Архів збережено ({D:.2f} МБ)");A.set_pill(f"ГОТОВО | {D:.1f} МБ",_F);Ak=format_duration(P,A.state.get(_R,_S)).partition(' (').__getitem__(0);A.log(f"УСПІХ! Резервне копіювання завершено за {Ak} ({i} → {A5}).",_F);A7=get_fast_sysinfo();ni=detect_network_adapter(k);ni_s=f" | {ni['scope']} {ni['label']} ({ni['desc'] or ni['name']})"if ni.get('label')else'';A8=f"v{SCRIPT_VER} | {A7}{ni_s} | download {e} MB/s ({O} s) | server {A6} s | total {P} s | files {G}";A.log(f"[SUMMARY] {A8}",_H);from core.i18n import tr as Al;Am=A.state.get(_R,_S);_desktop_notify(_n,Al(f"Резервну копію створено: {Q} ({D:.1f} МБ)",Am))
+		Ai=_sync_cloud_backups(A,prune=A4,progress_cb=Ah);_record_cloud_event(A,C,_J,stage='cloud_archive_sync',archive=B,duration_sec=time.time()-Ag,result=g if Ai else'disabled'if not A.state.get(_N)else'failed');N=time.time();A5=datetime.now().strftime(AB);I=getattr(A,_z,{});Aj=I.get(_j,AP);O=round(max(.1,I.get(_j,S-Aj)),1);Z=round(I.get(_h,_C),1);adb=round(I.get('db',_C),1);a=round(I.get(_x,_C),1);ah=round(I.get('history',_C),1);b=round(I.get(_i,_C),1);c=round(I.get(_b,_C),1);d=round(I.get(_c,_C),1);P=round(max(.1,N-F),1);A6=round(adb+Z+a+ah+c+b+d,1);e=round(D/max(.1,O),1);_rmb=float(I.get('raw_mb')or 0)or D;_pk_t=float(I.get(_i)or 0)or A6;_sspd=round(_rmb/max(.1,_pk_t),1)if _pk_t>0 else _C;A.live_pack_mbs=_sspd;A.live_dl_mbs=e;Q=os.path.basename(B);_part_ok=((A1 and not net_ok)or(V and not mirror_ok));_fpill=(f'\u0427\u0410\u0421\u0422\u041a\u041e\u0412\u041e | {D:.1f} \u041c\u0411'if _part_ok else f'\u0413\u041e\u0422\u041e\u0412\u041e | {D:.1f} \u041c\u0411');_fpt=(_E if _part_ok else _F);A.set_progress(100,f'\u0413\u043e\u0442\u043e\u0432\u043e! \u0410\u0440\u0445\u0456\u0432 \u0437\u0431\u0435\u0440\u0435\u0436\u0435\u043d\u043e ({D:.2f} \u041c\u0411)');A.set_pill(_fpill,_fpt);Ak=format_duration(P,A.state.get(_R,_S)).partition(' (').__getitem__(0);A.log((f'\u0427\u0410\u0421\u0422\u041a\u041e\u0412\u0418\u0419 \u0423\u0421\u041f\u0406\u0425: \u043b\u043e\u043a\u0430\u043b\u044c\u043d\u0443 \u043a\u043e\u043f\u0456\u044e \u0437\u0431\u0435\u0440\u0435\u0436\u0435\u043d\u043e \u0443 {B}, \u0430\u043b\u0435 \u0432\u0438\u043d\u0438\u043a\u043b\u0430 \u043f\u043e\u043c\u0438\u043b\u043a\u0430 \u0434\u043e\u0434\u0430\u0442\u043a\u043e\u0432\u043e\u0433\u043e \u0441\u0445\u043e\u0432\u0438\u0449\u0430.'if _part_ok else f'\u0423\u0421\u041f\u0406\u0425! \u0420\u0435\u0437\u0435\u0440\u0432\u043d\u0435 \u043a\u043e\u043f\u0456\u044e\u0432\u0430\u043d\u043d\u044f \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043d\u043e \u0437\u0430 {Ak} ({i} \u2192 {A5}).'),_fpt);A7=get_fast_sysinfo();ni=detect_network_adapter(k);ni_s=f" | {ni['scope']} {ni['label']} ({ni['desc'] or ni['name']})"if ni.get('label')else'';A8=f"v{SCRIPT_VER} | {A7}{ni_s} | download {e} MB/s ({O} s) | server {A6} s | total {P} s | files {G}";A.log(f"[SUMMARY] {A8}",_H);from core.i18n import tr as Al;Am=A.state.get(_R,_S);_desktop_notify(_n,Al(f"Резервну копію створено: {Q} ({D:.1f} МБ)",Am))
 		if D>=A._stats_threshold_mb():A.state[f]=max(int(A.state.get(f,0)),0)+1;A.state[AH]=round(max(float(A.state.get(AH,_C)),_C)+D,1)
 		commit_state(A.state)
 		if hasattr(A,AI):A.record_op_event('Успішно',Q,round(D,1),dur_sec=P,started_at=F,finished_at=N)

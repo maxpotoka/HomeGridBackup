@@ -1,3 +1,20 @@
+# patch-id: fix-chunk-transition-speed-spike-4.41.52
+# [ФАЙЛ: core/config.py (v4.41.52 | 07.12.2026 03:43)]
+# patch-id: atomic-cfg-and-net-diag-cache-4.41.51
+# [ФАЙЛ: core/config.py (v4.41.51 | 07.12.2026 03:40)]
+# patch-id: d1-privacy-no-srv-host-and-dedup-4.41.50
+# [ФАЙЛ: core/config.py (v4.41.50 | 07.12.2026 03:39)]
+# patch-id: scheduler-paths-and-exitcodes-4.41.49
+# [ФАЙЛ: core/config.py (v4.41.49 | 07.12.2026 03:39)]
+# patch-id: fix-i18n-placeholder-and-tray-100pct-4.41.48
+# [ФАЙЛ: core/config.py (v4.41.48 | 07.12.2026 03:35)]
+# patch-id: audit-items-1-2-3-5-4.41.47-p1b
+# [ФАЙЛ: core/config.py (v4.41.47 | 07.12.2026 03:32)]
+# patch-id: bg-disk-ui-and-ver-4.41.46-p2b
+# [ФАЙЛ: core/config.py (v4.41.46 | 07.12.2026 03:27)]
+import tempfile
+# patch-id: safe-normalize-server-url-port-4.41.45
+# [ФАЙЛ: core/config.py (v4.41.45 | 07.12.2026 03:09)]
 # patch-id: compressed-size-range-parts-4.41.44
 # [ФАЙЛ: core/config.py (v4.41.44 | 06.12.2026 16:10)]
 # patch-id: log-download-chunk-part-number-4.41.43
@@ -206,7 +223,6 @@
 # patch-id: disk-gauge-3seg-3.46
 _AK='config.json'
 _AJ='.backup_hgm'
-_AI='HomeGridMonitorBackup'
 _AH='WSL_DISTRO_NAME'
 _AG='sched_wake'
 _AF='sched_missed'
@@ -236,7 +252,6 @@ _s='lite_mode'
 _r='value'
 _q='BackupHGM'
 _p='nt'
-_o='storage_backend'
 _n='sched_prio'
 _m='sched_mode'
 _l='progress_style'
@@ -298,12 +313,8 @@ if IS_WSL:
 				_mins=int(_ps_tz);_sign='-'if _mins>=0 else'+';_hh,_mm=divmod(abs(_mins),60);os.environ['TZ']=f"UTC{_sign}{_hh:02d}:{_mm:02d}"
 				if hasattr(_t_mod,'tzset'):_t_mod.tzset()
 	except Exception:0
-try:
-	if IS_MAC and not os.environ.get('HGB_MAC_KEYCHAIN'):raise RuntimeError('macOS unsigned binary uses .env 0600')
-	import keyring;KEYRING_SERVICE=_AI;keyring.get_keyring();HAS_KEYRING=_A
-except Exception:keyring=_S;KEYRING_SERVICE=_AI;HAS_KEYRING=_B
-SCRIPT_VER='4.41.44'
-BUILD_DATE='06.12.2026 16:10'
+SCRIPT_VER='4.41.52'
+BUILD_DATE='07.12.2026 03:43'
 DEFAULT_TOK='pK5hquN9wdrSgIr55FR0WyL16qnpC_cEf1Y6jUjyd14'
 IS_ANDROID='ANDROID_ARGUMENT'in os.environ or'ANDROID_ROOT'in os.environ or os.path.exists('/system/build.prop')
 if IS_ANDROID:_and_dl='/storage/emulated/0/Download';_and_base=_and_dl if os.path.isdir(_and_dl)else os.path.expanduser('~');DEFAULT_BACKUP_DIR=os.path.join(_and_base,_q);SECURE_DIR=os.path.join(os.path.expanduser('~'),_AJ)
@@ -312,7 +323,8 @@ _SRC_ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APP_DIR=os.path.dirname(os.path.abspath(sys.executable))if getattr(sys,'frozen',False)else _SRC_ROOT
 if not os.access(APP_DIR,os.W_OK):APP_DIR=SECURE_DIR
 CFG_FILE=os.path.join(APP_DIR,_AK)
-ENV_FILE=os.path.join(APP_DIR,'.env')
+ENV_FILE = os.path.join(SECURE_DIR, '.env')
+LEGACY_ENV_FILE = os.path.join(APP_DIR, '.env')
 LEGACY_CFG_FILE=os.path.join(SECURE_DIR,_AK)
 ARGS_LOW=[A.lower()for A in sys.argv[1:]]
 GUI_MODE=any(A in('--gui','/gui')for A in ARGS_LOW)
@@ -405,26 +417,30 @@ def get_fast_sysinfo():
 	A=re.sub('\\s+',' ',A).replace('(R)','').replace('(TM)','').replace('CPU ','').strip()
 	if len(A)>42:A=A[:39]+'...'
 	T=f"{B} [{X}, app {Y}] | CPU: {A}{_get_ram_summary()}";_SYSINFO_CACHE[_r]=T;_SYSINFO_CACHE['time']=L;return T
-def _ensure_secure_dir():os.makedirs(SECURE_DIR,exist_ok=_A)
-def _read_env_secrets():
-	B={}
-	if os.path.exists(ENV_FILE):
-		try:
-			with open(ENV_FILE,'r',encoding=_C)as D:
-				for A in D:
-					A=A.strip()
-					if not A or A.startswith('#')or'='not in A:continue
-					E,F=A.split('=',1);C=E.strip().lower()
-					if C in SECRET_KEYS:B[C]=F.strip().strip('"').strip("'")
-		except Exception:0
-	return B
+def _ensure_secure_dir():
+	os.makedirs(SECURE_DIR, mode=0o700, exist_ok=True)
+def _read_env_secrets(path=None):
+	secrets = {}
+	try:
+		with open(path or ENV_FILE, encoding='utf-8') as stream:
+			for line in stream:
+				line = line.strip()
+				if not line or line.startswith('#') or '=' not in line:continue
+				key, value = line.split('=', 1);key = key.strip().lower()
+				if key in SECRET_KEYS:secrets[key] = value.strip().strip('"').strip("'")
+	except (OSError, UnicodeError):return {}
+	return secrets
 def _write_env_secrets(state):
-	A=state;_ensure_secure_dir();B=ENV_FILE+'.tmp';C=['# HomeGrid Backup — захищені токени та PIN-коди',f"CLIENT_TOKEN={A.get(_x,'')}",f"SESSION_TOKEN={A.get(_y,'')}",f"LOGIN_PIN={A.get(_z,'')}",f"EDITOR_PIN={A.get(_A0,'')}",f"SERVER_PINS_JSON={A.get('server_pins_json','')}"]
-	with open(B,'w',encoding=_C)as D:D.write('\n'.join(C)+'\n')
-	if os.name!=_p:
-		try:os.chmod(B,384)
-		except Exception:0
-	os.replace(B,ENV_FILE)
+	_ensure_secure_dir()
+	lines = ['# HomeGrid Backup']
+	lines.extend(f"{key.upper()}={state.get(key, '')}" for key in SECRET_KEYS)
+	fd, temp_path = tempfile.mkstemp(prefix='.hgb-env-', dir=os.path.dirname(os.path.abspath(ENV_FILE)))
+	try:
+		with os.fdopen(fd, 'w', encoding='utf-8') as stream:
+			stream.write(chr(10).join(lines) + chr(10));stream.flush();os.fsync(stream.fileno())
+		os.replace(temp_path, ENV_FILE)
+	finally:
+		if os.path.exists(temp_path):os.unlink(temp_path)
 _LOG_DIRS_READY=set()
 _LOG_WRITE_CNT={}
 _LOG_HANDLES={}
@@ -516,10 +532,11 @@ def _dir_usable(path):
 		return True
 	except OSError:return False
 def load_state():
-	A={};O='trash';J='pcloud';B={_E:'',_F:[],_T:[],'server_pins_json':'',_U:[],_L:0,_M:.0,_x:'',_y:'',_z:'',_A0:'',_D:DEFAULT_BACKUP_DIR,_K:'',_V:_A,_G:0,_N:'',_W:_B,_O:'',_X:_B,_Y:0,_Z:.0,_a:_A,_b:_J,_c:_B,_d:J,_A2:_A,_A3:_A,_A4:0,_P:.0,_A5:_A,_e:_A1,_Q:uuid.uuid4().hex,_A6:5,_A7:7,_A8:2,_A9:4,_AA:12,_AB:3,_f:O,_g:'en',_R:'dark',_h:_J,_H:0,'ui_font_family':'',_i:_A,'confirm_exit_prompt':_A,_AC:_A,_j:_J,_s:_B,_k:_B,'hw_auto_notice':'','global_speed_optin':_B,'d1_use_cache':_A,'show_bottleneck':_A,'direct_cloud_write':_B,'stats_min_archive_mb':0.0,'stats_min_ratio':0.0,'min_archive_size_ratio':0.0,'dl_chunk_mb':128,_l:'v8','archive_format':'auto','srv_fmt':{},_AD:_A,_AE:_B,_t:'03:00',_m:_w,_AF:_A,_AG:_B,_n:6,_o:'none',_I:_B};K=os.path.join(DEFAULT_BACKUP_DIR,_AK);E=CFG_FILE if os.path.exists(CFG_FILE)else LEGACY_CFG_FILE if os.path.exists(LEGACY_CFG_FILE)else K if os.path.exists(K)else''
+	A={};O='trash';J='pcloud';B={_E:'',_F:[],_T:[],'server_pins_json':'',_U:[],_L:0,_M:.0,_x:'',_y:'',_z:'',_A0:'',_D:DEFAULT_BACKUP_DIR,_K:'',_V:_A,_G:0,_N:'',_W:_B,_O:'',_X:_B,_Y:0,_Z:.0,_a:_A,_b:_J,_c:_B,_d:J,_A2:_A,_A3:_A,_A4:0,_P:.0,_A5:_A,_e:_A1,_Q:uuid.uuid4().hex,_A6:5,_A7:7,_A8:2,_A9:4,_AA:12,_AB:3,_f:O,_g:'en',_R:'dark',_h:_J,_H:0,'ui_font_family':'',_i:_A,'confirm_exit_prompt':_A,_AC:_A,_j:_J,_s:_B,_k:_B,'hw_auto_notice':'','global_speed_optin':_B,'d1_use_cache':_A,'show_bottleneck':_A,'direct_cloud_write':_B,'stats_min_archive_mb':0.0,'stats_min_ratio':0.0,'min_archive_size_ratio':0.0,'dl_chunk_mb':128,'chart_fixed_y':_B,_l:'v8','archive_format':'auto','srv_fmt':{},_AD:_A,_AE:_B,_t:'03:00',_m:_w,_AF:_A,_AG:_B,_n:6,_I:_B};K=os.path.join(DEFAULT_BACKUP_DIR,_AK);E=CFG_FILE if os.path.exists(CFG_FILE)else LEGACY_CFG_FILE if os.path.exists(LEGACY_CFG_FILE)else K if os.path.exists(K)else''
 	if E:
 		try:
-			with open(E,'r',encoding=_C)as P:A=json.load(P)
+			with open(E,'r',encoding=_C)as P:raw_config=json.load(P)
+			A=raw_config if isinstance(raw_config,dict)else {}
 			if A.get(_E):B[_E]=str(A[_E]).strip()
 			if isinstance(A.get(_U),list):B[_U]=A[_U][:25]
 			if isinstance(A.get(_L),int)and A[_L]>=0:B[_L]=A[_L]
@@ -531,12 +548,14 @@ def load_state():
 			if A.get(_N):B[_N]=os.path.expanduser(str(A[_N]).strip())
 			if isinstance(A.get(_W),bool):B[_W]=A[_W]and bool(B[_N])
 			if A.get(_O):B[_O]=os.path.expanduser(str(A[_O]).strip())
-			if _G in A and A[_G]is not _S and int(A[_G])in(0,16,32,64,128,256,512,1024):B[_G]=int(A[_G])
+			try:buffer_kb = int(A.get(_G, 0))
+			except (TypeError, ValueError, OverflowError):buffer_kb = 0
+			if buffer_kb in (0, 16, 32, 64, 128, 256, 512, 1024):B[_G]=buffer_kb
 			if isinstance(A.get(_V),bool):B[_V]=A[_V]
 			if _Y in A:B[_Y]=max(0,int(A[_Y]or 0))
 			if _Z in A:B[_Z]=max(.0,float(A[_Z]or .0))
 			if isinstance(A.get(_a),bool):B[_a]=A[_a]
-			B[_X]=_B;B[_O]=''
+			if isinstance(A.get(_X),bool):B[_X]=A[_X] and bool(B[_O])
 			B[_b]=_J
 			B[_c]=_B
 			if isinstance(A.get(_d),str):B[_d]=A[_d].strip()or J
@@ -567,6 +586,7 @@ def load_state():
 			if isinstance(A.get('stats_min_archive_mb'),(int,float))and float(A['stats_min_archive_mb'])>=0:B['stats_min_archive_mb']=round(float(A['stats_min_archive_mb']),1)
 			if isinstance(A.get('stats_min_ratio'),(int,float))and 0<=float(A['stats_min_ratio'])<=0.99:B['stats_min_ratio']=round(float(A['stats_min_ratio']),2)
 			if isinstance(A.get('min_archive_size_ratio'),(int,float))and 0<=float(A['min_archive_size_ratio'])<=0.99:B['min_archive_size_ratio']=round(float(A['min_archive_size_ratio']),2)
+			if isinstance(A.get('chart_fixed_y'),bool):B['chart_fixed_y']=A['chart_fixed_y']
 			if 'dl_chunk_mb'in A and int(A['dl_chunk_mb']or 0)in(0,64,128):B['dl_chunk_mb']=int(A['dl_chunk_mb']or 0)
 			for D in(_A6,_A4,_A7,_A8,_A9,_AA,_AB):
 				if D in A and isinstance(A[D],int)and A[D]>=0:B[D]=A[D]
@@ -581,19 +601,12 @@ def load_state():
 		B[_k]=_A
 		if not E:B[_R]='dark'
 		B[_I]=_A
-	M=_B
-	if HAS_KEYRING:
-		try:
-			for C in SECRET_KEYS:
-				N=keyring.get_password(KEYRING_SERVICE,C)
-				if N:B[C]=N.strip();M=_A
-			B[_o]='keyring'
-		except Exception:0
-	I=_read_env_secrets()
-	for C in SECRET_KEYS:
-		if not B.get(C) and I.get(C):B[C]=I[C]
-	if not M and(I or not HAS_KEYRING):B[_o]='env'
-	if not B.get('server_pins_json') and isinstance(A.get('server_pins'),dict) and A['server_pins']:
+	if os.path.lexists(ENV_FILE):saved_secrets = _read_env_secrets()
+	else:
+		saved_secrets = _read_env_secrets(LEGACY_ENV_FILE)
+		if saved_secrets:B[_I] = True
+	B.update(saved_secrets)
+	if 'server_pins_json' not in saved_secrets and not B.get('server_pins_json') and isinstance(A.get('server_pins'),dict) and A['server_pins']:
 		B['server_pins_json']=json.dumps(A['server_pins'],ensure_ascii=_B)
 	if B[_E]:
 		_pm=get_server_pins_map(B)
@@ -611,20 +624,17 @@ def commit_state(state):
 	try:os.makedirs(A[_D],exist_ok=_A)
 	except PermissionError:A[_D]=os.path.join(os.path.expanduser('~'),_q);os.makedirs(A[_D],exist_ok=_A)
 	if A.get(_E):record_server_history(A,A[_E])
-	F=_E,_F,_T,_U,_L,_M,_D,_V,_G,_K,_N,_W,_O,_X,_Y,_Z,_a,_b,_c,_d,_A2,_A3,_A4,_P,_A5,_e,_Q,_A6,_A7,_A8,_A9,_AA,_AB,_f,_g,_R,_h,_H,'ui_font_family',_i,'confirm_exit_prompt',_AC,_j,_s,_k,_l,'archive_format','srv_fmt',_AD,_AE,_t,_m,_AF,_AG,_n,'global_speed_optin','d1_use_cache','show_bottleneck','direct_cloud_write','min_archive_size_ratio','dl_chunk_mb';G={B:A[B]for B in F};D=CFG_FILE+'.tmp'
+	F=_E,_F,_T,_U,_L,_M,_D,_V,_G,_K,_N,_W,_O,_X,_Y,_Z,_a,_b,_c,_d,_A2,_A3,_A4,_P,_A5,_e,_Q,_A6,_A7,_A8,_A9,_AA,_AB,_f,_g,_R,_h,_H,'ui_font_family',_i,'confirm_exit_prompt',_AC,_j,_s,_k,_l,'archive_format','srv_fmt',_AD,_AE,_t,_m,_AF,_AG,_n,'global_speed_optin','d1_use_cache','show_bottleneck','direct_cloud_write','stats_min_archive_mb','stats_min_ratio','min_archive_size_ratio','dl_chunk_mb','chart_fixed_y';G={B:A[B]for B in F}
 	if A.get('_backup_dir_cfg')and A[_D]==DEFAULT_BACKUP_DIR:G[_D]=A['_backup_dir_cfg']
-	with open(D,'w',encoding=_C)as H:json.dump(G,H,indent=2,ensure_ascii=_B)
-	os.replace(D,CFG_FILE);B=_B
-	if HAS_KEYRING:
+	_env_sig=tuple((k,str(A.get(k,'')))for k in SECRET_KEYS)
+	if getattr(commit_state,'_last_env_sig',None)!=_env_sig or not os.path.exists(ENV_FILE):
+		_write_env_secrets(A);commit_state._last_env_sig=_env_sig
+	_cfg_txt=json.dumps(G,indent=2,ensure_ascii=_B)
+	if getattr(commit_state,'_last_cfg_txt',None)!=_cfg_txt or not os.path.exists(CFG_FILE):
+		_cfd,D=tempfile.mkstemp(prefix='.hgb-cfg-',dir=os.path.dirname(os.path.abspath(CFG_FILE)))
 		try:
-			for C in SECRET_KEYS:
-				E=A.get(C,'')
-				if E:keyring.set_password(KEYRING_SERVICE,C,E)
-				else:
-					try:keyring.delete_password(KEYRING_SERVICE,C)
-					except Exception:0
-			B=_A;A[_o]='keyring'
-			if os.path.exists(ENV_FILE):os.remove(ENV_FILE)
-		except Exception:B=_B
-	if not B:_write_env_secrets(A);A[_o]='env'
+			with os.fdopen(_cfd,'w',encoding=_C)as H:H.write(_cfg_txt);H.flush();os.fsync(H.fileno())
+			os.replace(D,CFG_FILE);commit_state._last_cfg_txt=_cfg_txt
+		finally:
+			if os.path.exists(D):os.unlink(D)
 	A[_I]=_B

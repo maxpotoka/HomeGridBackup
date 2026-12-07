@@ -1,7 +1,11 @@
+# patch-id: audit-items-1-2-3-5-4.41.47-p1b
+# [ФАЙЛ: core/engine.py (v2.17 | 07.12.2026 03:32)]
+# patch-id: next-items-bg-disk-partial-gfs-4.41.46-p1
+# [ФАЙЛ: core/engine.py (v2.17 | 07.12.2026 03:24)]
 # patch-id: backup-size-series-days-filter-4.16
 # patch-id: chart-journal-only-4.05
 # patch-id: fix-net-drive-status-and-build-retry-2.78
-# [ФАЙЛ: core/engine.py (v2.15 | 29.11.2026 12:00) — ЯДРО ДВИЖКА BACKUPENGINE]
+# [ФАЙЛ: core/engine.py (v2.16 | 29.11.2026 12:00) — ЯДРО ДВИЖКА BACKUPENGINE]
 _b='.sha256'
 _a='_dest_stats_started'
 _Z='pcloud'
@@ -42,7 +46,7 @@ def _to_con_en(txt):
 	A=re.sub('\\bМБ/с\\b','MB/s',A);A=re.sub('\\bКБ/с\\b','KB/s',A);A=re.sub('\\bМБ\\b','MB',A);A=re.sub('\\bмс\\b','ms',A);A=re.sub('(\\d+)\\s*хв\\s*([\\d.]+)\\s*с','\\1m \\2s',A);A=re.sub('(?<=\\d)\\s*с(?=\\b|\\)|\\.)',' s',A);A=re.sub('\\bза\\s+(?=\\d)','in ',A);A=re.sub('\\bіз\\s+(?=\\d)','of ',A);return A
 class BackupEngine:
 	def __init__(A):
-		A.state=load_state();A.lock=threading.Lock();A.cloud_sync_worker_lock=threading.Lock();A.is_running=_B;A.show_hw_notice=bool(A.state.get('hw_auto_notice'));A.progress=0;A.indeterminate=_B;A.sys_summary=get_fast_sysinfo();A.stage=tr('Готовий до резервного копіювання',A.state.get(_E,_H));A.pill_text=f"v{SCRIPT_VER} | {BUILD_DATE}";A.pill_type=_K;A.op_history=list(A.state.get(_I)or[]);A._chart_rev=0;A.diag_net='Не перевірено';A.diag_ping='— мс';A.logs=[];A._file_log_buf=[];A._file_log_last_flush=time.monotonic();atexit.register(A.flush_logs);A.modal=_A;A.modal_event=threading.Event();A.modal_result=_A;A.exit_code=0;A.tray_icon=_A;A.tray_spin_idx=0;A.app_ref=_A;A._last_cli_print=_C;A._cli_inline_active=_B;A._storage_stats_cache=_A;A._storage_stats_cache_time=_C;A._storage_stats_cache_dir=_A;A._last_backup_cache=_A;A._last_backup_cache_time=_C;A._last_backup_cache_dir=_A;A._archive_snapshot_cache=_A;A._archive_snapshot_cache_time=_C;A._archive_snapshot_cache_dir=_A;A._dest_stats={_R:_A,_S:_A,_Z:_A};A._dest_stats_event=threading.Event();A._dest_stats_started=_B;os.makedirs(A.state[_F],exist_ok=_D);B='HIDDEN'if HIDDEN_MODE else'SILENT'if SILENT_MODE else'CLI'if CLI_MODE else'APP';C='Keyring'if A.state['storage_backend']=='keyring'else'.env';A.log(f"Систему запущено (v{SCRIPT_VER} від {BUILD_DATE}, {B}, сховище: {C}). Каталог: {A.state[_F]}",_M)
+		A.state=load_state();A.lock=threading.Lock();A.cloud_sync_worker_lock=threading.Lock();A.is_running=_B;A.show_hw_notice=bool(A.state.get('hw_auto_notice'));A.progress=0;A.indeterminate=_B;A.sys_summary=get_fast_sysinfo();A.stage=tr('Готовий до резервного копіювання',A.state.get(_E,_H));A.pill_text=f"v{SCRIPT_VER} | {BUILD_DATE}";A.pill_type=_K;A.op_history=list(A.state.get(_I)or[]);A._chart_rev=0;A.diag_net='Не перевірено';A.diag_ping='— мс';A.logs=[];A._file_log_buf=[];A._file_log_last_flush=time.monotonic();atexit.register(A.flush_logs);A.modal=_A;A.modal_event=threading.Event();A.modal_result=_A;A.exit_code=0;A.tray_icon=_A;A.tray_spin_idx=0;A.app_ref=_A;A._last_cli_print=_C;A._cli_inline_active=_B;A._storage_stats_cache=_A;A._storage_stats_cache_time=_C;A._storage_stats_cache_dir=_A;A._last_backup_cache=_A;A._last_backup_cache_time=_C;A._last_backup_cache_dir=_A;A._archive_snapshot_cache=_A;A._archive_snapshot_cache_time=_C;A._archive_snapshot_cache_dir=_A;A._dest_stats={'loc':_A,_R:_A,_S:_A,_Z:_A};A._dest_stats_event=threading.Event();A._dest_stats_started=_B;A._log_idx_path=_A;A._log_idx_pos=0;A._log_idx_rows=[];A._log_idx_seen=set();os.makedirs(A.state[_F],exist_ok=_D);B='HIDDEN'if HIDDEN_MODE else'SILENT'if SILENT_MODE else'CLI'if CLI_MODE else'APP';C='Keyring'if A.state.get('storage_backend', 'env')=='keyring'else'.env';A.log(f"Систему запущено (v{SCRIPT_VER} від {BUILD_DATE}, {B}, сховище: {C}). Каталог: {A.state[_F]}",_M)
 		if A.state.get('_backup_dir_cfg'):A.log(f"Папка архівів недоступна ({A.state['_backup_dir_cfg']}). Тимчасово використовується домашня папка: {A.state[_F]}",_N)
 		if A.state.pop('_android_storage_fallback',_B):A.log(f"Папка резервних копій недоступна; використовується внутрішнє сховище Android: {A.state[_F]}",_N)
 		A.log(f"ОС та залізо: {A.sys_summary}",_M);from core.config import AUTO_CLI_FALLBACK as D
@@ -133,11 +137,11 @@ class BackupEngine:
 		while _D:
 			A._dest_stats_event.clear();B=A.state
 			with A.lock:D=dict(getattr(A,'_dest_stats',{})or{})
-			G=A._scan_dir_brief(B.get(E),D.get(_R))if B.get('mirror_enabled')and(B.get(E)or'').strip()else _A;H=A._scan_dir_brief(B.get(F),D.get(_S))if B.get('net_enabled')and(B.get(F)or'').strip()else _A;C=_A
+			L_st=A._scan_dir_brief(B.get(_F),D.get('loc'))if(B.get(_F)or'').strip()else _A;G=A._scan_dir_brief(B.get(E),D.get(_R))if B.get('mirror_enabled')and(B.get(E)or'').strip()else _A;H=A._scan_dir_brief(B.get(F),D.get(_S))if B.get('net_enabled')and(B.get(F)or'').strip()else _A;C=_A
 			if B.get('cloud_enabled'):
 				try:from core.cloud import get_cloud_dest_stats as I;C=I(B)
 				except Exception:C={_G:_B}
-			with A.lock:A._dest_stats={_R:G,_S:H,_Z:C}
+			with A.lock:A._dest_stats={'loc':L_st,_R:G,_S:H,_Z:C}
 			A._dest_stats_event.wait(15e1)
 	def _stats_threshold_mb(A):
 		sizes=sorted(it[_T]for it in A.get_archive_snapshot()[:3]if it.get(_T,0)>0)
@@ -147,8 +151,12 @@ class BackupEngine:
 		B=A.state[_F];C=time.time();G=not force and A._storage_stats_cache is not _A and A._storage_stats_cache_dir==B and C-A._storage_stats_cache_time<12.
 		if G:return A._storage_stats_cache
 		D=A.get_archive_snapshot(force=_D);H=round(sum(A[_T]for A in D)/1048576.,1)
-		try:I,I,J=shutil.disk_usage(B);E=round(J/1073741824.,1)
-		except Exception:E=-1.
+		with A.lock:_ld=dict((getattr(A,'_dest_stats',{})or{}).get('loc')or{})
+		if _ld.get(_G)and _ld.get('free_gb',-1)>=0:E=_ld['free_gb']
+		else:
+			A.request_dest_stats_refresh()
+			try:I,I,J=shutil.disk_usage(B);E=round(J/1073741824.,1)
+			except Exception:E=-1.
 		F=len(D),H,E;A._storage_stats_cache=F;A._storage_stats_cache_time=C;A._storage_stats_cache_dir=B;return F
 	def get_archive_snapshot(A,force=_B):
 		C=A.state[_F];E=time.time();G=not force and A._archive_snapshot_cache is not _A and A._archive_snapshot_cache_dir==C and E-A._archive_snapshot_cache_time<12.
@@ -186,15 +194,23 @@ class BackupEngine:
 				H=A.get_archive_snapshot(force=F)
 				if not H:B=N,_K
 				else:
-					D=H[0];I=O.fromtimestamp(D[_V]).strftime('%H:%M  (%d.%m.%Y)');J=round(D[_T]/1048576.,1);Q=os.path.exists(D[_U]+_b);R=os.path.basename(D[_U]);K=next((A.get(_J)for A in A.state.get(_I,[])if isinstance(A,dict)and A.get(_L)==_Q and A.get(_X)==R and A.get(_J)is not _A),_A);E=''
+					D=H[0];I=O.fromtimestamp(D[_V]).strftime('%H:%M  (%d.%m.%Y)');J=round(D[_T]/1048576.,1);Q=os.path.exists(D[_U]+_b);R=os.path.basename(D[_U]);_uk=(A.state.get(_E)=='uk')
+					_op=next((x for x in A.state.get(_I,[])if isinstance(x,dict)and os.path.basename(str(x.get(_X)or'').partition(' (')[0].strip())==R),_A)
+					K=_op.get(_J)if isinstance(_op,dict)else _A;E=''
 					if K is not _A:
 						try:
 							S=max(0,int(round(float(K))));L,M=divmod(S,60)
-							if A.state.get(_E)=='uk':E=f"  •  Час створення: {L} хв {M:02d} с"
-							else:E=f"  •  Creation time: {L} min {M:02d} sec"
+							E=(f'  \u2022  \u0427\u0430\u0441 \u0441\u0442\u0432\u043e\u0440\u0435\u043d\u043d\u044f: {L} \u0445\u0432 {M:02d} \u0441'if _uk else f'  \u2022  Creation time: {L} min {M:02d} sec')
 						except(TypeError,ValueError,OverflowError):0
-					if Q:B=f"{I}\n{J} МБ{E}  •  SHA-256 ✔",_G
-					else:B=f"{I}\n{J} МБ{E}  •  Без .sha256",_N
+					if not Q:B=f'{I}\n{J} \u041c\u0411{E}  \u2022  \u0411\u0435\u0437 .sha256',_N
+					else:
+						_sh_st=_op.get('sha_status','')if isinstance(_op,dict)else'';_sh_mt=_op.get('sha_checked_mtime')if isinstance(_op,dict)else _A
+						if _sh_st=='err':_st_tag=('SHA-256 \u2716 (\u043f\u043e\u0448\u043a\u043e\u0434\u0436\u0435\u043d\u043e)'if _uk else'SHA-256 \u2716 (corrupt)');_lv=_N
+						elif _sh_mt is not _A and abs(float(_sh_mt)-float(D[_V]))>2.0:_st_tag=('SHA-256 \u26a0 (\u0437\u043c\u0456\u043d\u0435\u043d\u043e)'if _uk else'SHA-256 \u26a0 (modified)');_lv=_N
+						elif _sh_st=='ok'and _sh_mt is not _A:_vdt=O.fromtimestamp(float(_sh_mt)).strftime('%d.%m %H:%M');_st_tag=(f'SHA-256 \u2714 (\u043f\u0435\u0440\u0435\u0432. {_vdt})'if _uk else f'SHA-256 \u2714 (verified {_vdt})');_lv=_G
+						elif isinstance(_op,dict)and _op.get(_L)==_Q:_st_tag='SHA-256 \u2714';_lv=_G
+						else:_st_tag=('SHA-256 \u0444\u0430\u0439\u043b (\u043d\u0435 \u043f\u0435\u0440\u0435\u0432\u0456\u0440\u044f\u0432\u0441\u044f)'if _uk else'SHA-256 file (unverified)');_lv=_N
+						B=f'{I}\n{J} \u041c\u0411{E}  \u2022  {_st_tag}',_lv
 			except Exception:B='Невідомо',_K
 		A._last_backup_cache=B;A._last_backup_cache_time=G;A._last_backup_cache_dir=C;A._last_backup_cache_lang=A.state.get(_E,_H);return B
 	def get_backup_size_series(A,limit=60,days=0):
@@ -230,8 +246,14 @@ class BackupEngine:
 		lp=os.path.join(get_logs_dir(A.state),'backup.log')
 		if os.path.isfile(lp):
 			try:
-				with open(lp,'r',encoding='utf-8',errors='ignore')as f:lines=f.readlines()
-				for ln in reversed(lines):
+				_sz_l=os.path.getsize(lp)
+				if A._log_idx_path!=lp or _sz_l<A._log_idx_pos:A._log_idx_path=lp;A._log_idx_pos=0;A._log_idx_rows=[];A._log_idx_seen=set()
+				if _sz_l>A._log_idx_pos:
+					with open(lp,'r',encoding='utf-8',errors='ignore')as f:
+						f.seek(A._log_idx_pos);_new_lns=f.readlines();A._log_idx_pos=f.tell()
+					for ln in _new_lns:
+						if('.zip'in ln or'.tar.zst'in ln)and'.part'not in ln.lower():A._log_idx_rows.append(ln)
+				for ln in reversed(A._log_idx_rows):
 					if '.zip'not in ln and '.tar.zst'not in ln:continue
 					if '.part'in ln.lower():continue
 					m1=re.search(r'\[(\d{4}-(\d{2})-(\d{2})\s+(\d{2}:\d{2})[^\]]*)\].*?([a-za-z0-9_.-]+\.(?:zip|tar\.zst)).*?([0-9]+(?:\.[0-9]+)?)\s*(?:\u041c\u0411|mb)',ln,re.I)

@@ -1,3 +1,4 @@
+# patch-id: fix-i18n-placeholder-and-tray-100pct-4.41.48
 # patch-id: auto-rebuild-on-http-409-4.41.22
 # patch-id: handle-http-409-conflict-4.41.21
 # patch-id: fix-remaining-en-strings-4.41.18
@@ -128,7 +129,7 @@ EN_EXACT.update({
 })
 EN_SUBSTR=EN_SUBSTR+(('Призначення:','Destination:'),('Локально:','Local:'),(' в 1 прохід ',' in 1 pass '),(' за ',' in '))
 UK_EXACT={B:A for(A,B)in EN_EXACT.items()}
-UK_EXACT[None]=None
+UK_EXACT[_A]=_A
 _SUBSTR_CACHE.clear()
 _tr_cached.cache_clear()
 

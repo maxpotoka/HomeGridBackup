@@ -10,8 +10,6 @@
 #!/usr/bin/env python3
 # [ФАЙЛ: main.py (v2.13 | 28.11.2026 08:00) — ТОЧКА ВХОДА, MUTEX, CRASH-ЛОГ И ЛЕНИВЫЙ ЗАПУСК РЕЖИМОВ]
 #!/usr/bin/env python3
-_E='pystray'
-_D='keyring'
 _C='send2trash'
 _B=False
 _A=True
@@ -30,7 +28,7 @@ try:
 	else:
 		sys.stderr.write('[HomeGridBackup] WARNING: CA bundle not found, strict SSL verification kept\n')
 except Exception:0
-try:import faulthandler;_crash_dir=os.path.join(os.path.expanduser('~'),'.backup_hgm');os.makedirs(_crash_dir,exist_ok=_A);_crash_fp=open(os.path.join(_crash_dir,'crash.log'),'a',encoding='utf-8');faulthandler.enable(_crash_fp)
+try:import faulthandler;_crash_dir=os.path.join(os.path.expanduser('~'),'.backup_hgm');os.makedirs(_crash_dir,mode=0o700,exist_ok=_A);_crash_fp=open(os.path.join(_crash_dir,'crash.log'),'a',encoding='utf-8');faulthandler.enable(_crash_fp)
 except Exception:0
 from core.config import IS_ANDROID
 from core.scheduler import is_compiled_app
@@ -60,12 +58,12 @@ if not _IS_PY_CONSOLE_LAUNCHER:
 		except Exception:0
 if not is_compiled_app()and not IS_ANDROID:
 	_missing_pkgs=[]
-	_chk_list=[(_C,_C),(_D,_D),(_E,_E),('PIL','pillow'),('zstandard','zstandard')]+([('tkinter','tkinter')]if not any(a.lower()in('--cli','--console','-c','/console','--silent','-s','/silent','/s','--hidden','--background','/hidden','/h')for a in sys.argv[1:])else[])
+	_chk_list=[(_C,_C),('PIL','pillow'),('zstandard','zstandard')]+([('tkinter','tkinter')]if not any(a.lower()in('--cli','--console','-c','/console','--silent','-s','/silent','/s','--hidden','--background','/hidden','/h')for a in sys.argv[1:])else[])
 	for(_mod,_pkg)in _chk_list:
 		try:__import__(_mod)
 		except ImportError:_missing_pkgs.append(_pkg)
 	if _missing_pkgs:
-		_apt_map={'tkinter':'python3-tk','pillow':'python3-pil','zstandard':'python3-zstandard','keyring':'python3-keyring','send2trash':'python3-send2trash'}
+		_apt_map={'tkinter':'python3-tk','pillow':'python3-pil','zstandard':'python3-zstandard','send2trash':'python3-send2trash'}
 		_apt_pkgs=[_apt_map[p]for p in _missing_pkgs if p in _apt_map]
 		_py_mm=f"{sys.version_info.major}.{sys.version_info.minor}";_mac_tk=f"brew install python-tk@{_py_mm} && "if'tkinter'in _missing_pkgs else'';_pip_only=[p for p in _missing_pkgs if p!='tkinter'];_mac_pip=f"pip3 install {' '.join(_pip_only)}"if _pip_only else'';_hint_cmd=(f"sudo apt install {' '.join(_apt_pkgs)}"if _apt_pkgs else f"pip install --break-system-packages {' '.join(_missing_pkgs)}")if sys.platform.startswith('linux')else((_mac_tk+_mac_pip).rstrip(' &')if sys.platform=='darwin'else"pip install -r requirements.txt")
 		print(f"[HomeGrid Backup] \u0412\u0456\u0434\u0441\u0443\u0442\u043d\u0456 \u043f\u0430\u043a\u0435\u0442\u0438: {', '.join(_missing_pkgs)}. \u0412\u0441\u0442\u0430\u043d\u043e\u0432\u0456\u0442\u044c \u043a\u043e\u043c\u0430\u043d\u0434\u043e\u044e: {_hint_cmd}",flush=_A)
@@ -78,7 +76,7 @@ def main():
 	A=BackupEngine();B=A.state;E=bool(NO_CLEAN or not B.get('silent_cleanup',_B))
 	if CLI_MODE and not GUI_MODE:from console.terminal import _finish_cli_inline as H;run_backup_task(A,B.get(D,''),_B,NO_CLEAN,_B);H(A);sys.exit(A.exit_code)
 	if(SILENT_MODE or HIDDEN_MODE)and not GUI_MODE:
-		if HIDDEN_MODE:from gui.tray import _force_quit_app as I,_start_tray_thread as C;C(A);run_backup_task(A,B.get(D,''),_A,E,_A);I(A)
+		if HIDDEN_MODE:from gui.tray import _force_quit_app as I,_start_tray_thread as C;C(A);run_backup_task(A,B.get(D,''),_A,E,_A);I(A,exit_code=A.exit_code)
 		else:from console.terminal import run_silent_exit_countdown as J;run_backup_task(A,B.get(D,''),_A,E,_B);J(A,8);os._exit(A.exit_code)
 		return
 	if IS_ANDROID:from mobile.android_app import run_android_ui as K;K(A);return

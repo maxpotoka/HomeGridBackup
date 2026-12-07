@@ -1,4 +1,6 @@
-# [ФАЙЛ: core/scheduler.py (v2.01 | 22.11.2026 11:20) — ПЛАНИРОВЩИК ЗАДАЧ WINDOWS (SCHTASKS)]
+# patch-id: scheduler-paths-and-exitcodes-4.41.49
+# [ФАЙЛ: core/scheduler.py (v2.02 | 07.12.2026 03:39)]
+# [ФАЙЛ: core/scheduler.py (v2.02 | 22.11.2026 11:20) — ПЛАНИРОВЩИК ЗАДАЧ WINDOWS (SCHTASKS)]
 _T='/Create'
 _S='/Delete'
 _R='# HomeGridBackup'
@@ -39,7 +41,7 @@ def _resolve_exe_path():
 	return os.path.join(root_dir,A)
 def _build_run_cmd(flag):
 	if os.name=='nt':return f'"{_resolve_exe_path()}" {flag}'
-	if is_compiled_app():bp=os.path.abspath(sys.argv if sys.argv else sys.executable);return f'"{bp}" {flag}'
+	if is_compiled_app():bp=os.path.abspath(sys.argv[0]if(sys.argv and sys.argv[0])else sys.executable);return f'"{bp}" {flag}'
 	mp=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),_G);return f'"{sys.executable}" "{mp}" {flag}'
 def _sync_scheduler_from_windows(st):
 	B='sched_time';A='sched_mode'
@@ -88,9 +90,10 @@ def _manage_macos_launchagent(action,time_str=_I,mode_flag=_D):
 			except Exception as e:return _B,f"Помилка видалення LaunchAgent: {e}"
 		return _B,'Завдання автозапуску macOS не знайдено.'
 	os.makedirs(plist_dir,exist_ok=_A);hh,mm=(time_str.split(':')+[_K,_L])[:2]
-	if is_compiled_app():exe_p=os.path.abspath(sys.executable);prog_args=f"    <string>{exe_p}</string>\n    <string>{mode_flag}</string>"
-	else:main_py=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),_G);prog_args=f"    <string>{sys.executable}</string>\n    <string>{main_py}</string>\n    <string>{mode_flag}</string>"
-	plist_xml='<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://apple.com">\n<plist version="1.0">\n<dict>\n  <key>Label</key><string>com.homegrid.backup</string>\n  <key>ProgramArguments</key>\n  <array>\n'+prog_args+f"""
+	from xml.sax.saxutils import escape as _xesc
+	if is_compiled_app():exe_p=_xesc(os.path.abspath(sys.argv[0]if(sys.argv and sys.argv[0])else sys.executable));prog_args=f"    <string>{exe_p}</string>\n    <string>{_xesc(mode_flag)}</string>"
+	else:main_py=_xesc(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),_G));prog_args=f"    <string>{_xesc(sys.executable)}</string>\n    <string>{main_py}</string>\n    <string>{_xesc(mode_flag)}</string>"
+	plist_xml='<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://apple.com>\n<plist version="1.0">\n<dict>\n  <key>Label</key><string>com.homegrid.backup</string>\n  <key>ProgramArguments</key>\n  <array>\n'+prog_args+f"""
   </array>
   <key>StartCalendarInterval</key>
   <dict>
@@ -102,10 +105,12 @@ def _manage_macos_launchagent(action,time_str=_I,mode_flag=_D):
 </plist>
 """
 	try:
-		try:subprocess.run([A,B,plist_path],capture_output=_A,timeout=5)
+		try:subprocess.run([A,B,plist_path],capture_output=_A,text=_A,timeout=5)
 		except Exception:0
 		with open(plist_path,'w',encoding=_O)as pf:pf.write(plist_xml)
-		subprocess.run([A,'load',plist_path],capture_output=_A,timeout=6);return _A,f"Завдання macOS LaunchAgent створено на {int(hh):02d}:{int(mm):02d} ({mode_flag})."
+		_rld=subprocess.run([A,'load',plist_path],capture_output=_A,text=_A,timeout=6)
+		if _rld.returncode!=0:return _B,f'launchctl load failed ({_rld.returncode}): {(_rld.stderr or _rld.stdout or "").strip()}'
+		return _A,f'\u0417\u0430\u0432\u0434\u0430\u043d\u043d\u044f macOS LaunchAgent \u0441\u0442\u0432\u043e\u0440\u0435\u043d\u043e \u043d\u0430 {int(hh):02d}:{int(mm):02d} ({mode_flag}).'
 	except Exception as e:return _B,f"Помилка створення LaunchAgent: {e}"
 def _manage_linux_scheduler(action,time_str=_I,mode_flag=_D):
 	A='\n';autostart_dir=os.path.expanduser('~/.config/autostart');desktop_path=os.path.join(autostart_dir,'homegrid-backup.desktop');tag_mark=_R
@@ -161,8 +166,8 @@ def _manage_windows_scheduler(action,time_str=_I,mode_flag=_D,start_missed=_A,wa
   <Triggers><CalendarTrigger><StartBoundary>{start_dt}</StartBoundary><Enabled>true</Enabled><ScheduleByDay><DaysInterval>1</DaysInterval></ScheduleByDay></CalendarTrigger></Triggers>
   <Principals><Principal id="Author"><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>
   <Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries><AllowHardTerminate>true</AllowHardTerminate><StartWhenAvailable>{missed_xml}</StartWhenAvailable><RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable><AllowStartOnDemand>true</AllowStartOnDemand><Enabled>true</Enabled><Hidden>false</Hidden><RunOnlyIfIdle>false</RunOnlyIfIdle><WakeToRun>{wake_xml}</WakeToRun><ExecutionTimeLimit>PT2H</ExecutionTimeLimit><Priority>{prio_val}</Priority></Settings>
-  <Actions Context="Author"><Exec><Command>{exe_path}</Command><Arguments>{mode_flag}</Arguments><WorkingDirectory>{work_dir}</WorkingDirectory></Exec></Actions>
-</Task>''';tmp_xml=os.path.join(tempfile.gettempdir(),'hgb_sched_task.xml')
+  <Actions Context="Author"><Exec><Command>{exe_path.replace('&','&amp;').replace('<','&lt;')}</Command><Arguments>{mode_flag}</Arguments><WorkingDirectory>{work_dir.replace('&','&amp;').replace('<','&lt;')}</WorkingDirectory></Exec></Actions>
+</Task>''';_fd,tmp_xml=tempfile.mkstemp(prefix='hgb_sched_',suffix='.xml');os.close(_fd)
 	try:
 		with open(tmp_xml,'w',encoding='utf-16')as xf:xf.write(xml_body)
 		res=subprocess.run([_P,_T,_E,SCHED_TASK_NAME,'/XML',tmp_xml,_M],stdin=subprocess.DEVNULL,capture_output=_A,encoding=_Q,errors=_F,timeout=10,creationflags=134217728)

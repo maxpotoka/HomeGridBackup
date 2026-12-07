@@ -1,3 +1,4 @@
+# patch-id: d1-privacy-no-srv-host-and-dedup-4.41.50
 # patch-id: strict-ssl-verify-3.75
 # patch-id: macos-nuitka-ssl-d1-3.72
 # patch-id: d1-post-200-none-fix-3.66
@@ -155,16 +156,22 @@ def load_local_benchmarks():
             pass
     return out[-100:]
 
-def _unused_ret():
-    return {'cpu_mbs': cpu_mbs, 'sha_mbs': sha_mbs, 'disk_w_mbs': w_mbs, 'disk_r_mbs': r_mbs}
-
 def push_backup_speed(state, os_label, adapter, scope, size_mb, dur_sec, spd_mbs, app_ver=SCRIPT_VER, srv_mbs=0.0, link_mbps=0, srv_host='', buf_kb=64):
-    p = {'anon_id': _anon_id(state), 'owner_id': _owner_id(state), 'os_label': str(os_label or _os_tag()).strip()[:64], 'hw_tag': _hw_tag(), 'adapter': str(adapter or 'Backup').strip()[:48], 'kind': 'backup', 'srv_host': str(srv_host or '').strip()[:64], 'buf_kb': int(buf_kb or 64), 'link_mbps': int(link_mbps or 0), 'size_mb': round(float(size_mb or 0), 2), 'scope': 'Internet' if str(scope).lower() == 'internet' else 'LAN', 'spd_mbs': round(float(spd_mbs or 0), 2), 'srv_mbs': round(float(srv_mbs or 0), 2), 'cpu_mbs': 0.0, 'disk_w_mbs': 0.0, 'disk_r_mbs': 0.0, 'app_ver': str(app_ver)[:16]}
+    if not state.get('global_speed_optin'):
+        return False
+    _dedup_k = f"bkp:{round(float(size_mb or 0), 2)}:{round(float(dur_sec or 0), 1)}:{round(float(spd_mbs or 0), 2)}"
+    _sent_mem = getattr(push_backup_speed, '_sent_mem', set())
+    if _dedup_k in _sent_mem:
+        return True
+    p = {'anon_id': _anon_id(state), 'owner_id': _owner_id(state), 'os_label': str(os_label or _os_tag()).strip()[:64], 'hw_tag': _hw_tag(), 'adapter': str(adapter or 'Backup').strip()[:48], 'kind': 'backup', 'srv_host': '', 'buf_kb': int(buf_kb or 64), 'link_mbps': int(link_mbps or 0), 'size_mb': round(float(size_mb or 0), 2), 'scope': 'Internet' if str(scope).lower() == 'internet' else 'LAN', 'spd_mbs': round(float(spd_mbs or 0), 2), 'srv_mbs': round(float(srv_mbs or 0), 2), 'cpu_mbs': 0.0, 'disk_w_mbs': 0.0, 'disk_r_mbs': 0.0, 'app_ver': str(app_ver)[:16]}
     try:
         global _LAST_D1_ERR
         code, data = _cf_http('/submit', method='POST', payload=p)
         ok = bool(200 <= code < 300 and (not isinstance(data, dict) or data.get('ok') is not False))
-        if not ok:
+        if ok:
+            _sent_mem.add(_dedup_k)
+            push_backup_speed._sent_mem = _sent_mem
+        else:
             _LAST_D1_ERR = f'submit HTTP {code}: {data}'[:90]
         return ok
     except Exception as _se:
@@ -226,6 +233,10 @@ def _norm_d1_row(r):
 
 _D1_SYNC_LOCK = threading.Lock()
 def sync_local_history_to_d1(state, ops=None, log_fn=None, force=False, on_done=None):
+    if not state.get('global_speed_optin'):
+        if callable(on_done):
+            on_done(0)
+        return
     def _job():
         if not _D1_SYNC_LOCK.acquire(blocking=False):
             if callable(on_done):
@@ -313,7 +324,7 @@ def open_compact_bench_popup(parent, state, palette, fs, fam, get_dir_cb, on_don
         r = run_local_benchmark(get_dir_cb() if callable(get_dir_cb) else '')
         p = {'anon_id': _anon_id(state), 'owner_id': _owner_id(state), 'os_label': _os_tag(), 'hw_tag': _hw_tag(), 'kind': 'bench', 'adapter': 'Bench', 'sha_mbs': r.get('sha_mbs', 0.0), 'scope': 'LAN', 'spd_mbs': r['disk_w_mbs'], 'cpu_mbs': r['cpu_mbs'], 'disk_w_mbs': r['disk_w_mbs'], 'disk_r_mbs': r['disk_r_mbs'], 'app_ver': SCRIPT_VER}
         sent = False
-        if True:
+        if state.get('global_speed_optin'):
             try:
                 c, d = _cf_http('/submit', method='POST', payload=p)
                 sent = bool(200 <= c < 300 and (not isinstance(d, dict) or d.get('ok') is not False))

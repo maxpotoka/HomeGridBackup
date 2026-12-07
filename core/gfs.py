@@ -1,6 +1,8 @@
+# patch-id: next-items-bg-disk-partial-gfs-4.41.46-p1
+# [ФАЙЛ: core/gfs.py (v2.11 | 07.12.2026 03:24)]
 # patch-id: compact-archive-name-hgb-4.10
 # patch-id: gfs-scan-cache-2.07
-# [ФАЙЛ: core/gfs.py (v2.10 | 28.11.2026 07:30) — ПЛАНИРОВЩИК GFS, ЗАЩИТА KEEP И РОТАЦИЯ КОПИЙ]
+# [ФАЙЛ: core/gfs.py (v2.11 | 28.11.2026 07:30) — ПЛАНИРОВЩИК GFS, ЗАЩИТА KEEP И РОТАЦИЯ КОПИЙ]
 _I='(^|_)KEEP(_|\\.)'
 _H='new_tag'
 _G='backup_dir'
@@ -11,8 +13,7 @@ _C=False
 _B=True
 _A='path'
 import os,re
-from datetime import datetime
-from core.files import format_backup_dt,parse_backup_dt,remove_backup_file
+from core.files import parse_backup_dt,remove_backup_file
 _GFS_PLAN_CACHE={}
 def compute_gfs_plan(state):
 	H=state;F=H[_G];os.makedirs(F,exist_ok=_B);I=max(1,int(H.get('keep_last_count',5)));D=[]
@@ -37,7 +38,7 @@ def compute_gfs_plan(state):
 	if C and C[0][_A]not in E:E[C[0][_A]]='LATEST'
 	_keep_slots=max(0,I-(1 if(C and E.get(C[0][_A])=='LATEST'and(_thr_b<=0 or C[0]['size']>=_thr_b))else 0))
 	U=[A for A in C if A[_A]not in E and(_thr_b<=0 or A['size']>=_thr_b)]
-	for A in U[:_keep_slots]:E[A[_A]]='DAILY'
+	for A in U[:_keep_slots]:E[A[_A]]='RING'
 	N,O=[],[]
 	for A in C:
 		if A[_A]in E:A[_H]=E[A[_A]];N.append(A)
@@ -64,23 +65,7 @@ def toggle_keep_tag(state,filename):
 		return _B,B
 	return _C,A
 def apply_gfs_cleanup(engine,skip_prompt=_C,sync_cloud=_B):
-	W='permanent';A=engine;e,N,B=compute_gfs_plan(A.state);O=A.state[_G];G=A.state.get('delete_mode','trash');P=0
-	for D in range(0,len(N),25):
-		F=N[D:D+25]
-		for C in F:
-			K=C[_A];H=K+_D;Q=C[_H];R=format_backup_dt(C['dt']);ext_f='.tar.zst'if C[_E].lower().endswith('.tar.zst')else'.zip';_pfx='hgb_KEEP_'if Q=='KEEP'else'hgb_';E=f"{_pfx}{R}{ext_f}";I=os.path.join(O,E)
-			if C[_E]!=E:
-				if os.path.exists(I):X=datetime.fromtimestamp(os.path.getmtime(K)).strftime('%f')[:2];E=f"{_pfx}{R}_{X}{ext_f}";I=os.path.join(O,E)
-				if C[_E]!=E:
-					os.replace(K,I)
-					if os.path.exists(H):
-						S=I+_D
-						try:
-							with open(H,'r',encoding=_F)as L:Y=next(iter(L.read().split()),'')
-							with open(S,'w',encoding=_F)as L:L.write(f"{Y}  {E}\n")
-							os.remove(H)
-						except Exception:os.replace(H,S)
-					P+=1
+	W='permanent';A=engine;_,_,B=compute_gfs_plan(A.state);G=A.state.get('delete_mode','trash')
 	J=0;M=round(sum(A['size']for A in B)/1048576.,1);T=not B
 	if B:
 		Z='Видалити назавжди з диска'if G in(W,'direct') else'Перемістити у Кошик';a=_B if skip_prompt else A.ask_modal('confirm','Очищення старих бекапів',f"{Z} {len(B)} застарілих копій ({M} МБ)?")
@@ -98,4 +83,4 @@ def apply_gfs_cleanup(engine,skip_prompt=_C,sync_cloud=_B):
 	if sync_cloud and A.state.get('cloud_enabled'):
 		try:from core.cloud import sync_cloud_backups as c;c(A,prune=T)
 		except Exception as d:A.log(f"Попередження: не вдалося синхронізувати хмарне дзеркало GFS: {d}",'warn')
-	return J,P,M
+	return J,0,M

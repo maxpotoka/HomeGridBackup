@@ -34,7 +34,7 @@ jobs:
       - name: Install build dependencies
         run: |
           python3 -m pip install --upgrade pip
-          pip3 install nuitka pillow pystray keyring send2trash certifi
+          pip3 install nuitka pillow pystray send2trash certifi
 
       - name: Convert icon.ico to macOS icon.icns (if exists)
         run: |

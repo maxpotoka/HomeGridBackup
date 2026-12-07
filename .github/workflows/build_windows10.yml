@@ -52,7 +52,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           python -m pip install --upgrade pip
-          pip install nuitka pillow pystray keyring send2trash
+          pip install nuitka pillow pystray send2trash
           python -c "import sys,struct; assert sys.version_info[:2]==(3,12) and struct.calcsize('P')*8==64"
 
       - name: Set build variant (Windows 10/11)

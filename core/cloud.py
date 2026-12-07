@@ -157,7 +157,7 @@ def record_operation_event(engine,operation_id,event,stage='',archive='',size_mb
 		with open(E,'r',encoding=_I)as V:P=[A for A in V if A.strip()]
 		try:
 			_min_mb_d1=float((getattr(F,'state',{})or{}).get('stats_min_archive_mb',0)or 0)
-			if str(I)=='success' and float(A.get(_R)or 0)>=_min_mb_d1:
+			if F.state.get('global_speed_optin') and str(I)=='success' and float(A.get(_R)or 0)>=_min_mb_d1:
 				from core.speed_bench import push_backup_speed
 				_spd_v = float(A.get(_U) or A.get(_d) or 0)
 				if _spd_v <= 0 and float(A.get(_R) or 0) > 0 and float(A.get(_S) or 0) > 0:

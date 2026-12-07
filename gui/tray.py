@@ -1,3 +1,4 @@
+# patch-id: fix-i18n-placeholder-and-tray-100pct-4.41.48
 # patch-id: tray-sync-icons-and-en-logs-4.41.14
 # patch-id: no-pip-auto-install-and-uk-tray-hints-3.96
 # patch-id: fix-linux-tray-menu-2.76
@@ -170,7 +171,7 @@ def _tray_backend_available():return HAS_TRAY and(not os.sys.platform.startswith
 def _tray_status_text(engine,language,elapsed_sec=0):
 	C=language;B=engine;A=elapsed_sec;from core.i18n import tr
 	if not B.is_running:return tr('Готовий до резервного копіювання',C)
-	G=max(0,min(99,int(B.progress or 0)));A=max(0,int(A));D,H=divmod(A,3600);E,F=divmod(H,60);I=f"{D}:{E:02d}:{F:02d}"if D else f"{E}:{F:02d}";return f"{tr('Архівація',C)} · {I} · {G}%"
+	G=max(0,min(100,int(B.progress or 0)));A=max(0,int(A));D,H=divmod(A,3600);E,F=divmod(H,60);I=f"{D}:{E:02d}:{F:02d}"if D else f"{E}:{F:02d}";return f"{tr('Архівація',C)} · {I} · {G}%"
 def _tray_problem():
 	import sys
 	if not HAS_TRAY:return'Трей: не встановлено pystray і Pillow'

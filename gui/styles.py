@@ -63,8 +63,9 @@ def _calc_screen_metrics(root,scale_pref=_C,font_pref=0,live_outer_wh=_A):
 		except Exception:A=96
 		K,L=0,0;E=D.winfo_screenwidth()or 1024;F=int((D.winfo_screenheight()or 768)*.93);P,Q=8,34
 	I=max(1.,A/96.)
-	try:D.tk.call('tk',c,A/72.)
-	except Exception:0
+	if os.name == 'nt':
+		try:D.tk.call('tk',c,A/72.)
+		except Exception:0
 	M=V if V in VALID_SCALES else _C
 	if W is not _A:h,i=W;C=max(640,int(h));H=max(480,int(i));j=(C/I/12e2+H/I/72e1)/2.;S=round(max(.8,min(1.6,j)),2);T=max(9,min(16,int(round(1e1*S))));a=T
 	else:

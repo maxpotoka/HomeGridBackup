@@ -1,3 +1,9 @@
+# patch-id: atomic-cfg-and-net-diag-cache-4.41.51-p3b
+# [ФАЙЛ: core/network.py (v2.13 | 07.12.2026 03:41)]
+# patch-id: audit-items-1-2-3-5-4.41.47-p1
+# [ФАЙЛ: core/network.py (v2.13 | 07.12.2026 03:31)]
+# patch-id: safe-normalize-server-url-port-4.41.45
+# [ФАЙЛ: core/network.py (v2.12 | 07.12.2026 03:09)]
 # patch-id: connect-fav-and-logo-sync-4.35-p1
 # patch-id: footer-weather-telemetry-4.31
 # patch-id: login-boot-spinner-4.29
@@ -14,7 +20,7 @@
 # patch-id: server-inverter-image-auth-3.92
 # patch-id: server-inverter-image-preview-3.91
 # patch-id: net-scope-adapter-3.01-p1
-# [ФАЙЛ: core/network.py (v2.10 | 04.12.2026 12:08) — HTTP, PING, TCP, ВЕРИФИКАЦИЯ HGM И СКАНЕР LAN]
+# [ФАЙЛ: core/network.py (v2.11 | 04.12.2026 12:08) — HTTP, PING, TCP, ВЕРИФИКАЦИЯ HGM И СКАНЕР LAN]
 _W='NOT_HGM'
 _V='server_history'
 _U='timeout'
@@ -39,20 +45,24 @@ _C=None
 _B=False
 _A=True
 import json,os,re,socket,sys,time
-_ORIG_CREATE_CONN=socket.create_connection
 _SOCK_BUF_BYTES=0
 def set_socket_buffer_kb(kb):
 	global _SOCK_BUF_BYTES
 	try:_SOCK_BUF_BYTES=max(0,int(kb or 0))*1024
 	except(TypeError,ValueError):_SOCK_BUF_BYTES=0
-def _fast_conn(addr,timeout=socket._GLOBAL_DEFAULT_TIMEOUT,source_address=_C,**B):
-	A=_ORIG_CREATE_CONN(addr,timeout=timeout,source_address=source_address,**B)
+def _origin_key(url):
 	try:
-		A.setsockopt(socket.IPPROTO_TCP,socket.TCP_NODELAY,1)
-		if _SOCK_BUF_BYTES>0:A.setsockopt(socket.SOL_SOCKET,socket.SO_RCVBUF,_SOCK_BUF_BYTES);A.setsockopt(socket.SOL_SOCKET,socket.SO_SNDBUF,_SOCK_BUF_BYTES)
-	except Exception:0
-	return A
-socket.create_connection=_fast_conn
+		u=urlparse(str(url or''));sc=(u.scheme or'http').lower();hs=(u.hostname or'').lower()
+		pt=u.port or(443 if sc=='https'else 80)
+		return f'{sc}://{hs}:{pt}'if hs else'default'
+	except Exception:return'default'
+def _get_origin_jar(state,url):
+	jars=state.get('_jars')
+	if not isinstance(jars,dict):jars={};state['_jars']=jars
+	ok=_origin_key(url);jar=jars.get(ok)
+	if jar is _C:
+		jar=http.cookiejar.CookieJar();jars[ok]=jar
+	state[_P]=jar;return jar
 import http.cookiejar,ipaddress,subprocess
 _WIN_NO_WINDOW={_T:134217728}if os.name==_J else{}
 import urllib.error,urllib.request
@@ -69,8 +79,7 @@ def _seed_cookie(jar,url,name,value):
 		if A.name==name and A.domain==C:A.value=B;return
 	A=http.cookiejar.Cookie(version=0,name=name,value=B,port=_C,port_specified=_B,domain=C,domain_specified=_B,domain_initial_dot=_B,path='/',path_specified=_A,secure=D.scheme==_M,expires=_C,discard=_A,comment=_C,comment_url=_C,rest={},rfc2109=_B);jar.set_cookie(A)
 def invoke_http(url,state,method='GET',body=_C,origin='',ref='',timeout=1e1,send_cli=_A,send_ses=_A):
-	a='hg_client=([^;]+)';Z='set-cookie';S=origin;R='hg_client';Q='session_token';K='homegrid_dash_session';I=url;A=state;T=A[_E]or DEFAULT_TOK;U=A[Q]if send_ses else'';B=A.get(_P)
-	if B is _C:B=http.cookiejar.CookieJar();A[_P]=B
+	a='hg_client=([^;]+)';Z='set-cookie';S=origin;R='hg_client';Q='session_token';K='homegrid_dash_session';I=url;A=state;T=A[_E]or DEFAULT_TOK;U=A[Q]if send_ses else'';B=_get_origin_jar(A,I)
 	if send_cli and T:_seed_cookie(B,I,R,T)
 	if U:_seed_cookie(B,I,K,U)
 	else:
@@ -151,7 +160,10 @@ def _probe_link_quality(host,port,is_lan):
 	if avg_ms<2.2 and jit<2.5:return f"Cable/Fast LAN (~{avg_ms:.1f} ms)"
 	if avg_ms<6.5 and jit<6.0:return f"Wi-Fi 5GHz / Fast (~{avg_ms:.1f} ms)"
 	return f"Wi-Fi 2.4GHz / Busy (~{avg_ms:.1f} ms)"
+_ADAPTER_CACHE={};_HOST_VERIFY_CACHE={}
 def detect_network_adapter(target_url=''):
+	_ck=str(target_url or'').strip();_now_m=time.monotonic();_hit=_ADAPTER_CACHE.get(_ck)
+	if _hit and(_now_m-_hit[0])<60.0:return dict(_hit[1])
 	local_ip,host,port,is_lan='','',18899,_B
 	try:
 		u=urlparse(target_url if'://'in str(target_url)else f"http://{target_url}");host=u.hostname or'';port=u.port or(443 if u.scheme==_M else 80)
@@ -212,7 +224,7 @@ def detect_network_adapter(target_url=''):
 					if m:mbps=int(m.group(1))
 				except Exception:0
 	except Exception:0
-	spd_s=_fmt_link_speed(mbps);lbl=f"{atype} • {spd_s}"if spd_s else(atype if(name or local_ip)else'');scope='LAN'if is_lan else'Internet';srv_est=_probe_link_quality(host,port,is_lan);srv_disp=f"{host}:{port}"if host else'';return{'ip':local_ip,'name':name,'desc':desc or name,'type':atype,'link_mbps':mbps,'link_str':spd_s,'label':lbl,'scope':scope,'srv_host':srv_disp,'srv_conn_est':srv_est}
+	spd_s=_fmt_link_speed(mbps);lbl=f"{atype} • {spd_s}"if spd_s else(atype if(name or local_ip)else'');scope='LAN'if is_lan else'Internet';srv_est=_probe_link_quality(host,port,is_lan);srv_disp=f"{host}:{port}"if host else'';_res_adp={'ip':local_ip,'name':name,'desc':desc or name,'type':atype,'link_mbps':mbps,'link_str':spd_s,'label':lbl,'scope':scope,'srv_host':srv_disp,'srv_conn_est':srv_est};_ADAPTER_CACHE[_ck]=(_now_m,_res_adp);return dict(_res_adp)
 def test_tcp_port(host,port,timeout=2.5):
 	A=time.time()
 	try:
@@ -358,25 +370,32 @@ def normalize_server_url(raw):
 	if not A:return'',B
 	if'://'not in A and _F not in A and':'not in A and A.lower()!='localhost':return f"https://{A}.homegridmonitor.com",B
 	if not re.match('^https?://',A,re.IGNORECASE):F,H,H=A.partition(':');E=bool(re.match(G,F));A=f"http://{A}"if E or _F not in F else f"https://{A}"
-	D=urlparse(A);C=D.hostname or''
+	try:D=urlparse(A);C=D.hostname or''
+	except ValueError:return'',B
 	if not C:return'',B
-	if D.port:return f"{D.scheme.lower()}://{C}:{D.port}",B
+	_prt=_C
+	try:_prt=D.port
+	except ValueError:
+		_nl=(D.netloc or'').rsplit(':',1)
+		_dg=re.match('^(\\d+)',_nl[1])if len(_nl)==2 else _C
+		if _dg:_prt=int(_dg.group(1))
+	if _prt and 1<=int(_prt)<=65535:return f"{D.scheme.lower()}://{C}:{int(_prt)}",B
 	if D.scheme.lower()==_M:return f"https://{C}",B
 	E=bool(re.match(G,C))
 	if E or _F not in C:return f"http://{C}:18899",B
 	return f"http://{C}",B
 def verify_host_and_hgm(engine,srv_url):
-	E=srv_url;C=engine;D=urlparse(E);A=D.hostname or'';B=D.port or(443 if D.scheme==_M else 80)
+	E=srv_url;C=engine;D=urlparse(E);A=D.hostname or'';B=D.port or(443 if D.scheme==_M else 80);_now_v=time.monotonic();_vh_c=_HOST_VERIFY_CACHE.get(E)
+	if _vh_c and(_now_v-_vh_c[0])<15.0:return _vh_c[1]
 	try:socket.getaddrinfo(A,B)
 	except socket.gaierror:return _B,'DNS_FAIL',f"\u0421\u0430\u0439\u0442/\u0434\u043e\u043c\u0435\u043d '{A}' \u043d\u0435 \u0437\u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u043f\u043e\u043c\u0438\u043b\u043a\u0430 DNS). \u041f\u0435\u0440\u0435\u0432\u0456\u0440\u0442\u0435 \u0430\u0434\u0440\u0435\u0441\u0443, \u0432\u0456\u0434\u0441\u0443\u0442\u043d\u0456\u0441\u0442\u044c \u043e\u043f\u0438\u0441\u043e\u043a \u0430\u0431\u043e \u043c\u0435\u0440\u0435\u0436\u0443.",_D,_D
-	F,G=ping_host(A,2000)
-	if F:C.log(f"ICMP Ping до {A}: {G} мс",_R)
-	else:C.log(f"ICMP Ping до {A} без відповіді, перевірка з'єднання ({B})...",_O)
 	I,H=test_tcp_port(A,B,3.5)
-	if not I:return _B,'TCP_FAIL',f"\u0425\u043e\u0441\u0442 '{A}' \u0456\u0441\u043d\u0443\u0454, \u0430\u043b\u0435 \u043f\u043e\u0440\u0442 {B} \u0437\u0430\u043a\u0440\u0438\u0442\u0438\u0439 \u0430\u0431\u043e \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u043d\u0438\u0439. \u041f\u0435\u0440\u0435\u0432\u0456\u0440\u0442\u0435 \u043f\u043e\u0440\u0442, \u043c\u0435\u0440\u0435\u0436\u0443 \u0430\u0431\u043e \u0447\u0438 \u0437\u0430\u043f\u0443\u0449\u0435\u043d\u043e \u0441\u0435\u0440\u0432\u0435\u0440 HGM.",_D,_D
+	if not I:
+		ping_host(A,1500)
+		return _B,'TCP_FAIL',f"\u0425\u043e\u0441\u0442 '{A}' \u0456\u0441\u043d\u0443\u0454, \u0430\u043b\u0435 \u043f\u043e\u0440\u0442 {B} \u0437\u0430\u043a\u0440\u0438\u0442\u0438\u0439 \u0430\u0431\u043e \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u043d\u0438\u0439. \u041f\u0435\u0440\u0435\u0432\u0456\u0440\u0442\u0435 \u043f\u043e\u0440\u0442, \u043c\u0435\u0440\u0435\u0436\u0443 \u0430\u0431\u043e \u0447\u0438 \u0437\u0430\u043f\u0443\u0449\u0435\u043d\u043e \u0441\u0435\u0440\u0432\u0435\u0440 HGM.",_D,_D
 	J,K=test_hgm_stage2(E,C.state,7.)
-	if not J:return _B,_W,f"Сайт '{A}' доступний, але це НЕ сервер HomeGrid Monitor!",H,_D
-	return _A,'OK',f"{A}:{B}",G if F else H,K
+	if not J:return _B,_W,f"\u0421\u0430\u0439\u0442 '{A}' \u0434\u043e\u0441\u0442\u0443\u043f\u043d\u0438\u0439, \u0430\u043b\u0435 \u0446\u0435 \u041d\u0415 \u0441\u0435\u0440\u0432\u0435\u0440 HomeGrid Monitor!",H,_D
+	_ok_res=(_A,'OK',f"{A}:{B}",H,K);_HOST_VERIFY_CACHE[E]=(_now_v,_ok_res);return _ok_res
 def scan_lan_servers(engine):
 	A=engine;B=get_main_subnets(A.state)
 	if not B:A.log('Активні мережеві адаптери LAN не знайдено!',_L);return[]
@@ -444,10 +463,7 @@ def fetch_server_inverter_image(engine, srv_url, wait_timeout=0.0):
 							if inv_id: break
 					except Exception: pass
 			img_url = f"{base}/api/mini-dashboard/inverter-image?inverter_id={inv_id}" if inv_id else f"{base}/api/mini-dashboard/inverter-image"
-			jar = engine.state.get(_P)
-			if jar is _C:
-				jar = http.cookiejar.CookieJar()
-				engine.state[_P] = jar
+			jar = _get_origin_jar(engine.state, img_url)
 			cli_t = engine.state.get(_E) or DEFAULT_TOK
 			ses_t = engine.state.get('session_token') or ''
 			if cli_t:

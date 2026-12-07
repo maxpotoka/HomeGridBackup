@@ -1,5 +1,11 @@
+# patch-id: audit-items-1-2-3-5-4.41.47-p2
+# [ФАЙЛ: gui/window.py (v2.87 | 07.12.2026 03:32)]
+# patch-id: bg-disk-ui-and-ver-4.41.46-p2b
+# [ФАЙЛ: gui/window.py (v2.87 | 07.12.2026 03:27)]
+# patch-id: safe-normalize-server-url-port-4.41.45
+# [ФАЙЛ: gui/window.py (v2.86 | 07.12.2026 03:09)]
 # patch-id: fix-macos-chart-modal-period-btns-4.41.34
-# [ФАЙЛ: gui/window.py (v2.84 | 06.12.2026 15:11)]
+# [ФАЙЛ: gui/window.py (v2.85 | 06.12.2026 15:11)]
 # patch-id: fix-py38-fstring-backslash-4.41.33
 # [ФАЙЛ: gui/window.py (v2.84 | 06.12.2026 14:43)]
 # patch-id: sparkline-max-min-dates-4.41.28-p2
@@ -157,7 +163,7 @@ from gui.styles import THEMES,UI_SCALE_LABELS,ToolTip,_calc_screen_metrics,apply
 from gui.widgets import ArcGauge,DiskHalfArc,HomeGridToggle,RoundedButton,RoundedPanel,StyledProgressBar
 class HomeGridApp(DialogsMixin):
 	def __init__(A,root,engine):
-		I='<<Cut>>';H='<<Copy>>';G='<<Paste>>';F='break';E='Entry';A.root=root;A.root.withdraw();A.engine=engine;A.metrics=_calc_screen_metrics(root,A.engine.state.get(_h,_i),A.engine.state.get(_m,0));A.last_log_len=0;A._last_log_item=_B;A.last_modal_id=_B;A.hw_notice_shown=_F;A._srv_typing_timer=_B;A._resize_timer=_B;A._last_live_wh=0,0;A._ignore_resize_until=time.time()+1.;A.root.title(f"HomeGrid Backup v{SCRIPT_VER} (\u0432\u0456\u0434 {BUILD_DATE})");B=A.metrics;A.root.geometry(f"{B[_n]}x{B[_o]}+{B['pos_x']}+{B['pos_y']}");A.root.minsize(min(620,B[_n]),min(420,B[_o]));import sys as C,tkinter.font as D;J=set(D.families(A.root))if C.platform.startswith(_d)else set();A._base_fam=_AD if C.platform==_X else next((A for A in('Ubuntu',_AE,_AF,_AG)if A in J),'Sans')if C.platform.startswith(_d)else _A4;A._mono_fam='Menlo'if C.platform==_X else _AH if C.platform.startswith(_d)else _A5;A.F_MAIN=D.Font(root=A.root,family=A._base_fam,size=B[_L]);A.F_BOLD=D.Font(root=A.root,family=A._base_fam,size=B[_L],weight=_C);A.F_SUB=D.Font(root=A.root,family=A._base_fam,size=max(8,B[_L]-1));A.F_CAP=D.Font(root=A.root,family=A._base_fam,size=max(8,B[_L]-2),weight=_C);A.F_TITLE=D.Font(root=A.root,family=A._base_fam,size=B[_L]+4,weight=_C);A._watch_pending=_B;A.root.protocol('WM_DELETE_WINDOW',A.on_window_close);A.var_srv=tk.StringVar(value=A.engine.state.get(_v,''));A.var_dir=tk.StringVar(value=A.engine.state.get(_R,''));A.var_net_dir=tk.StringVar(value=A.engine.state.get(_j,''));A.var_cloud_path=tk.StringVar(value=A.engine.state.get(_p,_w));A.var_net=tk.StringVar(value='\u041d\u0435 \u043f\u0435\u0440\u0435\u0432\u0456\u0440\u0435\u043d\u043e');A.var_disk=tk.StringVar(value='0 \u0430\u0440\u0445\u0456\u0432\u0456\u0432 (0 \u041c\u0411)');A.var_last_bkp=tk.StringVar(value='\u041f\u0435\u0440\u0435\u0432\u0456\u0440\u043a\u0430...');A.var_last_bkp_sub=tk.StringVar(value='');A.var_strat=tk.StringVar(value='');A.var_stage=tk.StringVar(value=A.engine.stage);A.var_pct=tk.StringVar(value='0%')
+		I='<<Cut>>';H='<<Copy>>';G='<<Paste>>';F='break';E='Entry';A.root=root;A.root.withdraw();A.engine=engine;A.metrics=_calc_screen_metrics(root,A.engine.state.get(_h,_i),A.engine.state.get(_m,0));A.last_log_len=0;A._last_log_item=_B;A.last_modal_id=_B;A.hw_notice_shown=_F;A._srv_typing_timer=_B;A._resize_timer=_B;A._last_live_wh=0,0;A._ignore_resize_until=time.time()+1.;A.root.title(f"HomeGrid Backup v{SCRIPT_VER} (\u0432\u0456\u0434 {BUILD_DATE})");B=A.metrics;A.root.geometry(f"{B[_n]}x{B[_o]}+{B['pos_x']}+{B['pos_y']}");A.root.minsize(min(620,B[_n]),min(420,B[_o]));import sys as C,tkinter.font as D;J=set(D.families(A.root))if C.platform.startswith(_d)else set();A._base_fam=_AD if C.platform==_X else next((A for A in('Ubuntu',_AE,_AF,_AG)if A in J),'Sans')if C.platform.startswith(_d)else _A4;A._mono_fam='Menlo'if C.platform==_X else _AH if C.platform.startswith(_d)else _A5;A.F_MAIN=D.Font(root=A.root,family=A._base_fam,size=B[_L]);A.F_BOLD=D.Font(root=A.root,family=A._base_fam,size=B[_L],weight=_C);A.F_SUB=D.Font(root=A.root,family=A._base_fam,size=max(8,B[_L]-1));A.F_CAP=D.Font(root=A.root,family=A._base_fam,size=max(8,B[_L]-2),weight=_C);A.F_TITLE=D.Font(root=A.root,family=A._base_fam,size=B[_L]+4,weight=_C);A.root.protocol('WM_DELETE_WINDOW',A.on_window_close);A.var_srv=tk.StringVar(value=A.engine.state.get(_v,''));A.var_dir=tk.StringVar(value=A.engine.state.get(_R,''));A.var_net_dir=tk.StringVar(value=A.engine.state.get(_j,''));A.var_cloud_path=tk.StringVar(value=A.engine.state.get(_p,_w));A.var_net=tk.StringVar(value='\u041d\u0435 \u043f\u0435\u0440\u0435\u0432\u0456\u0440\u0435\u043d\u043e');A.var_disk=tk.StringVar(value='0 \u0430\u0440\u0445\u0456\u0432\u0456\u0432 (0 \u041c\u0411)');A.var_last_bkp=tk.StringVar(value='\u041f\u0435\u0440\u0435\u0432\u0456\u0440\u043a\u0430...');A.var_last_bkp_sub=tk.StringVar(value='');A.var_strat=tk.StringVar(value='');A.var_stage=tk.StringVar(value=A.engine.stage);A.var_pct=tk.StringVar(value='0%')
 		if C.platform==_X:A.root.bind_class(E,'<Command-v>',lambda e:e.widget.event_generate(G));A.root.bind_class(E,'<Command-c>',lambda e:e.widget.event_generate(H));A.root.bind_class(E,'<Command-x>',lambda e:e.widget.event_generate(I));A.root.bind_class(E,'<Command-a>',lambda e:(e.widget.select_range(0,_M),F)[1])
 		elif C.platform.startswith(_d):
 			def K(e):
@@ -166,7 +172,7 @@ class HomeGridApp(DialogsMixin):
 				if e.keycode in A:e.widget.event_generate(A[e.keycode]);return F
 				if e.keycode==38:e.widget.select_range(0,_M);return F
 			A.root.bind_class(E,'<KeyPress>',K,add='+')
-		A._setup_native_menubar();A._build_ui();A.apply_theme_and_mode();A.root.deiconify();apply_rounded_window(A.root);A.root.resizable(_D,_D);A.root.minsize(620,420);A.root.update_idletasks();A._last_live_wh=A.root.winfo_width(),A.root.winfo_height();A.engine.log(f"\u0412\u0435\u0440\u0441\u0456\u044f \u043f\u0440\u043e\u0433\u0440\u0430\u043c\u0438: v{SCRIPT_VER} (\u0432\u0456\u0434 {BUILD_DATE})",_e);A.root.after(60,A._apply_window_icon);A.root.after(250,A._watch_size);A.root.after(300,A._poll_ui);A.root.after(220,A._run_gauge_sweep)
+		A._setup_native_menubar();A._build_ui();A.apply_theme_and_mode();A.root.deiconify();apply_rounded_window(A.root);A.root.resizable(_D,_D);A.root.minsize(620,420);A.root.update_idletasks();A._last_live_wh=A.root.winfo_width(),A.root.winfo_height();A.engine.log(f"\u0412\u0435\u0440\u0441\u0456\u044f \u043f\u0440\u043e\u0433\u0440\u0430\u043c\u0438: v{SCRIPT_VER} (\u0432\u0456\u0434 {BUILD_DATE})",_e);A.root.after(60,A._apply_window_icon);A.root.bind('<Configure>', A._queue_resize, add='+');A.root.after(300,A._poll_ui);A.root.after(220,A._run_gauge_sweep)
 		if hasattr(A.engine,'start_dest_stats_worker'):A.root.after(150,A.engine.start_dest_stats_worker)
 		if A.engine.state.get(_v)and not A.engine.state.get(_a,_F):A.root.after(450,lambda:fetch_server_inverter_image(A.engine,A.engine.state.get(_v,'')))
 		if WINDOWS7_CLOUD_SYNC_PREVIEW and A.engine.state.get(_k):A.root.after(5000,A._retry_pending_cloud_sync)
@@ -207,21 +213,19 @@ class HomeGridApp(DialogsMixin):
 	def _warmup_ttk_styles(B):
 		try:A=tk.Toplevel(B.root);A.withdraw();A.geometry('1x1+-100+-100');A.update_idletasks();A.destroy()
 		except Exception:0
-	def _watch_size(A):
-		try:
-			if not A.root.winfo_exists():return
-			if A.root.state()in(_x,_y):A.root.after(2000,A._watch_size);return
-			if time.time()>=getattr(A,'_ignore_resize_until',0):
-				B,C=A.root.winfo_width(),A.root.winfo_height()
-				if B>=500 and C>=350:
-					if(B,C)!=A._last_live_wh:A._last_live_wh=B,C;A._watch_pending=B,C
-					elif A._watch_pending is not _B:D,E=A._watch_pending;A._watch_pending=_B;A._on_live_resize_done(D,E)
-		except Exception:0
-		A.root.after(200,A._watch_size)
-	def _on_live_resize_done(A,cw,ch):
-		C=A.metrics;D=cw+(C['outer_w']-C[_n]);E=ch+(C['outer_h']-C[_o]);B=A.engine.state
-		if B.get(_h,_i)!=_i:B[_h]=_i;commit_state(B)
-		A.apply_theme_and_mode(resize_win=_F,live_outer_wh=(D,E));A.root.update_idletasks();A._last_live_wh=A.root.winfo_width(),A.root.winfo_height()
+	def _queue_resize(self, event):
+		if event.widget is not self.root or event.width < 500 or event.height < 350:return
+		if self._resize_timer is not None:self.root.after_cancel(self._resize_timer)
+		delay = max(160, int((self._ignore_resize_until - time.time()) * 1000) + 20)
+		self._resize_timer = self.root.after(delay, self._on_live_resize_done)
+	def _on_live_resize_done(self):
+		self._resize_timer = None
+		if self.root.state() in (_x, _y):return
+		width, height = self.root.winfo_width(), self.root.winfo_height()
+		if width < 500 or height < 350 or (width, height) == self._last_live_wh:return
+		self._last_live_wh = width, height
+		frame_width = self.metrics['outer_w'] - self.metrics[_n];frame_height = self.metrics['outer_h'] - self.metrics[_o]
+		self.apply_theme_and_mode(live_outer_wh=(width + frame_width, height + frame_height))
 	def show_window(A):
 		B='-topmost';import sys;A._ignore_resize_until=time.time()+.7
 		try:
@@ -440,31 +444,29 @@ class HomeGridApp(DialogsMixin):
 	def _set_graphic_mode(A,is_lite):A.engine.state[_a]=bool(is_lite);commit_state(A.engine.state);A.apply_theme_and_mode(resize_win=_D)
 	def _set_screen_scale_quick(A,scale_code):A.engine.state[_h]=scale_code;A.engine.state[_m]=0;commit_state(A.engine.state);A.apply_theme_and_mode(resize_win=_D)
 	def _apply_srv_autofill(A):
-		B=A.var_srv.get().strip()
-		if not B:return
-		C,E=normalize_server_url(B)
-		if C:
-			D=f"{C}!"if E else C
-			if D!=B:
-				A.var_srv.set(D)
-				try:A.ent_srv.icursor(_M)
-				except Exception:0
+		try:
+			B=A.var_srv.get().strip()
+			if not B or B.endswith(':'):return
+			C,E=normalize_server_url(B)
+			if C:
+				D=f"{C}!"if E else C
+				if D!=B:
+					A.var_srv.set(D)
+					try:A.ent_srv.icursor(_M)
+					except Exception:0
+		except Exception:0
 	def _update_mirror_btn(A):
-		Q='net';L='● офлайн';import shutil as R;F=A.engine.state.get(_U,_V);M=bool(getattr(A.engine,'is_running',_F));A.engine.state[_AO]=_D;I=_D;J=bool(A.engine.state.get(_l,_F));S=(A.var_dir.get()or'').strip();T=(A.var_net_dir.get()or'').strip();B=A._get_palette();N=A.metrics[_L];C=getattr(A,'_base_fam',_A4),max(8,N-1);A.var_net_en.set(J);A.chk_net_tog.apply_style(palette=B,state=_W if M else _Y,font_sz=max(8,N-1))
+		Q='net';L='● офлайн';import shutil as R;F=A.engine.state.get(_U,_V);M=bool(getattr(A.engine,'is_running',_F));I=bool(A.engine.state.get(_AO,_D));J=bool(A.engine.state.get(_l,_F));S=(A.var_dir.get()or'').strip();T=(A.var_net_dir.get()or'').strip();B=A._get_palette();N=A.metrics[_L];C=getattr(A,'_base_fam',_A4),max(8,N-1);A.var_net_en.set(J);A.chk_net_tog.apply_style(palette=B,state=_W if M else _Y,font_sz=max(8,N-1))
 		A.l_dir.configure(bg=B[_A],fg=B[_H]if I else B[_I],font=C);A.l_net.configure(bg=B[_A],fg=B[_H]if J else B[_I],font=C)
-		with A.engine.lock:G=dict((getattr(A.engine,_A2,{})or{}).get(_t)or{})if(getattr(A.engine,_A2,{})or{}).get(_t)is not _B else _B
+		with A.engine.lock:_ds_all=dict(getattr(A.engine,_A2,{})or{})
 		for(V,O,W,X,D,E,K)in(('loc',I,A.ent_dir,A.btn_dir,A.var_loc_st,A.lbl_loc_st,S),(Q,J,A.ent_net,A.btn_net,A.var_net_st,A.lbl_net_st,T)):
 			P=_W if M or not O else _Y;W.configure(state=P,bg=B[_A6],fg=B[_H],disabledbackground=B[_A],disabledforeground=B[_I]);X.configure(state=P)
-			if not O or not K:D.set('—');E.configure(bg=B[_A],fg=B[_I],font=C)
-			elif V==Q:
-				if G is _B:D.set('● ...');E.configure(bg=B[_A],fg=B[_I],font=C)
-				elif G.get(_Q):H=G.get(_AA,-1);D.set(f"● {H} "+('ГБ'if F=='uk'else'GB')if H>=0 else'● Online');E.configure(bg=B[_A],fg=B[_b]if G.get('stale')else B[_K],font=C)
-				else:D.set(tr(L,F));E.configure(bg=B[_A],fg=B[_T],font=C)
+			if not O or not K:D.set('?');E.configure(bg=B[_A],fg=B[_I],font=C)
 			else:
-				try:
-					if os.path.isdir(K):H=round(R.disk_usage(K).free/1024**3,1);D.set(f"● {H} "+('ГБ'if F=='uk'else'GB'));E.configure(bg=B[_A],fg=B[_K],font=C)
-					else:D.set(tr(L,F));E.configure(bg=B[_A],fg=B[_T],font=C)
-				except Exception:D.set(tr(L,F));E.configure(bg=B[_A],fg=B[_T],font=C)
+				G=dict(_ds_all.get(V)or{})if _ds_all.get(V)is not _B else _B
+				if G is _B:D.set('? ...');E.configure(bg=B[_A],fg=B[_I],font=C)
+				elif G.get(_Q):H=G.get(_AA,-1);D.set(f"? {H} "+('??'if F=='uk'else'GB')if H>=0 else'? Online');E.configure(bg=B[_A],fg=B[_b]if G.get('stale')else B[_K],font=C)
+				else:D.set(tr(L,F));E.configure(bg=B[_A],fg=B[_T],font=C)
 		if hasattr(A.engine,_AB):A.engine.request_dest_stats_refresh()
 	def open_backup_folder(A):B=A.var_dir.get().strip()or A.engine.state.get(_R)or DEFAULT_BACKUP_DIR;open_folder_native(B)
 	def _center_log_vertically(A):
@@ -515,6 +517,10 @@ class HomeGridApp(DialogsMixin):
 		pbar=tk.Frame(hdr,bg=bg);pbar.pack(side='right');pbtns={}
 		def _set_p(d):
 			A._chart_period=d;A._last_spark_sig=None;redraw()
+		def _tog_y(_e=None):
+			A.engine.state['chart_fixed_y']=not bool(A.engine.state.get('chart_fixed_y',False));commit_state(A.engine.state);A._last_spark_sig=None;redraw()
+		btn_y=tk.Label(pbar,text='',font=(fam,10,'bold'),padx=10,pady=5,bg=card,fg='#38bdf8',highlightbackground=grid,highlightthickness=1,bd=0,relief='flat',cursor='hand2')
+		btn_y.bind('<Button-1>',_tog_y);btn_y.pack(side='left',padx=(0,10))
 		for pd,pl in((7,_tx('7 \u0434\u043d\u0456\u0432')),(30,_tx('30 \u0434\u043d\u0456\u0432')),(90,_tx('90 \u0434\u043d\u0456\u0432')),(0,_tx('\u0423\u0441\u0456'))):
 			_ptips={7:_tx('\u041f\u043e\u043a\u0430\u0437\u0430\u0442\u0438 \u0430\u0440\u0445\u0456\u0432\u0438 \u0437\u0430 \u043e\u0441\u0442\u0430\u043d\u043d\u0456 7 \u0434\u043d\u0456\u0432'),30:_tx('\u041f\u043e\u043a\u0430\u0437\u0430\u0442\u0438 \u0430\u0440\u0445\u0456\u0432\u0438 \u0437\u0430 \u043e\u0441\u0442\u0430\u043d\u043d\u0456 30 \u0434\u043d\u0456\u0432'),90:_tx('\u041f\u043e\u043a\u0430\u0437\u0430\u0442\u0438 \u0430\u0440\u0445\u0456\u0432\u0438 \u0437\u0430 \u043e\u0441\u0442\u0430\u043d\u043d\u0456 90 \u0434\u043d\u0456\u0432'),0:_tx('\u041f\u043e\u043a\u0430\u0437\u0430\u0442\u0438 \u0432\u0441\u0456 \u0434\u043e\u0441\u0442\u0443\u043f\u043d\u0456 \u0430\u0440\u0445\u0456\u0432\u0438')};b=tk.Label(pbar,text=pl,font=(fam,10,'bold'),padx=12,pady=5,bg=card,fg=txt,highlightbackground=grid,highlightthickness=1,bd=0,relief='flat',cursor='hand2');b.bind('<Button-1>',lambda _e,d=pd:_set_p(d));b.pack(side='left',padx=3);pbtns[pd]=b;ToolTip(b,_ptips[pd])
 		cards=tk.Frame(dlg,bg=bg,padx=16);cards.pack(fill='x');card_vars=[]
@@ -531,16 +537,20 @@ class HomeGridApp(DialogsMixin):
 		tk.Label(leg,text='--- '+('average size'if lang!='uk'else'\u0441\u0435\u0440\u0435\u0434\u043d\u0456\u0439 \u0440\u043e\u0437\u043c\u0456\u0440'),bg=bg,fg=c_avg,font=(fam,10)).pack(side='left')
 		nodes=[]
 		def redraw(_e=None):
+			_fix_y=bool(A.engine.state.get('chart_fixed_y',False))
+			_ylbl=('\u0428\u043a\u0430\u043b\u0430 Y: \u0424\u0456\u043a\u0441.'if _fix_y else'\u0428\u043a\u0430\u043b\u0430 Y: \u0410\u0432\u0442\u043e')if lang=='uk'else('Y-Scale: Fixed'if _fix_y else'Y-Scale: Auto')
+			btn_y.configure(text=_ylbl,bg=c_acc if _fix_y else card,fg='#ffffff'if _fix_y else'#38bdf8',highlightbackground='#38bdf8'if _fix_y else grid)
 			for pd,b in pbtns.items():
 				on=pd==getattr(A,'_chart_period',30)
 				b.configure(bg=c_acc if on else card,fg='#ffffff'if on else txt,highlightbackground='#38bdf8'if on else grid)
 			rows=A._chart_series();cw,ch=cv.winfo_width(),cv.winfo_height()
 			if not rows or cw<200 or ch<120:return
-			mbs=[r[1] for r in rows];n=len(rows);total=sum(mbs);avg=total/n;chg=mbs[-1]-mbs[0] if n>1 else 0.0;pct=chg/mbs[0]*100 if n>1 and mbs[0]>0 else 0.0
+			mbs=[r[1] for r in rows];_all_mbs=[r[1] for r in A.engine.get_backup_size_series(limit=0,days=0)]if _fix_y else mbs
+			n=len(rows);total=sum(mbs);avg=total/n;chg=mbs[-1]-mbs[0] if n>1 else 0.0;pct=chg/mbs[0]*100 if n>1 and mbs[0]>0 else 0.0
 			sg='+'if chg>=0 else'\u2212';ccol=c_up if chg>0 else c_dn if chg<0 else txt;tot_s=f"{total/1024:.2f} GB"if total>=1024 else f"{total:.1f} MB"
 			cvals=[(_tx('\u041a\u0456\u043b\u044c\u043a\u0456\u0441\u0442\u044c \u0430\u0440\u0445\u0456\u0432\u0456\u0432'),str(n),txt),(_tx('\u0417\u0430\u0433\u0430\u043b\u044c\u043d\u0438\u0439 \u0440\u043e\u0437\u043c\u0456\u0440'),tot_s,txt),(_tx('\u0421\u0435\u0440\u0435\u0434\u043d\u0456\u0439 \u0440\u043e\u0437\u043c\u0456\u0440'),f"{avg:.1f} MB",txt),(_tx('\u0417\u043c\u0456\u043d\u0430 \u0437\u0430 \u043f\u0435\u0440\u0456\u043e\u0434'),f"{sg}{abs(chg):.1f} MB ({sg}{abs(pct):.1f}%)",ccol)]
 			for(lt,lv),(tt,vv,vc)in zip(card_vars,cvals):lt.configure(text=tt);lv.configure(text=vv,fg=vc)
-			cv.delete('all');nodes.clear();L,R,T,Bm=64,20,30,40;base=ch-Bm;top=T;span=max(1,base-top);mx=max(mbs)*1.15
+			cv.delete('all');nodes.clear();L,R,T,Bm=64,20,30,40;base=ch-Bm;top=T;span=max(1,base-top);mx=max(_all_mbs or mbs)*1.15
 			cv.create_text(L-8,8,text=_tx('\u0420\u043e\u0437\u043c\u0456\u0440')+', MB',anchor='nw',fill=sub,font=(fam,9))
 			for g in range(5):y=base-span*g/4;cv.create_line(L,y,cw-R,y,fill=grid,dash=(2,3));cv.create_text(L-10,y,text=f"{mx*g/4:.0f}",anchor='e',fill=sub,font=(fam,9))
 			slot=(cw-L-R)/n;bw=max(6,min(60,int(slot*0.64)));lbl_step=max(1,-(-n*40//max(60,int(cw-L-R))));tops=[];avg_y=base-span*avg/mx;prev=None
@@ -743,7 +753,7 @@ class HomeGridApp(DialogsMixin):
 				for gy in(top_y,(top_y+bot_y)//2,bot_y):A.spark_cv.create_line(pad_l,gy,sw-pad_r,gy,fill=grd_c,width=1)
 				A.spark_cv.create_line(pad_l,top_y,pad_l,bot_y,fill=grd_c,width=1)
 				if _mser:
-					vals=[v for (_,v,_,_)in _mser];raw_mx=max(vals+[1.0]);step_u=50.0 if raw_mx<=250 else(100.0 if raw_mx<=600 else 250.0);mx=max(step_u,((int(raw_mx)//int(step_u))+1)*step_u)
+					vals=[v for (_,v,_,_)in _mser];_fxy=bool(D.get('chart_fixed_y',_F));_av=[v for (_,v,_,_)in A.engine.get_backup_size_series(limit=0,days=0)]if _fxy else vals;raw_mx=max((_av or vals)+[1.0]);step_u=50.0 if raw_mx<=250 else(100.0 if raw_mx<=600 else 250.0);mx=max(step_u,((int(raw_mx)//int(step_u))+1)*step_u)
 					n_p=len(_mser);plot_w=max(40,sw-pad_l-pad_r);min_gap=max(62,g*6.5);step_x=max(1,-(-n_p*min_gap//max(60,plot_w)));coords=[];flat=[];last_lx=-999;end_x=pad_l+plot_w
 					_tot_mb=sum(vals);_tr_pct=((vals[-1]-vals[0])/vals[0]*100.0)if(n_p>1 and vals[0]>0)else 0.0
 					_tr_s=(f"{'+'if _tr_pct>=0 else''}{_tr_pct:.0f}%")if n_p>1 else''

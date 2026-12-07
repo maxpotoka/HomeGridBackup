@@ -34,7 +34,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            clang lld patchelf python3-tk p7zip-full \
+            clang lld patchelf python3-tk p7zip-full libfontconfig1 \
             libayatana-appindicator3-dev \
             gir1.2-ayatanaappindicator3-0.1 \
             libgirepository1.0-dev libcairo2-dev pkg-config python3-dev \
@@ -50,7 +50,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install "nuitka==4.3.5" ordered-set
-          pip install "pystray==0.19.5" pillow keyring secretstorage jeepney send2trash "PyGObject==3.48.2" pycairo
+          pip install "pystray==0.19.5" pillow zstandard send2trash "PyGObject==3.48.2" pycairo
 
       - name: Verify GI namespaces
         run: |
@@ -75,6 +75,7 @@ jobs:
           python -m nuitka \
             --standalone \
             --enable-plugin=tk-inter \
+            --noinclude-dlls="libfontconfig.so*" \
             --disable-plugin=gi \
             --clang \
             --lto=yes \
@@ -92,11 +93,8 @@ jobs:
             --include-module=pystray \
             --include-module=pystray._appindicator \
             --include-module=pystray._xorg \
-            --include-package=keyring \
-            --include-package=secretstorage \
-            --include-package=jeepney \
             --include-package=PIL \
-            --include-package-data=keyring \
+            --include-package=zstandard \
             --include-package-data=pystray \
             --include-package-data=PIL \
             --include-module=send2trash \
