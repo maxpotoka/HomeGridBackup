@@ -75,8 +75,7 @@ jobs:
             '--include-data-files=icon.ico=icon.ico', '--windows-icon-from-ico=icon.ico',
             '--include-package=core', '--include-package=console', '--include-package=gui',
             '--include-package=pystray', '--include-module=pystray._win32',
-            '--include-package=PIL', '--include-package=keyring',
-            '--include-module=keyring.backends.Windows', '--include-package=send2trash',
+            '--include-package=PIL', '--include-package=send2trash',
             '--nofollow-import-to=mobile,kivy,unittest,pydoc,test,lib2to3,ensurepip,distutils,setuptools,pip,curses,sqlite3,xmlrpc,ftplib,imaplib,poplib,smtplib,telnetlib,turtle,turtledemo',
             '--output-dir=dist_win7', '--output-filename=HomeGridBackup.exe', 'main.py'
           )
