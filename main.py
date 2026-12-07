@@ -1,5 +1,7 @@
+# patch-id: chart-day-agg-and-single-inst-notice-4.41.55
+# [ФАЙЛ: main.py (v2.14 | 07.12.2026 03:49)]
 # patch-id: ctypes-explicit-wintypes-4.41.32
-# [ФАЙЛ: main.py (v2.13 | 06.12.2026 14:25)]
+# [ФАЙЛ: main.py (v2.14 | 06.12.2026 14:25)]
 # patch-id: auto-gui-mode-with-display-4.11
 # patch-id: safe-tkinter-fallback-and-apt-hint-4.09
 # patch-id: linux-single-instance-exit-4.09
@@ -40,6 +42,7 @@ if not _IS_PY_CONSOLE_LAUNCHER:
 		import ctypes.wintypes as _wt;_k32=ctypes.WinDLL('kernel32',use_last_error=_A);_k32.CreateMutexW.argtypes=[_wt.LPVOID,_wt.BOOL,_wt.LPCWSTR];_k32.CreateMutexW.restype=_wt.HANDLE;_k32.OpenEventW.argtypes=[_wt.DWORD,_wt.BOOL,_wt.LPCWSTR];_k32.OpenEventW.restype=_wt.HANDLE;_k32.SetEvent.argtypes=[_wt.HANDLE];_k32.SetEvent.restype=_wt.BOOL;_k32.CloseHandle.argtypes=[_wt.HANDLE];_k32.CloseHandle.restype=_wt.BOOL;_APP_MUTEX=_k32.CreateMutexW(None,_A,'Global\\HomeGridBackup_SingleInstance_v1')
 		if ctypes.get_last_error()==183:
 			_h_ev=_k32.OpenEventW(2,_B,_SHOW_EVENT_NAME)
+			sys.stderr.write('[HomeGrid Backup] Another instance is already running; activating existing window.\n')
 			if _h_ev:_k32.SetEvent(_h_ev);_k32.CloseHandle(_h_ev)
 			os._exit(0)
 	except Exception:0
@@ -54,6 +57,7 @@ if not _IS_PY_CONSOLE_LAUNCHER:
 						if p_num>0:
 							with socket.create_connection(('127.0.0.1',p_num),timeout=.6)as sk:sk.sendall(b'SHOW')
 				except Exception:0
+				sys.stderr.write('[HomeGrid Backup] Another instance is already running; activating existing window.\n')
 				os._exit(0)
 		except Exception:0
 if not is_compiled_app()and not IS_ANDROID:

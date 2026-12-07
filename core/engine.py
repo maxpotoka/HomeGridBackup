@@ -1,5 +1,7 @@
+# patch-id: chart-day-agg-and-single-inst-notice-4.41.55
+# [ФАЙЛ: core/engine.py (v2.18 | 07.12.2026 03:49)]
 # patch-id: audit-items-1-2-3-5-4.41.47-p1b
-# [ФАЙЛ: core/engine.py (v2.17 | 07.12.2026 03:32)]
+# [ФАЙЛ: core/engine.py (v2.18 | 07.12.2026 03:32)]
 # patch-id: next-items-bg-disk-partial-gfs-4.41.46-p1
 # [ФАЙЛ: core/engine.py (v2.17 | 07.12.2026 03:24)]
 # patch-id: backup-size-series-days-filter-4.16
@@ -273,6 +275,14 @@ class BackupEngine:
 			_cut=time.time()-int(days)*86400.0
 			_flt=[x for x in pts if x[0]>=_cut]
 			if _flt:pts=_flt
+		if len(pts)>90:
+			_by_d={}
+			for _pt in pts:
+				_dk=_pt[1];_cur=_by_d.get(_dk)
+				if _cur is _A:_by_d[_dk]=[_pt[0],_pt[1],_pt[2],1,_pt[3],_pt[4]]
+				else:_cur[0]=_pt[0];_cur[2]+=_pt[2];_cur[3]+=1;_cur[4]=f'{_cur[3]} arch.';_cur[5]=_pt[4]
+			pts=[(_v[0],_v[1],round(_v[2]/_v[3],1),_v[4],_v[5])for _v in _by_d.values()]
+			pts.sort(key=lambda x:(x[0],x[4]))
 		if limit and len(pts)>limit:pts=pts[-limit:]
 		return tuple((lbl,mb,fn,ts_s)for(_,lbl,mb,fn,ts_s)in pts)
 	def get_monthly_log_series(A):

@@ -1,5 +1,7 @@
+# patch-id: dest-lockfile-and-content-range-etag-4.41.53
+# [ФАЙЛ: core/backup.py (v2.62 | 07.12.2026 03:48)]
 # patch-id: fix-chunk-transition-speed-spike-4.41.52
-# [ФАЙЛ: core/backup.py (v2.61 | 07.12.2026 03:43)]
+# [ФАЙЛ: core/backup.py (v2.62 | 07.12.2026 03:43)]
 # patch-id: partial-success-atomic-copy-4.41.46-p2a
 # [ФАЙЛ: core/backup.py (v2.61 | 07.12.2026 03:27)]
 # patch-id: compressed-size-range-parts-4.41.44
@@ -541,9 +543,10 @@ def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 				q=A.state.get('_jar')or http.cookiejar.CookieJar();_seed_cookie(q,n,'hg_client',AC);_seed_cookie(q,n,'homegrid_dash_session',AY);AE=[urllib.request.HTTPCookieProcessor(q)]
 				if Ab:AE.append(urllib.request.ProxyHandler({}))
 				Ac=urllib.request.build_opener(*AE);Y=_cur_ex;e=_pre_h if _cur_ex>0 else hashlib.sha256();_dl_base=Y;_net_t=_C;AG=time.time();AH=p;AI=Y;Q=_D;Af=65536
-				_real_h=H;_tot_parts=max(1,(_real_h+_cm_b-1)//_cm_b)if(_cm_b>0 and _real_h>0)else 1
+				_real_h=H;_etag='';_tot_parts=max(1,(_real_h+_cm_b-1)//_cm_b)if(_cm_b>0 and _real_h>0)else 1
 				while _A:
 					_hdrs={'User-Agent':BROWSER_UA,'Accept-Encoding':'identity'}
+					if Y>0 and _etag:_hdrs['If-Range']=_etag
 					if _cm_b>0 and _real_h>0:
 						_end_b=min(_real_h-1,Y+_cm_b-1);_hdrs['Range']=f'bytes={Y}-{_end_b}';_cur_part=min(_tot_parts,Y//_cm_b+1)
 					elif Y>0:_cur_part=1;_hdrs['Range']=f'bytes={Y}-'
@@ -551,8 +554,15 @@ def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 					Ad=urllib.request.Request(n,headers=_hdrs)
 					with Ac.open(Ad,timeout=300)as AF:
 						_st_code=getattr(AF,'status',200)or AF.getcode()or 200
-						_cr=AF.headers.get('Content-Range')or''
-						if '/'in _cr and _cr.rsplit('/',1)[1].strip().isdigit():_real_h=int(_cr.rsplit('/',1)[1].strip());o=float(_real_h)
+						_new_et=(AF.headers.get('ETag')or'').strip()
+						if _new_et:
+							if _etag and _new_et!=_etag and Y>0:raise RuntimeError('Server ETag changed mid-download')
+							_etag=_new_et
+						_cr=(AF.headers.get('Content-Range')or'').strip()
+						if _st_code==206:
+							_m_cr=re.match(r'^bytes\s+(\d+)-(\d+)/(\d+|\*)$',_cr,re.I)
+							if not _m_cr or int(_m_cr.group(1))!=Y:raise RuntimeError(f'Invalid Content-Range: {_cr}')
+							if _m_cr.group(3).isdigit():_real_h=int(_m_cr.group(3));o=float(_real_h)
 						elif _st_code==200 and(AF.headers.get('Content-Length')or'').strip().isdigit():_real_h=int(AF.headers.get('Content-Length').strip());o=float(_real_h)
 						if _cm_b>0 and _real_h>0:
 							_tot_parts=max(1,(_real_h+_cm_b-1)//_cm_b);_cur_part=min(_tot_parts,Y//_cm_b+1);_act_end=min(_real_h,Y+_cm_b)
@@ -619,16 +629,43 @@ def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 			AO=AD[min(O-1,len(AD)-1)];A.log(f"Збій завантаження ({X}). Повтор {O+1}/{N} через {AO} с...",_E)
 			for i in range(AO,0,-1):A.set_progress(75,f"Очікування мережі: повтор {O+1}/{N} через {i} с...");time.sleep(1.)
 		else:raise RuntimeError(f"Помилка завантаження після {N} спроб: {X}")
+def _pid_alive(pid):
+	try:
+		pid=int(pid)
+		if pid<=0:return _B
+		if os.name=='nt':
+			import ctypes as _ct
+			h=_ct.windll.kernel32.OpenProcess(0x1000,0,pid)
+			if not h:return _B
+			_ct.windll.kernel32.CloseHandle(h);return _A
+		os.kill(pid,0);return _A
+	except Exception:return _B
+def _acquire_dest_lock(dest_dir):
+	os.makedirs(dest_dir,exist_ok=_A);lp=os.path.join(dest_dir,'.hgb.lock')
+	if os.path.exists(lp):
+		try:
+			with open(lp,'r',encoding='utf-8')as lf:info=json.loads(lf.read()or'{}')
+			opid=int(info.get('pid',0)or 0);ots=float(info.get('ts',0)or 0)
+			if opid and opid!=os.getpid()and _pid_alive(opid)and(time.time()-ots)<14400:
+				raise RuntimeError(f'\u0423 \u0446\u044e \u043f\u0430\u043f\u043a\u0443 \u0432\u0436\u0435 \u0432\u0438\u043a\u043e\u043d\u0443\u0454\u0442\u044c\u0441\u044f \u0440\u0435\u0437\u0435\u0440\u0432\u043d\u0435 \u043a\u043e\u043f\u0456\u044e\u0432\u0430\u043d\u043d\u044f (PID {opid}).')
+		except RuntimeError:raise
+		except Exception:0
+	with open(lp,'w',encoding='utf-8')as lf:json.dump({'pid':os.getpid(),'ts':time.time()},lf)
+	return lp
+def _release_dest_lock(lp):
+	try:
+		if lp and os.path.exists(lp):os.remove(lp)
+	except OSError:0
 def run_backup_task(engine,raw_url=_D,force_skip=_B,skip_cleanup=_B,auto_quiet=_B):
 	AI='record_op_event';AH='all_time_mb';AG='gfs_rotation';AF='local_mirror';AE='archive_sha256_verification';AD='archive_crc32_verification';AC='server_connection_and_preparation';AB='%H:%M:%S';h=auto_quiet;g='success';f='all_time_cnt';A=engine
 	with A.lock:
 		if A.is_running:return
 		A.is_running=_A;A.progress=0;A.live_pack_mbs=_C;A.live_dl_mbs=_C;A.live_pack_pct=_C;A.live_dl_pct=_C
-	A.set_pill('Резервне копіювання...','work');F=time.time();i=datetime.now().strftime(AB);from core.cloud import new_operation_id as AJ;C=AJ();B='';D=_C;_record_cloud_event(A,C,'started',stage='server_connection',archive_sequence=max(0,int(A.state.get(f,0)))+1)
+	A.set_pill('Резервне копіювання...','work');F=time.time();i=datetime.now().strftime(AB);from core.cloud import new_operation_id as AJ;C=AJ();B='';D=_C;_dest_lp=_D;_record_cloud_event(A,C,'started',stage='server_connection',archive_sequence=max(0,int(A.state.get(f,0)))+1)
 	try:
 		L=bool(A.state.get(_O,_A));R=bool(A.state.get(_T,_B))and bool((A.state.get(_K)or'').strip())
 		if not L and not R:raise RuntimeError('\u041d\u0435 \u0443\u0432\u0456\u043c\u043a\u043d\u0435\u043d\u043e \u0436\u043e\u0434\u043d\u043e\u0433\u043e \u0441\u0445\u043e\u0432\u0438\u0449\u0430 (\u041b\u043e\u043a\u0430\u043b\u044c\u043d\u0435 \u0442\u0430 \u041c\u0435\u0440\u0435\u0436\u0435\u0432\u0435 \u0432\u0438\u043c\u043a\u043d\u0435\u043d\u043e).')
-		AK=bool(A.state.get(_O,_A));j=A.state[_e]if AK else os.path.expanduser((A.state.get(_K)or'').strip())if L else __import__('tempfile').gettempdir();AL=([f"\u041b\u043e\u043a\u0430\u043b\u044c\u043d\u043e: {j}"]if L else[])+([f"\u041c\u0435\u0440\u0435\u0436\u0430: {A.state.get(_K)}"]if R else[]);A.log('\u041f\u0440\u0438\u0437\u043d\u0430\u0447\u0435\u043d\u043d\u044f: '+' | '.join(AL),_H)
+		AK=bool(A.state.get(_O,_A));j=A.state[_e]if AK else os.path.expanduser((A.state.get(_K)or'').strip())if L else __import__('tempfile').gettempdir();_dest_lp=_acquire_dest_lock(j);AL=([f"\u041b\u043e\u043a\u0430\u043b\u044c\u043d\u043e: {j}"]if L else[])+([f"\u041c\u0435\u0440\u0435\u0436\u0430: {A.state.get(_K)}"]if R else[]);A.log('\u041f\u0440\u0438\u0437\u043d\u0430\u0447\u0435\u043d\u043d\u044f: '+' | '.join(AL),_H)
 		if L and R:A.log('Режим 2 сховищ: 1) завантаження локально → 2) копіювання у мережу.',_H)
 		try:
 			_now_p=time.time();_rm_p=0
@@ -728,6 +765,7 @@ def run_backup_task(engine,raw_url=_D,force_skip=_B,skip_cleanup=_B,auto_quiet=_
 		_record_cloud_event(A,C,_X,archive=B,size_mb=D,duration_sec=time.time()-F,result=_X,error_type=type(J).__name__);_sync_cloud_reports(A);A.set_progress(0,f"Помилка: {J}")
 		if not SILENT_MODE:A.ask_modal('alert','Помилка резервного копіювання',str(J))
 	finally:
+		_release_dest_lock(_dest_lp)
 		if hasattr(A,'flush_logs'):A.flush_logs()
 		try:
 			import tempfile as As;AA=os.path.join(As.gettempdir(),_y)
