@@ -15,6 +15,13 @@
 * **Валидация:** `ast.parse(src, filename=fp, feature_version=(3, 8))` и `py_compile.compile(fp, doraise=True)`.
 
 ## 4. Обязательное обновление версии и GitHub Actions
-* **Локальный конфиг:** при каждом функциональном патче повышать `SCRIPT_VER` (+0.01) и обновлять `BUILD_DATE` в `core/config.py`.
-* **Синхронизация с GitHub:** одновременно обновлять номер версии во всех файлах сборки `.github/workflows/*.yml` (параметры `--file-version`, `--product-version`, `/DAppVersion`, `tag_name`, `name` релиза), а также в `.spec` / `.iss` файлах.
+* **Локальный конфиг:** при каждом функциональном патче повышать `SCRIPT_VER` (+0.01) и обновлять `BUILD_DATE` в `core/config.py` (`python bump_version.py --bump`).
+* **Синхронизация с GitHub:** версия для `.github/workflows/*.yml`, `.spec` и `.iss` подставляется из `core/config.py` скриптом `bump_version.py` (не правится вручную в каждом файле).
 * **Целостность YAML:** при изменении `.github/workflows/*.yml` сохранять строго UTF-8 без BOM, без отступа в первой строке `name:` и с проверкой шага `Publish GitHub Release`.
+
+## 5. Гигиена репозитория и история изменений
+* **Рабочие артефакты не коммитить:** `combined.patch`, `anchor_dump.txt` и любые `*.patch`, `*_dump.txt`, `.patch_bak/` держать вне git (через `.gitignore`).
+* **История — только в `CHANGELOG.md`:** строки `# patch-id: ...` и `# [ФАЙЛ: ...]` в шапках `.py` не добавлять. Запись о патче добавляется в `CHANGELOG.md` (дата, версия, `patch-id`, описание, затронутые файлы). В шапке модуля допускается одна строка с назначением файла.
+* **Версия — один источник:** номер версии и дата сборки берутся только из `core/config.py` (`SCRIPT_VER`, `BUILD_DATE`) и синхронизируются скриптом `bump_version.py`.
+* **Документация не в коде:** `AI_CONTEXT.md` и `PATCH_RULES.md` не добавлять в `.py`.
+* **Перед PR:** проверить `git status` (без рабочих артефактов) и запись в `CHANGELOG.md`.

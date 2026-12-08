@@ -20,15 +20,17 @@
 
 ## Установка и запуск
 
-Готовые сборки для всех платформ доступны в разделе **[Releases](../../releases)**.
+Постоянные ссылки на актуальные сборки (страница **[Releases](https://github.com/releases)**):
 
 ### 1. Windows (7 / 10 / 11, x86 / x64)
-1. Скачайте архив сборки для Windows со страницы **Releases** (или установщик `HomeGridBackup_Setup.exe`).
-2. Распакуйте в любую папку и запустите **`HomeGridBackup.exe`**.
+1. Скачайте установщик по постоянной ссылке:
+   * **Windows 10 / 11 (64-bit):** [`HomeGridBackup_Win10_x64_Setup.exe`](https://github.com/releases/download/win10-x64-latest/HomeGridBackup_Win10_x64_Setup.exe)
+   * **Windows 7 / 10 / 11 (32-bit x86):** [`HomeGridBackup_Win7_x86_Setup.exe`](https://github.com/releases/download/win7-x86-latest/HomeGridBackup_Win7_x86_Setup.exe)
+2. Запустите установщик и откройте **`HomeGridBackup.exe`**.
 3. Для фонового запуска используйте `HomeGridBackup.exe --hidden`, для консольного — `HomeGridBackup.exe --cli`.
 
 ### 2. Ubuntu / Debian / Linux (64-bit x86_64)
-1. Скачайте **`homegrid-backup-ubuntu-x86_64.7z`** со страницы **Releases** и распакуйте:
+1. Скачайте **[`homegrid-backup-ubuntu-x86_64.7z`](https://github.com/releases/download/ubuntu-x64-latest/homegrid-backup-ubuntu-x86_64.7z)** и распакуйте:
    ```bash
    7z x homegrid-backup-ubuntu-x86_64.7z
    chmod +x homegrid-backup install_shortcut.sh
@@ -44,16 +46,20 @@
 
 ### 3. MX Linux / Debian / Старые ПК (32-bit i386 / i686)
 Специальная сборка на базе `glibc 2.27` с поддержкой процессоров `i686` без AVX, совместимая с **MX Linux 32-bit**, **antiX**, **Debian 10+**, **Ubuntu 18.04+**, **Puppy Linux**:
-1. Скачайте **`homegrid-backup-linux-i386-legacy.7z`** со страницы **Releases** и распакуйте:
+1. Скачайте **[`homegrid-backup-linux-i386-legacy.7z`](https://github.com/releases/download/linux-32bit-latest/homegrid-backup-linux-i386-legacy.7z)** и распакуйте:
    ```bash
    7z x homegrid-backup-linux-i386-legacy.7z
-   chmod +x homegrid-backup install_shortcut.sh
-   ./homegrid-backup
+   chmod +x install.sh
+   ./install.sh
    ```
 
-### 4. Запуск из исходного кода (Python 3.8+)
+### 4. macOS (Intel x86_64)
+1. Скачайте образ **[`HomeGridBackup_macOS_Intel.dmg`](https://github.com/releases/download/macos-intel-latest/HomeGridBackup_macOS_Intel.dmg)** (или архив **[`HomeGridBackup_macOS_Intel.7z`](https://github.com/releases/download/macos-intel-latest/HomeGridBackup_macOS_Intel.7z)**).
+2. Откройте образ и запустите `Install HomeGridBackup.command`.
+
+### 5. Запуск из исходного кода (Python 3.8+)
 ```bash
-git clone https://github.com
+git clone https://github.com.git
 cd HomeGridBackup
 python3 main.py --gui
 ```

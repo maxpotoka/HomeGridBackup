@@ -17,7 +17,7 @@
 [Setup]
 AppId={{6B2F3E1A-4C7D-4E8B-9F21-HGB000000001}
 AppName=HomeGrid Backup
-AppVersion={#AppVersion}
+AppVersion=4.41.55
 AppPublisher=HomeGrid
 AppPublisherURL=https://github.com/maxpotoka/HomeGridBackup
 DefaultDirName={localappdata}\Programs\{#AppDirName}
