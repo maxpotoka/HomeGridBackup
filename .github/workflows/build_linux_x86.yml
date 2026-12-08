@@ -110,7 +110,7 @@ jobs:
             --include-package=gui \
             --include-module=pystray \
             --include-module=pystray._xorg \
-            --include-package=Xlib \ \ \
+            --include-package=Xlib \
             --include-package=PIL --include-package=zstandard \
             --include-package-data=pystray \
             --include-package-data=PIL \
