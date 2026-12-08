@@ -238,7 +238,7 @@ def _backup_stage1_prepare(engine,raw_url,force_skip):
 			_fr0=shutil.disk_usage(b).free
 			if _fr0<_est_b:raise RuntimeError(f"\u041d\u0435\u0434\u043e\u0441\u0442\u0430\u0442\u043d\u044c\u043e \u0432\u0456\u043b\u044c\u043d\u043e\u0433\u043e \u043c\u0456\u0441\u0446\u044f \u043d\u0430 \u0434\u0438\u0441\u043a\u0443 ({_fr0/1048576.:.1f} \u041c\u0411, \u043f\u043e\u0442\u0440\u0456\u0431\u043d\u043e ~{_est_b/1048576.:.0f} \u041c\u0411).")
 	except RuntimeError:raise
-	except Exception:0
+	except Exception as _de1:A.log(f'Попередження: не вдалося перевірити вільне місце на диску ({b}): {_de1}',_E)
 	A.set_progress(_D,'Запит на підготовку резервної копії...');_fmt_used,L,D,V=_prepare_export(A,C)
 	for _w409 in range(1,5):
 		if L!=409:break
@@ -440,11 +440,11 @@ def _check_archive_size(engine,new_path,size_bytes,min_ratio=None):
 			try:_desktop_notify(_n,msg)
 			except Exception:pass
 			return False
-	except Exception:pass
+	except Exception as _ce:engine.log(f'Попередження: помилка перевірки розміру архіву (ротацію пропущено): {_ce}',_E);return False
 	return True
 def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 	AQ='archive_download';AP='download_url';u='timeout';a=bdir;Z=job_id;S=operation_id;R='ready';I=srv;C=srv_label;A=engine;A.log(f"Збірка архіву на сервері {C}...",_H);E='';b=time.time();T={'db':_C,_h:_C,_x:_C,'history':_C,_b:_C,_i:_C,_c:_C};H=0;U=0;J=0;v=1.5
-	_pk=0;_lost=False;_rst=0
+	_pk=0;_lost=False;_rst=0;_pk_prev_b=0;_pk_prev_t=0.0
 	while _A:
 		time.sleep(v);B,h,c,B,w,B=invoke_http(f"{I}/api/migration/export/status?job_id={Z}",A.state,timeout=45.)
 		if not c or not c.strip():
@@ -486,17 +486,44 @@ def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 				if not Z:raise RuntimeError(f"Сервер не створив нове завдання експорту: {K[:140]}")
 				E='';continue
 			raise RuntimeError(f"Сервер {C} перервав збірку архіву: {d}")
-		A1=int(D.get('progress',0));F=D.get('phase')or'working';v=1.5 if F in(_h,R)else 4. if F in(_c,_i)else 2.5;H=D.get('total_bytes',0)or 0;j=D.get('processed_bytes',0)or 0;_raw_b=D.get('raw_bytes')or D.get('uncompressed_bytes')or 0;_pk=max(_pk,_raw_b,H,j)
+		A1=int(D.get('progress',0));F=D.get('phase')or'working';v=1.5 if F in(_h,R)else 4. if F in(_c,_i)else 2.5;_raw_b=int(D.get('raw_bytes')or D.get('uncompressed_bytes')or D.get('raw_size')or 0);H=int(D.get('total_bytes')or D.get('bytes_total')or D.get('size_bytes')or _raw_b or 0);j=int(D.get('processed_bytes')or D.get('bytes_processed')or D.get('packed_bytes')or D.get('current_bytes')or D.get('written_bytes')or D.get('archive_bytes')or 0)
+		if j<=0 and H>0 and 0<A1<=100:j=int(H*A1/100)
+		_pk=max(_pk,_raw_b,H,j)
 		if F!=E:
 			if E:V=max(_C,time.time()-b);T['db'if('db'in str(E).lower()or'connect'in str(E).lower())else'history'if('history'in str(E).lower()or'device'in str(E).lower())else(E if E in T else _b)]+=V;_record_cloud_event(A,S,_J,stage=f"server_{E}",duration_sec=V)
-			E=F;b=time.time();_record_cloud_event(A,S,_M,stage=f"server_{F}");A.log(f"Етап сервера ({C}): {pretty_phase(F)}",_H)
-		W=max(.05,time.time()-b)
-		if j>0 and W>.25:A2=j/1048576./W;A.live_pack_mbs=round(A2,2)
-		if A1>0:A.live_pack_pct=float(min(99,A1))
-		if H>0:A2=j/1048576./W if j>0 and W>.25 else _C;_eta_s=int(round((H-j)/1048576./A2))if(A2>.05 and H>j)else 0;_eta_t=(f', ~{_eta_s} ' + ('\u0441' if A.state.get(_R,_S)=='uk' else 's') if _eta_s>0 else '');AT=f", {A2:.1f} МБ/с"if A2>.05 else'';A3=f" ({j/1048576:.1f}/{H/1048576:.1f} МБ{AT}{_eta_t})"
+			E=F;b=time.time();_pk_prev_b=0;_pk_prev_t=b;_record_cloud_event(A,S,_M,stage=f"server_{F}");A.log(f"Етап сервера ({C}): {pretty_phase(F)}",_H)
+		_now_pk=time.time();W=max(.05,_now_pk-b);_is_hist=('history'in str(F).lower()or'device'in str(F).lower()or'smart'in str(F).lower());_has_sz=(H>0 and not _is_hist)
+		if _has_sz and j>0 and W>.2:
+			if _pk_prev_t>0 and j>_pk_prev_b and (_now_pk-_pk_prev_t)>=.25:_inst=(j-_pk_prev_b)/1048576./(_now_pk-_pk_prev_t);A2=_inst if A.live_pack_mbs<=0 else(.45*_inst+.55*A.live_pack_mbs)
+			else:A2=j/1048576./W
+			A.live_pack_mbs=round(A2,2);_pk_prev_b=j;_pk_prev_t=_now_pk
+		_est_mb=(_pk/1048576.)if _pk>0 else(float(getattr(A,'_est_pack_mb',0)or 0))
+		if _est_mb<=0:
+			try:_sc_c,_sc_m,_=A.get_storage_stats();_est_mb=(_sc_m/_sc_c)if(_sc_c>0 and _sc_m>0)else 170.0;A._est_pack_mb=_est_mb
+			except Exception:_est_mb=170.0
+		if F==_x:
+			_cp=float(min(25,int(A1*0.25)))if A1>0 else min(25.0,round(W*4.0,1))
+			A.live_pack_pct=max(A.live_pack_pct,_cp)
+		elif _is_hist:
+			_hp=float(25+min(15,int(A1*0.15)))if A1>0 else min(40.0,round(max(25.0,A.live_pack_pct)+1.5,1))
+			A.live_pack_pct=max(A.live_pack_pct,_hp)
+		elif F==_i:
+			_pp_stage=min(96,max(5,int(A1)))if(A1>0 and A1<99)else min(95,max(5,int(100.0*(1.0-1.0/(1.0+W/12.0)))))
+			A.live_pack_pct=round(max(40.0,40.0+_pp_stage*0.56),1)
+			if not(_has_sz and j>0)and W>.3:A.live_pack_mbs=round(max(0.5,min(95.0,(_est_mb*(_pp_stage/100.0))/W)),1)
+		elif A1>0:A.live_pack_pct=max(A.live_pack_pct,float(min(95,A1)))
+		if _has_sz:A2=j/1048576./W if j>0 and W>.25 else _C;_eta_s=int(round((H-j)/1048576./A2))if(A2>.05 and H>j)else 0;_eta_t=(f', ~{_eta_s} ' + ('\u0441' if A.state.get(_R,_S)=='uk' else 's') if _eta_s>0 else '');AT=f", {A2:.1f} МБ/с"if A2>.05 else'';A3=f" ({j/1048576:.1f}/{H/1048576:.1f} МБ{AT}{_eta_t})"
 		else:A3=''
 		A4=A.state.get(_R,_S);A5=f"{W:.1f} {'с'if A4=='uk'else's'}"if W<60 else format_duration(W,A4).partition(' (').__getitem__(0)
-		if F==_c or'history'in str(F).lower()or'device'in str(F).lower():A.set_progress(_D,f"[{C}] {pretty_phase(F)} ({A5})...")
+		_icnt=int(D.get('processed_items')or D.get('items_done')or D.get('devices_done')or D.get('processed_records')or(j if(H<=0 and _is_hist and j>0)else 0)or 0);_itot=int(D.get('total_items')or D.get('items_total')or D.get('devices_total')or D.get('total_records')or 0);_ilbl=(' зап.'if A4=='uk'else' items');_isuf=(f' • {_icnt}/{_itot}{_ilbl}'if(_icnt>0 and _itot>0)else(f' • {_icnt}{_ilbl}'if _icnt>0 else''))
+		if F==_i and H<=0:
+			_pp_s=min(96,max(5,int(A1)))if(A1>0 and A1<99)else min(95,max(5,int(100.0*(1.0-1.0/(1.0+W/12.0)))))
+			_spd_s=f", ~{A.live_pack_mbs:.1f} {'МБ/с'if A4=='uk'else'MB/s'}"if A.live_pack_mbs>0 else''
+			A.set_progress(_pp_s,f"[{C}] {pretty_phase(F)}: ~{_pp_s}% ({A5}{_spd_s})...")
+		elif F==_c or _is_hist or H<=0:
+			_ipct=max(1,min(99,int(_icnt*100/_itot)))if(_is_hist and _icnt>0 and _itot>0)else _D
+			_plbl=f": {_ipct}%"if _ipct is not _D else""
+			A.set_progress(_ipct,f"[{C}] {pretty_phase(F)}{_plbl} ({A5}{_isuf})...")
 		elif F!=R and D.get(R)is not _A:AU=f": {A1}%"if A1>0 else f" ({A5})";_p_srv=max(1,min(100,int(A1)))if A1>0 else _D;A.set_progress(_p_srv,f"[{C}] {pretty_phase(F)}{AU}{A3}")
 		if F==R or D.get(R)is _A:
 			H=int(D.get('archive_bytes')or D.get('compressed_bytes')or D.get('file_size')or D.get('archive_size')or H or 0)
@@ -505,17 +532,17 @@ def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 		if D.get(_G)==_X or F==_X:raise RuntimeError(f"Сервер {C} повідомив про помилку під час створення архіву!")
 	try:
 		_need_b=int(H*2)if H>0 else 268435456
-		if shutil.disk_usage(k).free<_need_b:
+		if shutil.disk_usage(a).free<_need_b:
 			from core.gfs import apply_gfs_cleanup as _pre_ac,compute_gfs_plan as _pre_ad
 			_,_,_pre_del=_pre_ad(A.state)
 			if _pre_del:
 				_pre_rm,_,_=_pre_ac(A,skip_prompt=bool(SILENT_MODE),sync_cloud=_B)
 				if _pre_rm>0:time.sleep(0.5);A._archive_snapshot_cache_time=0;A._chart_rev=getattr(A,'_chart_rev',0)+1
 				if _pre_rm<=0:raise RuntimeError("\u0420\u0435\u0437\u0435\u0440\u0432\u043d\u0435 \u043a\u043e\u043f\u0456\u044e\u0432\u0430\u043d\u043d\u044f \u0441\u043a\u0430\u0441\u043e\u0432\u0430\u043d\u043e: \u043d\u0435 \u0437\u0432\u0456\u043b\u044c\u043d\u0435\u043d\u043e \u043c\u0456\u0441\u0446\u0435 \u043d\u0430 \u0434\u0438\u0441\u043a\u0443.")
-			_fr_b=shutil.disk_usage(k).free
+			_fr_b=shutil.disk_usage(a).free
 			if _fr_b<_need_b:raise RuntimeError(f"\u041d\u0435\u0434\u043e\u0441\u0442\u0430\u0442\u043d\u044c\u043e \u0432\u0456\u043b\u044c\u043d\u043e\u0433\u043e \u043c\u0456\u0441\u0446\u044f \u043d\u0430 \u0434\u0438\u0441\u043a\u0443 ({_fr_b/1048576.:.1f} \u041c\u0411).")
 	except RuntimeError:raise
-	except Exception:0
+	except Exception as _de2:A.log(f'Попередження: не вдалося перевірити місце на диску ({a}): {_de2}',_E)
 	A7=format_backup_dt(datetime.now());_ext='.zip'if _archive_fmt(A.state,I)=='zip'else'.tar.zst';M=os.path.join(a,f"hgb_{A7}{_ext}");A8=1
 	while os.path.exists(M):M=os.path.join(a,f"hgb_{A7}_{A8}{_ext}");A8+=1
 	import tempfile as AV;A9=_B;k=a;AA=not bool(A.state.get(_O,_A))and bool(A.state.get(_T))and bool((A.state.get(_K)or'').strip())
@@ -525,7 +552,7 @@ def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 		except OSError:AB=0
 		AW=int(H*1.25)+104857600 if H>0 else 536870912
 		if not _is_slow_or_cloud_path(l)and AB>=AW:k=os.path.join(l,_y);os.makedirs(k,exist_ok=_A);A9=_A;A.log('Спершу завантажу та перевірю у тимчасову локальну папку, а потім перенесу у папку призначення.',_E);AX='увімкнено тільки мережеву папку'if AA else'папка знаходиться у хмарному або мережевому сховищі';A.log(f"Режим ({AX}): спершу завантажу та перевірю у тимчасовій папці на SSD, а потім перенесу в папку призначення.",_E)
-	m=os.path.join(k,os.path.basename(M))if A9 else M;G=m+'.part';AC=A.state['client_token']or DEFAULT_TOK;AY=A.state[_P];AZ=D.get('download_token')or AC;n=f"{I}{D[AP]}"if D.get(AP)else f"{I}/api/migration/export?_t={int(time.time()*1000)}&job_id={Z}&_download_token={AZ}";from core.network import set_socket_buffer_kb as Aa;Aa(64);_flbl=_archive_fmt(A.state,I).upper();_cm_mb=int(A.state.get('dl_chunk_mb',128)or 0);_cm_b=(_cm_mb*1048576)if(_cm_mb>0 and H>_cm_mb*1048576)else 0;_cm_lbl=f'\u043a\u0443\u0441\u043a\u0430\u043c\u0438 \u043f\u043e {_cm_mb} \u041c\u0411'if A.state.get(_R,_S)=='uk'else f'{_cm_mb} MB chunks';_cm_tag=(f' ({_cm_lbl})'if _cm_b>0 else'');A.log(f'\u0417\u0430\u0432\u0430\u043d\u0442\u0430\u0436\u0435\u043d\u043d\u044f \u0430\u0440\u0445\u0456\u0432\u0443 {_flbl} \u0437 {C}{_cm_tag}...',_H);Al=time.time();_record_cloud_event(A,S,_M,stage=AQ);o=float(H)if H>0 else _C;N=7;AD=10,15,20,25,25,25;_saved_r=(D.get('sha256')or'').strip().lower();_dl_base=0
+	m=os.path.join(k,os.path.basename(M))if A9 else M;G=m+'.part';AC=A.state['client_token']or DEFAULT_TOK;AY=A.state[_P];AZ=D.get('download_token')or AC;n=f"{I}{D[AP]}"if D.get(AP)else f"{I}/api/migration/export?_t={int(time.time()*1000)}&job_id={Z}&_download_token={AZ}";from core.network import set_socket_buffer_kb as Aa;Aa(64);_flbl=_archive_fmt(A.state,I).upper();_cm_mb=int(A.state.get('dl_chunk_mb',0)or 0);_cm_b=(_cm_mb*1048576)if(_cm_mb>0 and H>_cm_mb*1048576)else 0;_cm_lbl=f'\u043a\u0443\u0441\u043a\u0430\u043c\u0438 \u043f\u043e {_cm_mb} \u041c\u0411'if A.state.get(_R,_S)=='uk'else f'{_cm_mb} MB chunks';_cm_tag=(f' ({_cm_lbl})'if _cm_b>0 else'');A.log(f'\u0417\u0430\u0432\u0430\u043d\u0442\u0430\u0436\u0435\u043d\u043d\u044f \u0430\u0440\u0445\u0456\u0432\u0443 {_flbl} \u0437 {C}{_cm_tag}...',_H);Al=time.time();_record_cloud_event(A,S,_M,stage=AQ);o=float(H)if H>0 else _C;N=7;AD=10,15,20,25,25,25;_saved_r=(D.get('sha256')or'').strip().lower();_dl_base=0
 	for O in range(1,N+1):
 		_ex_sz=os.path.getsize(G)if os.path.exists(G)else 0
 		if H>0 and _ex_sz>=H:
@@ -580,7 +607,8 @@ def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 								if not f:break
 								Ae.write(f);e.update(f);Y+=len(f);g=time.time()
 								if g-AG>=1.:
-									AG=g;AJ=Y/1048576.;Ag=max(.001,g-AH);AK=(Y-AI)/1048576./Ag;Q=AK if Q is _D else .35*AK+.65*Q;A.live_dl_mbs=round(Q,2);A.live_dl_pct=float(min(99,int(Y/o*100)))if o>0 else 50.0;AH=g;AI=Y;AL=f'{Q:.2f} \u041c\u0411/\u0441'if Q>=1. else f'{Q*1024:.0f} \u041a\u0411/\u0441';AM=(f" [\u0447\u0430\u0441\u0442\u0438\u043d\u0430 {_cur_part}/{_tot_parts}]"if _cm_b>0 else'')+(f" [\u0441\u043f\u0440\u043e\u0431\u0430 {O}/{N}]"if O>1 else'')
+									_uk_d=(A.state.get(_R,_S)=='uk');_p_w='частина'if _uk_d else'part';_a_w='спроба'if _uk_d else'attempt'
+									AG=g;AJ=Y/1048576.;Ag=max(.001,g-AH);AK=(Y-AI)/1048576./Ag;Q=AK if Q is _D else .35*AK+.65*Q;A.live_dl_mbs=round(Q,2);A.live_dl_pct=float(min(99,int(Y/o*100)))if o>0 else 50.0;AH=g;AI=Y;AL=f'{Q:.2f} \u041c\u0411/\u0441'if Q>=1. else f'{Q*1024:.0f} \u041a\u0411/\u0441';AM=(f" [{_p_w} {_cur_part}/{_tot_parts}]"if _cm_b>0 else'')+(f" [{_a_w} {O}/{N}]"if O>1 else'')
 									if o>0:Ah=min(99,int(Y/o*100));Ai,Aj=(1,99);A.set_progress(Ai+int(Ah*(Aj/1e2)),f"\u0417\u0430\u0432\u0430\u043d\u0442\u0430\u0436\u0435\u043d\u043d\u044f{AM}: {AJ:.1f}/{o/1048576.:.1f} \u041c\u0411 | \u0428\u0432\u0438\u0434\u043a\u0456\u0441\u0442\u044c: {AL}")
 									else:A.set_progress(50,f"\u0417\u0430\u0432\u0430\u043d\u0442\u0430\u0436\u0435\u043d\u043d\u044f{AM}: {AJ:.1f} \u041c\u0411 | \u0428\u0432\u0438\u0434\u043a\u0456\u0441\u0442\u044c: {AL}")
 					if _cm_b==0 or _st_code!=206 or _real_h<=0 or Y>=_real_h:break
@@ -641,17 +669,24 @@ def _pid_alive(pid):
 		os.kill(pid,0);return _A
 	except Exception:return _B
 def _acquire_dest_lock(dest_dir):
-	os.makedirs(dest_dir,exist_ok=_A);lp=os.path.join(dest_dir,'.hgb.lock')
-	if os.path.exists(lp):
+	import tempfile as _tf_l
+	os.makedirs(dest_dir,exist_ok=_A);_h_d=hashlib.md5(os.path.normcase(os.path.abspath(dest_dir)).encode('utf-8')).hexdigest()[:12]
+	for lp in(os.path.join(dest_dir,'.hgb.lock'),os.path.join(_tf_l.gettempdir(),f'hgb_{_h_d}.lock')):
+		if os.path.exists(lp):
+			try:
+				with open(lp,'r',encoding='utf-8')as lf:info=json.loads(lf.read()or'{}')
+				opid=int(info.get('pid',0)or 0);ots=float(info.get('ts',0)or 0)
+				if opid and opid!=os.getpid()and _pid_alive(opid)and(time.time()-ots)<14400:
+					raise RuntimeError(f'\u0423 \u0446\u044e \u043f\u0430\u043f\u043a\u0443 \u0432\u0436\u0435 \u0432\u0438\u043a\u043e\u043d\u0443\u0454\u0442\u044c\u0441\u044f \u0440\u0435\u0437\u0435\u0440\u0432\u043d\u0435 \u043a\u043e\u043f\u0456\u044e\u0432\u0430\u043d\u043d\u044f (PID {opid}).')
+			except RuntimeError:raise
+			except Exception:0
+			try:os.chmod(lp,0o666);os.remove(lp)
+			except OSError:0
 		try:
-			with open(lp,'r',encoding='utf-8')as lf:info=json.loads(lf.read()or'{}')
-			opid=int(info.get('pid',0)or 0);ots=float(info.get('ts',0)or 0)
-			if opid and opid!=os.getpid()and _pid_alive(opid)and(time.time()-ots)<14400:
-				raise RuntimeError(f'\u0423 \u0446\u044e \u043f\u0430\u043f\u043a\u0443 \u0432\u0436\u0435 \u0432\u0438\u043a\u043e\u043d\u0443\u0454\u0442\u044c\u0441\u044f \u0440\u0435\u0437\u0435\u0440\u0432\u043d\u0435 \u043a\u043e\u043f\u0456\u044e\u0432\u0430\u043d\u043d\u044f (PID {opid}).')
-		except RuntimeError:raise
-		except Exception:0
-	with open(lp,'w',encoding='utf-8')as lf:json.dump({'pid':os.getpid(),'ts':time.time()},lf)
-	return lp
+			with open(lp,'w',encoding='utf-8')as lf:json.dump({'pid':os.getpid(),'ts':time.time()},lf)
+			return lp
+		except PermissionError:continue
+	return ''
 def _release_dest_lock(lp):
 	try:
 		if lp and os.path.exists(lp):os.remove(lp)
@@ -758,7 +793,7 @@ def run_backup_task(engine,raw_url=_D,force_skip=_B,skip_cleanup=_B,auto_quiet=_
 		commit_state(A.state)
 		if hasattr(A,AI):A.record_op_event('Успішно',Q,round(D,1),dur_sec=P,started_at=F,finished_at=N)
 		_record_cloud_event(A,C,g,archive=Q,size_mb=D,size_bytes=M,files_count=G,duration_sec=N-F,speed_mbps=D/max(N-F,.001),download_speed_mbps=e,download_duration_sec=O,server_duration_sec=A6,srv_speed_mbps=_sspd,srv_raw_mb=_rmb,server_preparing_sec=Z,server_copying_sec=a,server_processing_sec=c,server_packing_sec=b,server_checking_sec=d,crc_duration_sec=w,sha256_duration_sec=x,mirror_enabled=V,mirror_duration_sec=W,gfs_removed_count=A3,system_info=A7,net_scope=ni.get('scope',''),srv_host=(ni.get('srv_host') or urlparse(k).netloc or ''),os_bit=('32-bit' if _IS_32BIT else '64-bit'),buf_kb=int(A.state.get(_l,64) or 64),srv_conn_est=ni.get('srv_conn_est',''),net_adapter_name=ni.get('desc')or ni.get('name',''),net_adapter_type=ni.get('type',''),net_link_mbps=ni.get('link_mbps',0),net_adapter_label=ni.get('label',''),summary=A8);_sync_cloud_reports(A)
-		if not SILENT_MODE and not h:An,Ao,Ap=A.get_storage_stats();Aq={'file':Q,'srv':k,'size_mb':round(D,2),'files_cnt':G,'ts_start':i,'ts_end':A5,'total_sec':P,'srv_db_sec':adb,'srv_prep_sec':Z,'srv_copy_sec':a,'srv_hist_sec':ah,'srv_proc_sec':c,'srv_pack_sec':b,'srv_chk_sec':d,'dl_sec':O,'buf_kb':int(A.state.get(_l,64)or 64),'spd_mbs':e,'srv_spd_mbs':_sspd,'srv_raw_mb':_rmb,'crc_sec':w,'sha_sec':x,'mir_active':V,'mir_sec':W,'net_active':A1,'net_sec':Ab,'z_cnt':An,'z_mb':Ao,'free_gb':Ap,'old_cnt':A3,'net_scope':ni.get('scope',''),'srv_conn_est':ni.get('srv_conn_est',''),'net_adapter_label':ni.get('label',''),'net_adapter_name':ni.get('desc')or ni.get('name','')};A.ask_modal('backup_report','Звіт про резервне копіювання',json.dumps(Aq,ensure_ascii=_B))
+		if not SILENT_MODE and not h:An,Ao,Ap=A.get_storage_stats();Aq={'file':Q,'srv':k,'size_mb':round(D,2),'files_cnt':G,'ts_start':i,'ts_end':A5,'total_sec':P,'srv_db_sec':adb,'srv_prep_sec':Z,'srv_copy_sec':a,'srv_hist_sec':ah,'srv_proc_sec':c,'srv_pack_sec':b,'srv_chk_sec':d,'dl_sec':O,'buf_kb':int(A.state.get(_l,64)or 64),'spd_mbs':e,'srv_spd_mbs':_sspd,'srv_raw_mb':_rmb,'crc_sec':w,'sha_sec':x,'mir_active':V,'mir_sec':W,'net_active':A1,'net_sec':Ab,'z_cnt':An,'z_mb':Ao,'free_gb':Ap,'old_cnt':A3,'net_scope':ni.get('scope',''),'srv_conn_est':ni.get('srv_conn_est',''),'net_adapter_type':ni.get('type',''),'net_link_mbps':ni.get('link_mbps',0),'net_adapter_label':ni.get('label',''),'net_adapter_name':ni.get('desc')or ni.get('name',''),'srv_lan_transport':getattr(A,'server_lan_transport',''),'srv_lan_interface':getattr(A,'server_lan_interface',''),'srv_net_label':getattr(A,'server_net_label','')};A.ask_modal('backup_report','Звіт про резервне копіювання',json.dumps(Aq,ensure_ascii=_B))
 	except Exception as J:
 		A.exit_code=1;A.log(f"ПОМИЛКА: {J}",_I);from core.i18n import tr as Ar;_desktop_notify(Ar('HomeGrid Backup: помилка',A.state.get(_R,_S)),str(J)[:200]);A.set_pill('\u041f\u043e\u043c\u0438\u043b\u043a\u0430 \u0440\u0435\u0437\u0435\u0440\u0432\u043d\u043e\u0433\u043e \u043a\u043e\u043f\u0456\u044e\u0432\u0430\u043d\u043d\u044f',_I)
 		if hasattr(A,AI):A9=time.time();A.record_op_event('Помилка',str(J),_C,dur_sec=round(A9-F,1),started_at=F,finished_at=A9)

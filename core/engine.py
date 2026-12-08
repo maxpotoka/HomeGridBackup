@@ -186,7 +186,7 @@ class BackupEngine:
 		if not hasattr(A,_I):A.op_history=list(A.state.get(_I)or[])
 		A.op_history.insert(0,D);A.op_history=A.op_history[:25];A.state[_I]=A.op_history;A._chart_rev=(getattr(A,'_chart_rev',0)+1 if status_lbl==_Q else getattr(A,'_chart_rev',0));A._storage_stats_cache_time=_C;A._last_backup_cache_time=_C;A._archive_snapshot_cache_time=_C;A.request_dest_stats_refresh()
 		try:F(A.state)
-		except Exception:0
+		except Exception as _ce:A.log(f'Попередження: не вдалося зберегти історію операцій: {_ce}',_N)
 	def get_last_backup_info(A,force=_B):
 		N='Ще немає створених копій';F=force;from datetime import datetime as O;C=A.state.get(_F,'');G=time.time();P=not F and getattr(A,'_last_backup_cache',_A)is not _A and getattr(A,'_last_backup_cache_dir',_A)==C and getattr(A,'_last_backup_cache_lang',_A)==A.state.get(_E,_H)and G-getattr(A,'_last_backup_cache_time',_C)<12.
 		if P:return A._last_backup_cache

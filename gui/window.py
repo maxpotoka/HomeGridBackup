@@ -844,10 +844,10 @@ class HomeGridApp(DialogsMixin):
 					else:A.lbl_srv_hw.pack_forget()
 				if not A.lbl_srv_logo.winfo_ismapped()and not A.lbl_srv_hw.winfo_ismapped()and A.footer_inv.winfo_ismapped():A.footer_inv.pack_forget()
 			if hasattr(A,'lbl_srv_badge'):
-				T=getattr(A.engine,'diag_net','')or'';U=getattr(A.engine,'diag_ping','')or'';AD_L=getattr(A.engine,'diag_adapter','')or'';m=T,U,AD_L,H
+				T=getattr(A.engine,'diag_net','')or'';U=getattr(A.engine,'diag_ping','')or'';AD_L=getattr(A.engine,'diag_adapter','')or'';SN_L=getattr(A.engine,'server_net_label','')or'';m=T,U,AD_L,SN_L,H
 				if getattr(A,'_last_srv_b_sig',_B)!=m:
 					A._last_srv_b_sig=m;G=A._get_palette()
-					if'ОНЛАЙН'in T:bd_p=[x for x in(AD_L,U)if x];A.var_srv_badge.set(tr(f"● {' | '.join(bd_p)}",C)if bd_p else'● Online');A.lbl_srv_badge.configure(bg=G[_A],fg=G[_K])
+					if'ОНЛАЙН'in T:_ad_full=(f"{AD_L} ({SN_L})"if(AD_L and SN_L)else(SN_L or AD_L));bd_p=[x for x in(_ad_full,U)if x];A.var_srv_badge.set(tr(f"● {' | '.join(bd_p)}",C)if bd_p else'● Online');A.lbl_srv_badge.configure(bg=G[_A],fg=G[_K])
 					elif'ОФЛАЙН'in T:A.var_srv_badge.set('● Offline');A.lbl_srv_badge.configure(bg=G[_A],fg=G[_T])
 			if hasattr(A.engine,'get_last_backup_info')and hasattr(A,'t3_val'):
 				n,V=A.engine.get_last_backup_info();o=n,V,C,H,P
@@ -902,7 +902,7 @@ class HomeGridApp(DialogsMixin):
 						_st_m={'idle':'Очікування'if C=='uk'else'Idle','active':'Активно'if C=='uk'else'Active','done':'Готово'if C=='uk'else'Done','error':'Помилка'if C=='uk'else'Error'}
 						_mv_txt=f'{int(round(_tot_p))}%'if(_is_run or _tot_p>0)else'▶'
 						_ms_txt=('ВИКОНУЄТЬСЯ...'if C=='uk'else'RUNNING...')if _is_run else(('ПОВТОРИТИ БЕКАП'if C=='uk'else'RUN AGAIN')if _tot_p>=100 else('ЗАПУСТИТИ БЕКАП'if C=='uk'else'START BACKUP'))
-						A.gauge_box.configure(bg=_gp[_A]);(hasattr(A,'gauge_center_box')and A.gauge_center_box.configure(bg=_gp[_A]));A.gauge_pack.set_data(_pk_v,_pk_p,'Стиснення'if C=='uk'else'Packing',_gu,_gp,A._base_fam,_gsz,_s1,_st_m[_s1],'#10b981',20.0);A.gauge_main.set_data(_tot_p,_tot_p,'Загальний'if C=='uk'else'Overall',_el_txt,_gp,A._base_fam,_gmsz,_sm,_ms_txt,'#10b981',val_text=_mv_txt,enabled=(not _is_run));A.gauge_dl.set_data(_dl_v,_dl_p,'Копіювання'if C=='uk'else'Copy/DL',_gu2,_gp,A._base_fam,_gsz,_s2,_st_m[_s2],'#3b82f6',_dl_max,val_text=_dl_vtxt)
+						A.gauge_box.configure(bg=_gp[_A]);(hasattr(A,'gauge_center_box')and A.gauge_center_box.configure(bg=_gp[_A]));_pk_vtxt=('zstd...'if(_s1=='active'and _pk_v<=0)else _B);A.gauge_pack.set_data(_pk_v,_pk_p,'Стиснення'if C=='uk'else'Packing',''if _pk_vtxt else _gu,_gp,A._base_fam,_gsz,_s1,_st_m[_s1],'#10b981',20.0,val_text=_pk_vtxt);A.gauge_main.set_data(_tot_p,_tot_p,'Загальний'if C=='uk'else'Overall',_el_txt,_gp,A._base_fam,_gmsz,_sm,_ms_txt,'#10b981',val_text=_mv_txt,enabled=(not _is_run));A.gauge_dl.set_data(_dl_v,_dl_p,'Копіювання'if C=='uk'else'Copy/DL',_gu2,_gp,A._base_fam,_gsz,_s2,_st_m[_s2],'#3b82f6',_dl_max,val_text=_dl_vtxt)
 			X=_W if A.engine.is_running else _Y;Y=_F;t=X,C,H,P
 			if getattr(A,'_last_action_btn_sig',_B)!=t:
 				A._last_action_btn_sig=t

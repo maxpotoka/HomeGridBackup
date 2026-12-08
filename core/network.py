@@ -500,6 +500,17 @@ def fetch_server_inverter_image(engine, srv_url, wait_timeout=0.0):
 						soc_v = bs.get('value_pct') if bs.get('value_pct') is not None else lv.get('soc')
 						bat_v = lv.get('batV')
 						src_t = str(lv.get('modeText') or lv.get('source') or '').strip()
+						_slt = str(sd.get('lan_transport') or '').strip()
+						_sli = str(sd.get('lan_interface') or '').strip()
+						_slip = str(sd.get('lan_local_ip') or '').strip()
+						_tmap = {'wifi': 'Wi-Fi', 'wlan': 'Wi-Fi', 'ethernet': 'Ethernet', 'eth': 'Ethernet', 'usb_tethering': 'USB-tethering', 'rndis': 'USB-tethering', 'hotspot': 'Hotspot'}
+						_tlbl = _tmap.get(_slt.lower(), _slt)
+						_snlbl = f"{_tlbl} • {_sli}" if (_tlbl and _sli) else (_tlbl or _sli)
+						with engine.lock:
+							engine.server_lan_transport = _slt
+							engine.server_lan_interface = _sli
+							engine.server_lan_local_ip = _slip
+							engine.server_net_label = _snlbl
 						pb = sd.get('phone_battery') or {}
 						p_lvl = pb.get('level')
 						p_chg = ' \u26a1' if pb.get('charging') else ''

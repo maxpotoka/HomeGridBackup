@@ -132,6 +132,12 @@ UK_EXACT={B:A for(A,B)in EN_EXACT.items()}
 UK_EXACT[_A]=_A
 _SUBSTR_CACHE.clear()
 _tr_cached.cache_clear()
+EN_SUBSTR=(('• АКБ •','• BAT •'),('частина ','part '),('спроба ','attempt '))+EN_SUBSTR
+_SUBSTR_CACHE.clear()
+_tr_cached.cache_clear()
+EN_SUBSTR=((' зап.',' items'),('• АКБ •','• BAT •'),)+EN_SUBSTR
+_SUBSTR_CACHE.clear()
+_tr_cached.cache_clear()
 
 # patch-id: fix-remaining-en-strings-4.41.18
 EN_SUBSTR=(('Версія програми:','App version:'),('Значок системного трею активовано','System tray icon activated'),('Налаштування програми, тем, масштабу, GFS та Планувальника','Application, Theme, Scale, GFS & Scheduler Settings'))+EN_SUBSTR

@@ -191,7 +191,9 @@ def show_three_tab_stats(dlg, root, engine, p, k, fs, fam, lang, _w, _p):
         bn = state_data.get('bottleneck')
         if isinstance(bn, dict) and bn.get('enabled') and bn.get('text'):
             cm = {'ok': p['green'], 'warn': p['amber'], 'err': p['red']}
-            lbl_bn.configure(text=bn['text'], fg=cm.get(bn.get('level'), p['muted']), wraplength=max(420, (chart_f.winfo_width() or int(860 * k)) - 24))
+            _snl = str(getattr(engine, 'server_net_label', '') or '').strip()
+            _btxt = bn['text'] + ((f"  |  Канал сервера: {_snl}" if lang == 'uk' else f"  |  Server link: {_snl}") if _snl else '')
+            lbl_bn.configure(text=_btxt, fg=cm.get(bn.get('level'), p['muted']), wraplength=max(420, (chart_f.winfo_width() or int(860 * k)) - 24))
             if not lbl_bn.winfo_ismapped(): lbl_bn.pack(anchor='w', fill='x', pady=(0, 4))
         elif lbl_bn.winfo_ismapped(): lbl_bn.pack_forget()
         tv.heading('c1', text=h1)
