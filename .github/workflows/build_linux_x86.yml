@@ -82,7 +82,7 @@ jobs:
           python -m pip install --upgrade "pip<24.2" "setuptools<60" wheel
           python -m pip install --no-cache-dir --only-binary=cffi "cffi==1.15.1"
           python -m pip install --no-cache-dir --no-build-isolation "cryptography==3.3.2"
-          python -m pip install --no-cache-dir \ \
+          python -m pip install --no-cache-dir \
             "nuitka==2.5.9" ordered-set \
             "pystray==0.19.5" "python-xlib==0.33" "pillow<10.5" send2trash
 
