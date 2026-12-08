@@ -1,76 +1,5 @@
-# patch-id: audit-items-1-2-3-5-4.41.47-p2
-# [ФАЙЛ: gui/window.py (v2.87 | 07.12.2026 03:32)]
-# patch-id: bg-disk-ui-and-ver-4.41.46-p2b
-# [ФАЙЛ: gui/window.py (v2.87 | 07.12.2026 03:27)]
-# patch-id: safe-normalize-server-url-port-4.41.45
-# [ФАЙЛ: gui/window.py (v2.86 | 07.12.2026 03:09)]
-# patch-id: fix-macos-chart-modal-period-btns-4.41.34
-# [ФАЙЛ: gui/window.py (v2.85 | 06.12.2026 15:11)]
-# patch-id: fix-py38-fstring-backslash-4.41.33
-# [ФАЙЛ: gui/window.py (v2.84 | 06.12.2026 14:43)]
-# patch-id: sparkline-max-min-dates-4.41.28-p2
-# [ФАЙЛ: gui/window.py (v2.81 | 06.12.2026 13:02)]
-# patch-id: fix-last-box-sha-clip-4.41.26
-# [ФАЙЛ: gui/window.py (v2.81 | 06.12.2026 12:54)]
-# patch-id: move-last-box-to-disk-row-4.41.25
-# [ФАЙЛ: gui/window.py (v2.80 | 06.12.2026 12:52)]
-# patch-id: fix-ent-dir-bind-order-4.41.24
-# [ФАЙЛ: gui/window.py (v2.79 | 06.12.2026 12:49)]
-# patch-id: move-folder-disk-to-bottom-4.41.23
-# patch-id: symmetrical-bottom-gauges-4.41.19
-# patch-id: fix-remaining-en-strings-4.41.18
-# patch-id: fix-footer-akb-watt-en-4.41.17
-# patch-id: fix-dark-start-btn-and-bat-i18n-4.41.16
-# patch-id: center-start-button-distinction-4.41.15
-# patch-id: chart-modal-macos-period-btns-4.41.13
-# patch-id: inline-last-backup-badge-4.41.10
-# patch-id: left-col-log-full-right-chart-4.41.9
-# patch-id: compact-log-taller-chart-4.41.8
-# patch-id: ui-polish-gauges-i18n-4.41.7
-# patch-id: center-balance-layout-4.41.6
-# patch-id: copy-gauge-bytes-parity-4.41.5
-# patch-id: fix-poll-ui-gauge-freeze-4.41.2-p1
-# patch-id: gauge-order-start-first-4.41.1-p1
-# patch-id: responsive-scaled-gauges-4.41-p2
-# patch-id: disk-arc-and-elapsed-sec-4.40-p2
-# patch-id: overall-50-100-large-center-no-pbar-4.39-p1
-# patch-id: center-start-gauge-4.38-fix
-# patch-id: copy-gauge-mbps-4.36.3
-# patch-id: gauge-lan-wan-scale-4.36.1-p2
-# patch-id: connect-fav-and-logo-sync-4.35-p2
-# patch-id: arc-gauge-variant-a-states-4.34-p2
-# patch-id: fix-tooltip-unicode-escapes-4.33.1
-# patch-id: ux-polish-round-btns-sched-4.33-p2
-# patch-id: ux-polish-round-btns-sched-4.33-p1
-# patch-id: fix-sched-pill-and-slow-sweep-4.32.3
-# patch-id: gauge-sweep-and-stable-layout-4.32.2
-# patch-id: arc-gauge-pct-progress-4.32.1-p3
-# patch-id: arc-gauges-pbar-4.32-p3
-# patch-id: macos-chart-fill-parity-4.30.1
-# patch-id: rounded-ui-4.30-p2b
-# patch-id: rounded-ui-4.30-p2a
-# patch-id: fix-footer-inverter-image-4.29.1
-# patch-id: settings-8tabs-4.28
-# [ФАЙЛ: gui/window.py (v2.78 | 04.12.2026 12:30)]
-# patch-id: instant-reflow-on-font-change-4.26
-# [ФАЙЛ: gui/window.py (v2.62 | 01.12.2026 00:20)]
-# patch-id: fix-manual-font-size-4.24
-# patch-id: ui-font-family-4.21
-# patch-id: dashboard-chart-modal-and-restore-spark-cv-4.16.2
-# patch-id: area-chart-period-btns-and-1row-actions-4.16
-# patch-id: footer-logo-subsample-fallback-4.15.1
-# patch-id: window-layout-grid-fix-4.15
-# patch-id: hide-pcloud-status-row-4.13
-# patch-id: py311-fstring-no-backslash-4.11.1
-# patch-id: storage-analytics-chart-polish-4.07
-# patch-id: chart-journal-only-4.05
-# patch-id: hide-inv-img-in-lite-and-en-hw-4.04b
-# patch-id: server-hw-status-ui-4.03b
-# patch-id: server-inverter-image-fix-display-3.93
-# patch-id: server-inverter-image-preview-3.91
-# patch-id: pingpong-and-3stage-1-100-3.83
-# patch-id: disk-gauge-order-2.42
-# [\u0424\u0410\u0419\u041b: gui/window.py (v2.60 | 29.11.2026 12:20) \u2014 \u0413\u041b\u0410\u0412\u041d\u041e\u0415 \u041e\u041a\u041d\u041e HOMEGRIDAPP \u0418 \u0424\u041e\u041d\u041e\u0412\u042b\u0419 \u0426\u0418\u041a\u041b UI]
+# [FILE: gui/window.py (v2.88 | 08.12.2026)]
+# Main HomeGridApp window, responsive gauges, sparkline chart, and UI polling loop.
 _AR='discovered_servers'
 _AQ='dest_rows'
 _AP='\U0001f6e1 \u041f\u0435\u0440\u0435\u0432\u0456\u0440\u043a\u0430 SHA'
@@ -753,7 +682,7 @@ class HomeGridApp(DialogsMixin):
 				for gy in(top_y,(top_y+bot_y)//2,bot_y):A.spark_cv.create_line(pad_l,gy,sw-pad_r,gy,fill=grd_c,width=1)
 				A.spark_cv.create_line(pad_l,top_y,pad_l,bot_y,fill=grd_c,width=1)
 				if _mser:
-					vals=[v for (_,v,_,_)in _mser];_fxy=bool(D.get('chart_fixed_y',_F));_av=[v for (_,v,_,_)in A.engine.get_backup_size_series(limit=0,days=0)]if _fxy else vals;raw_mx=max((_av or vals)+[1.0]);step_u=50.0 if raw_mx<=250 else(100.0 if raw_mx<=600 else 250.0);mx=max(step_u,((int(raw_mx)//int(step_u))+1)*step_u)
+					vals=[v for (_,v,_,_)in _mser];_fxy=bool(D.get('chart_fixed_y',_F));_av=[v for (_,v,_,_)in A.engine.get_backup_size_series(limit=0,days=0)]if _fxy else vals;raw_mx=max((_av or vals)+[1.0]);raw_mn=0.0 if _fxy else min(_av or vals);_rng=max(1.0,raw_mx-raw_mn);step_u=5.0 if(not _fxy and _rng<=25)else(10.0 if(not _fxy and _rng<=60)else(25.0 if(not _fxy and _rng<=150)else(50.0 if raw_mx<=250 else(100.0 if raw_mx<=600 else 250.0))));y_min=0.0 if(_fxy or raw_mn<=step_u*1.5)else max(0.0,((int(raw_mn-max(1.0,_rng*0.18))//int(step_u))*step_u));mx=max(y_min+step_u,((int(raw_mx+max(1.0,_rng*0.12))//int(step_u))+1)*step_u);y_span=max(1.0,mx-y_min)
 					n_p=len(_mser);plot_w=max(40,sw-pad_l-pad_r);min_gap=max(62,g*6.5);step_x=max(1,-(-n_p*min_gap//max(60,plot_w)));coords=[];flat=[];last_lx=-999;end_x=pad_l+plot_w
 					_tot_mb=sum(vals);_tr_pct=((vals[-1]-vals[0])/vals[0]*100.0)if(n_p>1 and vals[0]>0)else 0.0
 					_tr_s=(f"{'+'if _tr_pct>=0 else''}{_tr_pct:.0f}%")if n_p>1 else''
@@ -761,7 +690,7 @@ class HomeGridApp(DialogsMixin):
 					if hasattr(A,'var_stat_kpi'):A.var_stat_kpi.set(f"{n_p} {_albl} \u2022 {round(_tot_mb,0):.0f} {u_mb}" + (f" ({_tr_s})"if _tr_s else''))
 					_med_v=sorted(vals)[n_p//2];_max_i=max(range(n_p),key=lambda ix:vals[ix]);_min_i=min(range(n_p),key=lambda ix:vals[ix])
 					for k,(ml,v_mb,det_s,ts_s)in enumerate(_mser):
-						px=pad_l+(plot_w//2 if n_p==1 else int(plot_w*(k/max(1,n_p-1))));py=bot_y-int((bot_y-top_y)*(v_mb/mx))if v_mb>0 else bot_y
+						px=pad_l+(plot_w//2 if n_p==1 else int(plot_w*(k/max(1,n_p-1))));py=bot_y-int((bot_y-top_y)*max(0.0,min(1.0,(v_mb-y_min)/y_span)))if v_mb>0 else bot_y
 						_dv=(v_mb-vals[k-1])if k>0 else None;_dp=(_dv/vals[k-1]*100.0)if(k>0 and vals[k-1]>0 and _dv is not None)else 0.0
 						_dt=(f"{'+'if _dv>=0 else''}{_dv:.1f} {u_mb} ({'+'if _dp>=0 else''}{_dp:.1f}%)")if _dv is not None else''
 						coords.append((px,py));flat.extend((px,py));A._spark_nodes.append((px,py,v_mb,str(ts_s),_dt))
@@ -778,7 +707,7 @@ class HomeGridApp(DialogsMixin):
 						px,py=next(iter(coords));A.spark_cv.create_line(pad_l,py,sw-pad_r,py,fill='#38bdf8',width=2.2)
 					avg_v=sum(vals)/max(1,len(vals))
 					if avg_v>0:
-						avg_y=bot_y-int((bot_y-top_y)*(avg_v/mx))
+						avg_y=bot_y-int((bot_y-top_y)*max(0.0,min(1.0,(avg_v-y_min)/y_span)))
 						A.spark_cv.create_line(pad_l,avg_y,sw-pad_r,avg_y,fill='#0ea5e9'if H==_Z else'#0284c7',dash=(5,4),width=1.2)
 						_atxt=f"~{round(avg_v,1)} {u_mb}";_ay=max(top_y+10,min(bot_y-10,avg_y-9));_aw=max(56,len(_atxt)*6+10);A.spark_cv.create_rectangle(pad_l+5,_ay-7,pad_l+5+_aw,_ay+7,fill=cv_bg,outline=grd_c,width=1);A.spark_cv.create_text(pad_l+9,_ay,text=_atxt,anchor='w',fill='#38bdf8'if H==_Z else'#0369a1',font=(A._base_fam,max(7,g-3),_C))
 					for idx_p,(px,py)in enumerate(coords):
@@ -795,11 +724,13 @@ class HomeGridApp(DialogsMixin):
 							_by=max(top_y+2,_mx_y-21)if _above else min(bot_y-16,_mx_y+7)
 							A.spark_cv.create_rectangle(_bx,_by,_bx+_mw,_by+14,fill=cv_bg,outline=_tcol,width=1)
 							A.spark_cv.create_text(_bx+_mw//2,_by+7,text=_m_txt,fill=_tcol,font=(A._base_fam,max(7,g-3),_C))
+					_mid_v=(mx+y_min)/2.0
 					mx_s=f"{round(mx/1024.0,1)} GB"if mx>=1024 else f"{int(round(mx))} {u_mb}"
-					md_s=f"{round(mx/2048.0,1)} GB"if mx>=2048 else f"{int(round(mx/2))} {u_mb}"
+					md_s=f"{round(_mid_v/1024.0,1)} GB"if _mid_v>=1024 else f"{int(round(_mid_v))} {u_mb}"
+					mn_s='0'if y_min<=0 else(f"{round(y_min/1024.0,1)} GB"if y_min>=1024 else f"{int(round(y_min))} {u_mb}")
 					A.spark_cv.create_text(pad_l-8,top_y,text=mx_s,anchor='e',fill=B_p[_I],font=ax_f)
 					A.spark_cv.create_text(pad_l-8,(top_y+bot_y)//2,text=md_s,anchor='e',fill=B_p[_I],font=ax_f)
-					A.spark_cv.create_text(pad_l-8,bot_y,text='0',anchor='e',fill=B_p[_I],font=ax_f)
+					A.spark_cv.create_text(pad_l-8,bot_y,text=mn_s,anchor='e',fill=B_p[_I],font=ax_f)
 				else:
 					A.spark_cv.create_text(sw//2,(top_y+bot_y)//2,text=('\u041d\u0435\u043c\u0430\u0454 \u0437\u0430\u043f\u0438\u0441\u0456\u0432'if C=='uk'else'No records'),fill=B_p[_I],font=ax_f)
 			if hasattr(A,_AQ):
