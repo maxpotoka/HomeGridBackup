@@ -1,3 +1,4 @@
+# patch-id: perma-links-win-tags-1.0
 name: Build HomeGrid Backup Windows 7 (folder + installer)
 
 on:
@@ -111,6 +112,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
         run: |
+          gh release delete win7-x86-latest --yes --cleanup-tag 2>$null
           $tags = gh release list --limit 100 --json tagName --jq '.[].tagName' | Where-Object { $_ -like '*-win7-x86*' }
           foreach ($t in $tags) { gh release delete $t --yes --cleanup-tag }
 
@@ -118,7 +120,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           token: ${{ secrets.RELEASE_TOKEN || github.token }}
-          tag_name: v${{ steps.meta.outputs.short }}-win7-x86-${{ github.run_number }}
+          tag_name: win7-x86-latest
           name: HomeGrid Backup ${{ steps.meta.outputs.ver }} (Windows 7 x86)
           body: |
             Version ${{ steps.meta.outputs.ver }} (Windows 7 x86)
