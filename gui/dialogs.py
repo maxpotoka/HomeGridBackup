@@ -136,63 +136,67 @@ def _render_report_3stage_bar(dlg, p, d, fam, fs, lang, k_sc):
     t_srv = sum(float(d.get(k) or 0) for k in ('srv_db_sec', 'srv_copy_sec', 'srv_chk_sec', 'srv_hist_sec', 'srv_proc_sec', 'srv_pack_sec', 'srv_sec', 'srv_prep_sec'))
     t_net = float(d.get('dl_sec') or 0)
     t_loc = sum(float(d.get(k) or 0) for k in ('crc_sec', 'ver_sec', 'sha_sec', 'mir_sec', 'net_sec'))
-    t_all = max(0.1, t_srv + t_net + t_loc)
-    box = tk.Frame(dlg, bg=p['card'], bd=1, relief='solid', padx=14, pady=5)
-    box.pack(fill='x', padx=16, pady=(0, 5))
+    tot_all = max(0.1, float(d.get('total_sec') or (t_srv + t_net + t_loc)))
+    t_oth = max(0.0, round(tot_all - t_srv - t_net - t_loc, 1))
+    t_all = max(0.1, t_srv + t_net + t_loc + t_oth)
+    box = tk.Frame(dlg, bg=p['card'], bd=1, relief='solid', padx=14, pady=8)
+    box.pack(fill='x', padx=16, pady=(0, 6))
     hdr_b = tk.Frame(box, bg=p['card'])
-    hdr_b.pack(fill='x', pady=(0, 4))
-    tk.Label(hdr_b, text='\u0420\u043e\u0437\u043f\u043e\u0434\u0456\u043b \u0447\u0430\u0441\u0443' if lang == 'uk' else 'Time distribution', bg=p['card'], fg=p['muted'], font=(fam, max(8, fs - 1), 'bold')).pack(side='left')
-    _tip_lbl = tk.Label(hdr_b, text='', bg=p['card'], fg=p['cyan'], font=(fam, max(8, fs - 1), 'bold'))
+    hdr_b.pack(fill='x', pady=(0, 5))
+    tk.Label(hdr_b, text='РОЗПОДІЛ ЧАСУ' if lang == 'uk' else 'TIME DISTRIBUTION', bg=p['card'], fg=p['muted'], font=(fam, max(8, fs - 1), 'bold')).pack(side='left')
+    _tot_lbl = ('всього ' if lang == 'uk' else 'total ') + format_duration(tot_all, lang).partition(' (').__getitem__(0)
+    _tip_lbl = tk.Label(hdr_b, text=_tot_lbl, bg=p['card'], fg=p['text'], font=(fam, max(8, fs - 1), 'bold'))
     _tip_lbl.pack(side='right')
-    cv = tk.Canvas(box, height=max(18, int(20 * k_sc)), bg=p['log_bg'], highlightthickness=1, highlightbackground=p['border'])
+    cv = tk.Canvas(box, height=max(14, int(16 * k_sc)), bg=p['log_bg'], highlightthickness=0, bd=0)
     cv.pack(fill='x')
     leg = tk.Frame(box, bg=p['card'])
-    leg.pack(fill='x', pady=(4, 0))
-    leg_in = tk.Frame(leg, bg=p['card'])
-    leg_in.pack(anchor='center')
+    leg.pack(fill='x', pady=(6, 0))
     items = [
-        ('\u0421\u0435\u0440\u0432\u0435\u0440' if lang == 'uk' else 'Server', t_srv, '#818cf8'),
-        ('\u041c\u0435\u0440\u0435\u0436\u0430' if lang == 'uk' else 'Network', t_net, '#38bdf8'),
-        ('\u041f\u0435\u0440\u0435\u0432\u0456\u0440\u043a\u0430/\u0434\u0438\u0441\u043a' if lang == 'uk' else 'Verify/Disk', t_loc, '#22c55e'),
+        ('Сервер' if lang == 'uk' else 'Server', t_srv, '#818cf8', 'srv'),
+        ('Мережа' if lang == 'uk' else 'Network', t_net, '#38bdf8', 'net'),
+        ('Перевірка/диск' if lang == 'uk' else 'Verify/Disk', t_loc, '#f59e0b', 'loc'),
+        ('Інше' if lang == 'uk' else 'Other', t_oth, '#64748b', 'oth'),
     ]
-    raw_p = [val / t_all * 100.0 for _, val, _ in items]
+    raw_p = [val / t_all * 100.0 for _, val, _, _ in items]
     pcts = [int(x) for x in raw_p]
     for _ri in sorted(range(len(raw_p)), key=lambda i: raw_p[i] - pcts[i], reverse=True)[:max(0, 100 - sum(pcts))]: pcts[_ri] += 1
-    for idx_l, ((name, val, col), pct) in enumerate(zip(items, pcts)):
+    for idx_l, ((name, val, col, _ct), pct) in enumerate(zip(items, pcts)):
+        if val <= 0 and _ct == 'oth': continue
         dur_s = format_duration(val, lang).partition(' (').__getitem__(0)
-        tk.Label(leg_in, text='\u25a0', bg=p['card'], fg=col, font=(fam, fs, 'bold')).pack(side='left', padx=(0, 3))
-        tk.Label(leg_in, text=f"{name}: {dur_s} ({pct}%)", bg=p['card'], fg=p['text'], font=(fam, max(8, fs - 1))).pack(side='left', padx=(0, 16 if idx_l < len(items) - 1 else 0))
+        tk.Label(leg, text='●', bg=p['card'], fg=col, font=(fam, max(8, fs - 1))).pack(side='left', padx=(0, 3))
+        tk.Label(leg, text=f"{name} {dur_s} ({pct}%)", bg=p['card'], fg=p['text'], font=(fam, max(8, fs - 1))).pack(side='left', padx=(0, 14 if idx_l < len(items) - 1 else 0))
     _segs = []
     def _draw(_e=None):
         _segs.clear()
         if not cv.winfo_exists(): return
         cv.delete('all')
         w_g = max(200, cv.winfo_width())
-        h_g = max(20, cv.winfo_height())
-        act = [(n, v, c) for (n, v, c) in items if v > 0]
+        h_g = max(12, cv.winfo_height())
+        _hi_cat = getattr(cv, '_hi_cat', None)
+        act = [(n, v, c, ct) for (n, v, c, ct) in items if v > 0]
         if not act: return
-        raw_w = [max(6.0, w_g * (v / t_all)) for (_, v, _) in act]
+        raw_w = [max(6.0, w_g * (v / t_all)) for (_, v, _, _) in act]
         sc_w = w_g / max(1.0, sum(raw_w))
         cx = 0.0
-        for idx, ((n, v, c), rw) in enumerate(zip(act, raw_w)):
+        for idx, ((n, v, c, ct), rw) in enumerate(zip(act, raw_w)):
             sw = (w_g - cx) if idx == len(act) - 1 else (rw * sc_w)
             x2 = cx + sw
-            _segs.append((cx, x2, n, v))
-            cv.create_rectangle(cx, 0, x2, h_g, fill=c, outline=p['card'], width=1)
-            pct = int(round(v / t_all * 100)) if idx < len(act) - 1 else max(1, 100 - sum(int(round(x[1] / t_all * 100)) for x in act[:-1]))
-            if sw >= 54:
-                cv.create_text((cx + x2) / 2, h_g / 2, text=f"{pct}%", fill='#0f172a', font=(fam, max(8, fs - 1), 'bold'))
+            _segs.append((cx, x2, n, v, ct))
+            _is_hi = (_hi_cat == ct)
+            cv.create_rectangle(cx, 0, x2 - (2 if idx < len(act) - 1 else 0), h_g, fill=c, outline='#ffffff' if _is_hi else '', width=1 if _is_hi else 0)
             cx = x2
     def _on_mv(ev):
-        for x1, x2, n, v in _segs:
+        for x1, x2, n, v, _ct in _segs:
             if x1 <= ev.x <= x2:
                 ds = format_duration(v, lang).partition(' (').__getitem__(0)
-                _tip_lbl.configure(text=f'{n}: {ds} ({int(round(v / t_all * 100))}%)'); return
-        _tip_lbl.configure(text='')
+                _tip_lbl.configure(text=f'{n}: {ds} ({int(round(v / t_all * 100))}%)', fg=p['cyan']); return
+        _tip_lbl.configure(text=_tot_lbl, fg=p['text'])
     cv.bind('<Motion>', _on_mv)
-    cv.bind('<Leave>', lambda _e: _tip_lbl.configure(text=''))
+    cv.bind('<Leave>', lambda _e: _tip_lbl.configure(text=_tot_lbl, fg=p['text']))
     cv.bind('<Configure>', _draw)
+    cv._redraw_bar = _draw
     dlg.after(30, _draw)
+    return cv
 
 def _build_modal_inv_photo(engine, k_sc, max_h_px):
     raw_b = getattr(engine, 'server_logo_bytes', None)
@@ -288,94 +292,152 @@ class DialogsMixin:
 	def _show_engine_modal_impl(self,m):
 		G='url';F='action';E='pin';D='old_cnt';C='free_gb';B='z_mb';A='z_cnt';import json as _js;fs=self.metrics[_k];lang=self.engine.state.get(_F,_E)
 		if m[_j]=='backup_report':
-			d=_js.loads(m[_D])if isinstance(m.get(_D),str)else{};fam=_A9 if self.engine.state.get(_A8,_S)else self._get_palette().get('font',_N);dlg,p,rep_body=self._make_dialog('\u0420\u0435\u0437\u0435\u0440\u0432\u043d\u0435 \u043a\u043e\u043f\u0456\u044e\u0432\u0430\u043d\u043d\u044f \u0443\u0441\u043f\u0456\u0448\u043d\u043e \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043d\u043e'if lang==_B else'Backup Completed Successfully',800,900,scrollable=_H,min_outer_w=750,min_outer_h=835)
+			d=_js.loads(m[_D])if isinstance(m.get(_D),str)else{};fam=_A9 if self.engine.state.get(_A8,_S)else self._get_palette().get('font',_N);dlg,p,rep_body=self._make_dialog('Звіт про резервне копіювання'if lang==_B else'Backup Report',800,580,scrollable=_H,min_outer_w=750,min_outer_h=500)
 			def _close_rep(_e=_M):
 				try:dlg.destroy()
 				except Exception:0
 				self.engine.submit_modal(_H)
-			dlg.protocol(_A5,_close_rep);tot_s=max(.1,float(d.get('total_sec',.1)));tot_disp=format_duration(tot_s,lang).partition(_s).__getitem__(0);fn_s=d.get(_AA,'backup.zip');sz_s=d.get('size_mb',_T);fc_s=d.get('files_cnt',0);ts_a=d.get('ts_start',_X);ts_b=d.get('ts_end',_X);spd_s=d.get('spd_mbs',_T);t_srv_all=sum(float(d.get(k)or 0)for k in('srv_db_sec','srv_copy_sec','srv_chk_sec','srv_hist_sec','srv_proc_sec','srv_pack_sec','srv_sec','srv_prep_sec'));srv_spd_s=float(d.get('srv_spd_mbs')or 0)or(round(float(sz_s)/t_srv_all,1)if(t_srv_all>0 and float(sz_s or 0)>0)else 0);top_c=tk.Frame(rep_body,bg=p[_A],bd=1,relief=_Y,padx=14,pady=6);top_c.pack(fill=_C,padx=16,pady=(6,4));import ipaddress as _ipa;from urllib.parse import urlparse as _up;srv_raw=str(d.get('srv')or self.engine.state.get(_A3,'')).strip();_h=_up(srv_raw).hostname or srv_raw if srv_raw else''
+			dlg.protocol(_A5,_close_rep);_fit_rep_h=[None];tot_s=max(.1,float(d.get('total_sec',.1)));tot_disp=format_duration(tot_s,lang).partition(_s).__getitem__(0);fn_s=d.get(_AA,'backup.zip');sz_s=float(d.get('size_mb')or 0);raw_s=float(d.get('srv_raw_mb')or 0);fc_s=int(d.get('files_cnt')or 0);ts_a=d.get('ts_start',_X);ts_b=d.get('ts_end',_X);spd_s=float(d.get('spd_mbs')or 0);t_srv_all=sum(float(d.get(k)or 0)for k in('srv_db_sec','srv_copy_sec','srv_chk_sec','srv_hist_sec','srv_proc_sec','srv_pack_sec','srv_sec','srv_prep_sec'));srv_spd_s=float(d.get('srv_spd_mbs')or 0)or(round(sz_s/t_srv_all,1)if(t_srv_all>0 and sz_s>0)else 0)
+			import ipaddress as _ipa;from urllib.parse import urlparse as _up;srv_raw=str(d.get('srv')or self.engine.state.get(_A3,'')).strip();_h=_up(srv_raw).hostname or srv_raw if srv_raw else''
 			try:_is_lan=_ipa.ip_address(_h).is_private or _ipa.ip_address(_h).is_loopback
 			except Exception:_is_lan=_h.endswith('.local')or _h in('localhost',)
-			net_tag=('\u041b\u043e\u043a\u0430\u043b\u044c\u043d\u0430 \u043c\u0435\u0440\u0435\u0436\u0430 / LAN'if _is_lan else'\u0406\u043d\u0442\u0435\u0440\u043d\u0435\u0442 / \u0417\u043e\u0432\u043d\u0456\u0448\u043d\u0456\u0439')if lang==_B else'Local Network / LAN'if _is_lan else'Internet / External';_base_nt=('LAN'if _is_lan else'WAN');_sn_tag=str(d.get('srv_net_label')or'').strip();net_tag=f"{_base_nt} \u2022 {_sn_tag}"if _sn_tag else _base_nt;srv_disp=f"{srv_raw} [{net_tag}]"if srv_raw else _X
+			_sn_tag=str(d.get('srv_net_label')or'').strip();_base_nt=('LAN'if _is_lan else'WAN');net_tag=f"{_base_nt} • {_sn_tag}"if _sn_tag else _base_nt;srv_disp=f"{srv_raw} [{net_tag}]"if srv_raw else _X
+			hero=tk.Frame(rep_body,bg=p[_G]);hero.pack(fill=_C,padx=18,pady=(12,0))
+			_chk_cv=tk.Canvas(hero,width=44,height=44,bg=p[_G],highlightthickness=0,bd=0);_chk_cv.pack(side=_J,padx=(0,12),anchor='n')
+			_chk_cv.create_oval(2,2,42,42,fill='#0a2a20',outline='#2f7d5f',width=1)
+			_chk_cv.create_oval(8,8,36,36,fill='',outline='#12513d',width=1)
+			_chk_cv.create_text(22,22,text='✔',fill='#34d399',font=(fam,fs+5,_I))
+			hdr_txt=tk.Frame(hero,bg=p[_G]);hdr_txt.pack(side=_J,fill=_C,expand=_H)
+			tk.Label(hdr_txt,text=('Резервну копію створено'if lang==_B else'Backup Created Successfully'),bg=p[_G],fg=p[_D],font=(fam,fs+5,_I),anchor=_L).pack(anchor=_L)
 			def _cp_clip(val,lbl_w,orig_t):
 				if not val:return
-				try:self.root.clipboard_clear();self.root.clipboard_append(str(val));lbl_w.configure(text=('✔ Скопійовано! Вставте через Ctrl+V (Cmd+V на macOS)'if lang==_B else'✔ Copied! Paste with Ctrl+V (Cmd+V on macOS)'));dlg.after(1400,lambda:lbl_w.winfo_exists()and lbl_w.configure(text=orig_t))
+				try:self.root.clipboard_clear();self.root.clipboard_append(str(val));lbl_w.configure(text=('✔ Скопійовано!'if lang==_B else'✔ Copied!'));dlg.after(1200,lambda:lbl_w.winfo_exists()and lbl_w.configure(text=orig_t))
 				except Exception:0
-			_fc_part=(f" ({fc_s} \u0444\u0430\u0439\u043b\u0456\u0432)"if lang==_B else f" ({fc_s} files)")if int(fc_s or 0)>0 else''
-			_raw_mb=float(d.get('srv_raw_mb')or 0);_sz_f=float(sz_s or 0);_cmp_part=''
-			if _raw_mb>_sz_f>0:
-				_rat=_raw_mb/_sz_f;_sav=(1.0-_sz_f/_raw_mb)*100.0
-				_cmp_part=(f" \u2022 {_raw_mb:.0f} \u041c\u0411 \u2192 {_rat:.2f}:1 (-{_sav:.1f}%)"if lang==_B else f" \u2022 {_raw_mb:.0f} MB \u2192 {_rat:.2f}:1 (-{_sav:.1f}%)")
-			_fn_t=f"\U0001f4cb {fn_s}";r_fn=tk.Frame(top_c,bg=p[_A]);r_fn.pack(fill=_C,pady=(2,3))
-			lbl_fn=tk.Label(r_fn,text=_fn_t,bg=p[_A],fg=p[_Q],font=(fam,fs+2,_I),cursor=_R,anchor=_L);lbl_fn.pack(side=_J);lbl_fn.bind(_AO,lambda _e:_cp_clip(fn_s,lbl_fn,_fn_t))
-			_sz_disp=(f"{sz_s} \u041c\u0411{_fc_part}{_cmp_part}"if lang==_B else f"{sz_s} MB{_fc_part}{_cmp_part}")
-			tk.Label(r_fn,text=_sz_disp,bg=p[_A],fg=p[_D],font=(fam,fs+1,_I),anchor=_i).pack(side=_K)
-			_sr_t=f"\u0414\u0436\u0435\u0440\u0435\u043b\u043e: {srv_disp}"if lang==_B else f"Source server: {srv_disp}";lbl_sr=tk.Label(top_c,text=_sr_t,bg=p[_A],fg=p[_U]if _is_lan else p[_b],font=(fam,fs+1,_I),cursor=_R,anchor=_g);lbl_sr.pack(anchor=_g,pady=(0,4));lbl_sr.bind(_AO,lambda _e:_cp_clip(srv_raw,lbl_sr,_sr_t))
-			r_in=tk.Frame(top_c,bg=p[_A]);r_in.pack(fill=_C,pady=(1,2));tk.Label(r_in,text='\u0426\u0456\u043b\u0456\u0441\u043d\u0456\u0441\u0442\u044c'if lang==_B else'Integrity',bg=p[_A],fg=p[_O],font=(fam,fs+1)).pack(side=_J);tk.Label(r_in,text='\u2714 CRC32 + SHA-256 \u041f\u0456\u0434\u0442\u0432\u0435\u0440\u0434\u0436\u0435\u043d\u043e'if lang==_B else'\u2714 CRC32 + SHA-256 Verified',bg='#052e16',fg='#4ade80',bd=1,relief=_Y,highlightbackground='#16a34a',highlightthickness=1,font=(fam,fs,_I),padx=10,pady=1).pack(side=_K)
-			_st_l='\u0421\u0442\u0430\u0440\u0442'if lang==_B else'Started';_fn_l='\u0424\u0456\u043d\u0456\u0448'if lang==_B else'Finished';r_tm=tk.Frame(top_c,bg=p[_A]);r_tm.pack(fill=_C,pady=(2,2));r_tm.columnconfigure(1,weight=1);tk.Label(r_tm,text=f"{_st_l}:  {ts_a}",bg=p[_A],fg=p[_O],font=(fam,fs+1)).grid(row=0,column=0,sticky=_L);tk.Label(r_tm,text=tot_disp,bg=p[_A],fg='#34d399',font=(fam,fs+5,_I),anchor=_g).grid(row=0,column=1);tk.Label(r_tm,text=f"{_fn_l}:  {ts_b}",bg=p[_A],fg=p[_O],font=(fam,fs+1)).grid(row=0,column=2,sticky=_i);_render_report_3stage_bar(rep_body,p,d,fam,fs,lang,self.metrics[_a]);mid_c=tk.Frame(rep_body,bg=p[_A],bd=1,relief=_Y,padx=14,pady=6);mid_c.pack(fill=_C,padx=16,pady=(0,6));mid_c.columnconfigure(0,weight=1);raw_stages=([('Підключення до бази даних:'if lang==_B else'Server database connection:',d.get('srv_db_sec',_T),p[_Q])]if float(d.get('srv_db_sec',0)or 0)>0 else[])+[('Збір та копіювання даних на сервері:'if lang==_B else'Server data collection & copy:',d.get('srv_copy_sec',_T),p[_D]),('Перевірка файлів на сервері:'if lang==_B else'Server file verification:',d.get('srv_chk_sec',_T),p[_D])]+([('Копіювання історії розумних пристроїв:'if lang==_B else'Smart devices history copy:',d.get('srv_hist_sec',_T),p[_Q])]if float(d.get('srv_hist_sec',0)or 0)>0 else[])+[('Обробка на сервері:'if lang==_B else'Processing on server:',d.get('srv_proc_sec',_T),p[_D]),(f'Стиснення та пакування TAR.ZST на сервері ({srv_spd_s} {_AB}):'if lang==_B and srv_spd_s>0 else f'Server TAR.ZST packing ({srv_spd_s} {_AC}):'if srv_spd_s>0 else'Стиснення та пакування TAR.ZST на сервері:'if lang==_B else'Server TAR.ZST archive packing:',d.get('srv_pack_sec',d.get('srv_sec',_T)),p[_D]),('Підготовка та аналіз на сервері:'if lang==_B else'Server preparation & scan:',d.get('srv_prep_sec',_T),p[_D]),(f"Скачування по мережі ({round(float(spd_s or 0)*8.0,1)} Мбіт/с / {spd_s} {_AB}):"if lang==_B else f"Network download ({round(float(spd_s or 0)*8.0,1)} Mbps / {spd_s} MB/s):",d.get('dl_sec',_T),p[_Q]),('Перевірка архіву CRC32 (програма):'if lang==_B else'Local CRC32 integrity check:',d.get('crc_sec',d.get('ver_sec',_T)),p[_D]),('Розрахунок та звірка SHA-256:'if lang==_B else'Local SHA-256 hash verification:',d.get('sha_sec',_T),p[_D])]
-			if d.get('mir_active'):raw_stages.append(('Дзеркальне копіювання:'if lang==_B else'Mirror folder copy:',d.get('mir_sec',_T),p[_U]))
-			if d.get('net_active'):raw_stages.append(('Копіювання у мережеву папку:'if lang==_B else'Network folder copy:',d.get('net_sec',_T),p[_Q]))
-			raw_stages=[(t,v,c)for(t,v,c)in raw_stages if float(v or 0)>0];stages=[(f"{i}. {t}",v,c)for(i,(t,v,c))in enumerate(raw_stages,1)]
-			_slt_l=str(d.get('srv_lan_transport')or'').lower();_cl_t=str(d.get('net_adapter_type')or'').lower();_cl_mb=int(d.get('net_link_mbps')or 0);_spd_v=float(spd_s or 0)
-			_pc_phy_s=f", PHY {_cl_mb} Mbps"if _cl_mb>0 else''
-			_w_coef=(0.35 if _cl_mb<=300 else(0.45 if _cl_mb<=1200 else 0.50))
-			_pc_raw_cap=round(_cl_mb*(_w_coef if _cl_t=='wifi'else 0.93)/8.0,1)if _cl_mb>0 else(45.0 if _cl_t=='wifi'else 116.0)
-			_pc_1g_cap=bool(_cl_t=='wifi'and _pc_raw_cap>116.0)
-			_pc_cap=min(116.0,_pc_raw_cap)if _pc_1g_cap else _pc_raw_cap
-			_pc_lbl=(d.get('net_adapter_label')or('Wi-Fi'if _cl_t=='wifi'else'Ethernet'))+_pc_phy_s+('; 1G port'if _pc_1g_cap else'')
-			_srv_known_phy=False
+			_fn_bg='#141b2b'
+			lbl_fn=tk.Label(hdr_txt,text=f' {fn_s} ',bg=_fn_bg,fg='#a5b4cd',font=(fam,fs,_I),padx=7,pady=2,cursor=_R,anchor=_L);lbl_fn.pack(anchor=_L,pady=(4,5));lbl_fn.bind(_AO,lambda _e:_cp_clip(fn_s,lbl_fn,f' {fn_s} '))
+			_comp_pct=round((1.0-sz_s/raw_s)*100,1)if(raw_s>sz_s and sz_s>0)else 0.0
+			_comp_rat=round(raw_s/sz_s,2)if(raw_s>sz_s and sz_s>0)else 0.0
+			_meta_p=[f'{ts_a} → {ts_b}']
+			if fc_s>0:_meta_p.append(f'{fc_s} файлів'if lang==_B else f'{fc_s} files')
+			_sz_m=f'{sz_s} МБ'if lang==_B else f'{sz_s} MB'
+			if _comp_rat>1.01:_sz_m+=f' ({int(round(raw_s))} МБ → {_comp_rat}:1)'if lang==_B else f' ({int(round(raw_s))} MB → {_comp_rat}:1)'
+			_meta_p.append(_sz_m)
+			tk.Label(hdr_txt,text='  •  '.join(_meta_p),bg=p[_G],fg=p[_O],font=(fam,max(9,fs-1)),anchor=_L,justify=_J,wraplength=max(420,int(620*self.metrics[_a]))).pack(anchor=_L)
+			_slt_l=str(d.get('srv_lan_transport')or'').lower();_cl_t=str(d.get('net_adapter_type')or'').lower();_cl_mb=int(d.get('net_link_mbps')or 0)
+			_pc_cap=round(_cl_mb*(0.55 if _cl_t=='wifi'else 0.90)/8.0,1)if _cl_mb>0 else(45.0 if _cl_t=='wifi'else 112.0)
+			_pc_lbl=(d.get('net_adapter_label')or('Wi-Fi'if _cl_t=='wifi'else'Ethernet'))
 			if any(x in _slt_l for x in('wifi','wlan')):
-				if _spd_v>12.5:_srv_cap,_srv_lbl,_min_nom=45.0,((_sn_tag+', Wi-Fi 5 / 5 GHz')if _sn_tag else'Wi-Fi 5 (5 GHz)'),12.0
-				else:_srv_cap,_srv_lbl,_min_nom=10.0,((_sn_tag+', Wi-Fi 4 / 2.4 GHz')if _sn_tag else'Wi-Fi 4 (2.4 GHz)'),3.5
-			elif any(x in _slt_l for x in('usb','rndis')):_srv_cap,_srv_lbl,_min_nom=22.0,(_sn_tag or'USB'),4.0
-			else:_srv_cap,_srv_lbl,_min_nom=116.0,(_sn_tag or'Ethernet'),9.0;_srv_known_phy=True
-			if not _is_lan:_ideal_mbs,_min_nom,_bn_side=12.5,0.0,'Internet / WAN'
-			elif _srv_cap<_pc_cap:_ideal_mbs,_bn_side=_srv_cap,(f"\u0441\u0435\u0440\u0432\u0435\u0440 {_srv_lbl} (TCP/HTTP ~{_srv_cap:.0f} \u041c\u0411/\u0441; \u041f\u041a {_pc_lbl})"if lang==_B else f"server {_srv_lbl} (TCP/HTTP ~{_srv_cap:.0f} MB/s; PC {_pc_lbl})")
-			else:_ideal_mbs,_bn_side=_pc_cap,(f"\u0430\u0434\u0430\u043f\u0442\u0435\u0440 \u041f\u041a {_pc_lbl} (TCP/HTTP ~{_pc_cap:.0f} \u041c\u0411/\u0441)"if lang==_B else f"PC {_pc_lbl} (TCP/HTTP ~{_pc_cap:.0f} MB/s)")
-			_eff_pct=min(100,max(1,int(round(_spd_v/max(0.5,_ideal_mbs)*100))))if _spd_v>0 else 0
-			_eff_pfx=''if(_srv_known_phy or _pc_cap<=_srv_cap or not _is_lan)else'~'
-			_low_spd=bool(_is_lan and _spd_v>0 and _min_nom>0 and _spd_v<_min_nom)
-			st_tot=max(.1,sum(float(x[1]or 0)for x in stages))
-			for(idx_r,(lbl_st,val_s,col_st))in enumerate(stages):pct_v=min(100,int(round(float(val_s)/st_tot*100)));_pct_s=f"  ({pct_v}%)"if pct_v>0 else'';is_spd_row=('/\u0441' in lbl_st or 'MB/s' in lbl_st);_is_dl_r=('\u0421\u043a\u0430\u0447\u0443\u0432\u0430\u043d\u043d\u044f \u043f\u043e \u043c\u0435\u0440\u0435\u0436\u0456'in lbl_st or 'Network download'in lbl_st);_row_fg=(p[_b]if(_is_dl_r and _low_spd)else(p[_U]if _is_dl_r else col_st));tk.Label(mid_c,text=lbl_st,bg=p[_A],fg=_row_fg,font=(fam,fs+2,_I)if is_spd_row else(fam,fs+2),anchor=_L).grid(row=idx_r,column=0,sticky=_L,pady=1);tk.Label(mid_c,text=f"{format_duration(val_s,lang).partition(_s).__getitem__(0)}{_pct_s}",bg=p[_A],fg=_row_fg if _is_dl_r else col_st,font=(fam,fs+2,_I),anchor=_i).grid(row=idx_r,column=1,sticky=_i,padx=(12,0),pady=1)
-			if _spd_v>0:
-				_eff_fg=(p[_b]if _low_spd else(p[_U]if _eff_pct>=55 else'#38bdf8'))
-				_u_s='\u041c\u0411/\u0441'if lang==_B else'MB/s'
-				_et_lbl=('\u041c\u0435\u0440\u0435\u0436\u0435\u0432\u0430 \u0435\u0444\u0435\u043a\u0442\u0438\u0432\u043d\u0456\u0441\u0442\u044c'if lang==_B else'Network efficiency')
-				_act_mbps=round(_spd_v*8.0,1);_th_mbps=int(round(_ideal_mbs*8.0))
-				_act_s=(f"{_spd_v:.1f} {_u_s} ({_act_mbps} \u041c\u0431\u0456\u0442/\u0441) \u0444\u0430\u043a\u0442\u0438\u0447\u043d\u043e"if lang==_B else f"{_spd_v:.1f} {_u_s} ({_act_mbps} Mbps) actual")
-				_th_s=(f"\u041c\u0435\u0436\u0430 TCP/HTTP: ~{_ideal_mbs:.0f} {_u_s} (~{_th_mbps} \u041c\u0431\u0456\u0442/\u0441)"if lang==_B else f"TCP/HTTP limit: ~{_ideal_mbs:.0f} {_u_s} (~{_th_mbps} Mbps)")
-				_sub_prefix=('\u26a0 \u041d\u0438\u0436\u0447\u0435 \u043d\u043e\u043c\u0456\u043d\u0430\u043b\u0443 \u2022 'if(_low_spd and lang==_B)else('\u26a0 Below nominal \u2022 'if _low_spd else''))
-				_sub_txt=(f"{_sub_prefix}TCP/HTTP \u2022 {_base_nt} \u2022 \u041e\u0431\u043c\u0435\u0436\u0435\u043d\u043d\u044f: {_bn_side}"if lang==_B else f"{_sub_prefix}TCP/HTTP \u2022 {_base_nt} \u2022 Limit: {_bn_side}")
-				if self.engine.state.get(_A8,_S):
-					_lf=tk.Frame(mid_c,bg=p[_f],bd=1,relief=_Y,padx=10,pady=6)
-					_lf.grid(row=len(stages),column=0,columnspan=2,sticky='ew',pady=(8,2))
-					tk.Label(_lf,text=f"{_et_lbl}: {_eff_pct}% ({_act_s} / {_th_s})",bg=p[_f],fg=_eff_fg,font=(fam,fs,_I),anchor=_L).pack(anchor=_L)
-					tk.Label(_lf,text=_sub_txt,bg=p[_f],fg=p[_O],font=(fam,max(8,fs-1)),anchor=_L,justify=_J,wraplength=640).pack(anchor=_L,pady=(2,0))
-				else:
-					_ec_bg='#0b1324'if p[_A].lower()in('#0f172a','#1e293b','#111827','#0b1120')else p[_c]
-					_trk_c='#1e293b'if _ec_bg=='#0b1324'else p[_P]
-					_ec=tk.Frame(mid_c,bg=_ec_bg,bd=1,relief=_Y,highlightbackground=_eff_fg if _low_spd else p[_P],highlightthickness=1,padx=12,pady=7)
-					_ec.grid(row=len(stages),column=0,columnspan=2,sticky='ew',pady=(6,2))
-					_eb=_ec;_eb.columnconfigure(0,weight=1)
-					tk.Label(_eb,text=_et_lbl,bg=_ec_bg,fg=p[_D],font=(fam,fs+1,_I),anchor=_L).grid(row=0,column=0,sticky=_L)
-					tk.Label(_eb,text=f"{_eff_pfx}{_eff_pct}%",bg=_ec_bg,fg=_eff_fg,font=(fam,fs+3,_I),anchor=_i).grid(row=0,column=1,sticky=_i)
-					_pb_cv=tk.Canvas(_eb,height=8,bg=_ec_bg,highlightthickness=0,bd=0)
-					_pb_cv.grid(row=1,column=0,columnspan=2,sticky='ew',pady=(4,3))
-					def _draw_eff_bar(_ev=None,_cv=_pb_cv,_pct=_eff_pct,_fg=_eff_fg,_trk=_trk_c):
-						_w=max(40,_cv.winfo_width()or 560);_cv.delete('all')
-						_cv.create_rectangle(0,1,_w,7,fill=_trk,outline='')
-						_fw=max(4,int(_w*min(100,max(1,_pct))/100.0))
-						_cv.create_rectangle(0,1,_fw,7,fill=_fg,outline='')
-					_pb_cv.bind('<Configure>',_draw_eff_bar);_pb_cv.after(20,_draw_eff_bar)
-					tk.Label(_eb,text=_act_s,bg=_ec_bg,fg=p[_O],font=(fam,max(8,fs-1)),anchor=_L).grid(row=2,column=0,sticky=_L)
-					tk.Label(_eb,text=_th_s,bg=_ec_bg,fg=p[_O],font=(fam,max(8,fs-1)),anchor=_i).grid(row=2,column=1,sticky=_i)
-					tk.Label(_eb,text=_sub_txt,bg=_ec_bg,fg=_eff_fg if _low_spd else p[_O],font=(fam,max(8,fs-1)),anchor=_L,justify=_J,wraplength=640).grid(row=3,column=0,columnspan=2,sticky=_L,pady=(3,0))
-			bf=tk.Frame(dlg,bg=p[_G]);bf.pack(side=_Z,fill=_C,padx=16,pady=(4,10));bot_c=tk.Frame(dlg,bg=p[_A],bd=1,relief=_Y,padx=14,pady=8);bot_c.pack(side=_Z,fill=_C,padx=16,pady=(0,6));tk.Label(bot_c,text=f"Сховище:  {d.get(A,0)} архівів ({d.get(B,0)} МБ)   •   Вільно:  {d.get(C,0)} ГБ   •   Застарілих GFS:  {d.get(D,0)} шт."if lang==_B else f"Storage:  {d.get(A,0)} archives ({d.get(B,0)} MB)   •   Free:  {d.get(C,0)} GB   •   Outdated GFS:  {d.get(D,0)}",bg=p[_A],fg=p[_O],font=(fam,fs+2),anchor=_L).pack(fill=_C);
+				if spd_s>9.5:_srv_cap,_srv_lbl,_min_nom=45.0,'Wi-Fi 5 GHz',10.0
+				else:_srv_cap,_srv_lbl,_min_nom=9.0,'Wi-Fi 2.4 GHz',2.0
+			elif any(x in _slt_l for x in('usb','rndis')):_srv_cap,_srv_lbl,_min_nom=18.0,'USB',3.0
+			else:_srv_cap,_srv_lbl,_min_nom=112.0,'Ethernet',4.5
+			if not _is_lan:_ideal_mbs,_min_nom,_bn_side=12.5,0.0,'WAN'
+			elif _srv_cap<_pc_cap:_ideal_mbs,_bn_side=_srv_cap,_srv_lbl
+			else:_ideal_mbs,_bn_side=_pc_cap,_pc_lbl
+			_eff_pct=min(100,max(1,int(round(spd_s/max(0.5,_ideal_mbs)*100))))if spd_s>0 else 0
+			_low_spd=bool(_is_lan and spd_s>0 and _min_nom>0 and spd_s<_min_nom)
+			pills_r=tk.Frame(rep_body,bg=p[_G]);pills_r.pack(fill=_C,padx=18,pady=(12,0))
+			def _add_pill(txt,fg_c,bg_c,bd_c):
+				tk.Label(pills_r,text=txt,bg=bg_c,fg=fg_c,bd=0,highlightbackground=bd_c,highlightthickness=1,font=(fam,max(8,fs-1)),padx=9,pady=3).pack(side=_J,padx=(0,6))
+			_add_pill('✔ CRC32 + SHA-256','#7ee2b8','#0b2a22','#1f6f52')
+			if _comp_pct>1.0:_add_pill(('Стиснення'if lang==_B else'Compression')+f' -{_comp_pct}%','#b9c6dc',_fn_bg,p[_P])
+			_add_pill(tot_disp,'#b9c6dc',_fn_bg,p[_P])
+			if spd_s>0:_add_pill(f'{spd_s} {(_AB if lang==_B else _AC)} '+('середня'if lang==_B else'avg'),'#b9c6dc',_fn_bg,p[_P])
+			_fr_v=float(d.get(C,0)or 0);_old_v=int(d.get(D,0)or 0)
+			if _fr_v<5.0 or _old_v>0:
+				r_rk=tk.Frame(rep_body,bg='#231c0a',bd=0,highlightbackground='#6b531d',highlightthickness=1,padx=11,pady=6);r_rk.pack(fill=_C,padx=18,pady=(10,0))
+				_rkp=([f'Мало місця: вільно {_fr_v} ГБ'if lang==_B else f'Low disk space: {_fr_v} GB free']if _fr_v<5.0 else[])+([f'застарілих GFS-архівів: {_old_v}'if lang==_B else f'outdated GFS archives: {_old_v}']if _old_v>0 else[])
+				tk.Label(r_rk,text='⚠  '+'  •  '.join(_rkp),bg='#231c0a',fg='#e7d6a4',font=(fam,max(8,fs-1)),anchor=_L).pack(side=_J)
+				_mg_b=tk.Button(r_rk,text=('Управління'if lang==_B else'Manage'),command=lambda:(_close_rep(),self.root.after(80,self.open_analyze)),bg='#3a2c0c',fg='#fcd34d',bd=0,activebackground='#4a3a12',activeforeground='#fde68a',highlightthickness=0,relief=_Y,font=(fam,max(8,fs-1),_I),padx=10,pady=3,cursor=_R);_mg_b.pack(side=_K)
+			_bar_cv=_render_report_3stage_bar(rep_body,p,d,fam,fs,lang,self.metrics[_a])
+			def _mk_collapse(parent,title,count,start_open):
+				_wrap=tk.Frame(parent,bg=p[_A],bd=1,relief=_Y,padx=14,pady=7);_wrap.pack(fill=_C,padx=18,pady=(8,0))
+				_hdr=tk.Frame(_wrap,bg=p[_A],cursor=_R);_hdr.pack(fill=_C)
+				_ar=tk.Label(_hdr,text='\u25be'if start_open else'\u25b8',bg=p[_A],fg=p[_Q],font=(fam,fs,_I),cursor=_R);_ar.pack(side=_J,padx=(0,6))
+				_tl=tk.Label(_hdr,text=title,bg=p[_A],fg=p[_D],font=(fam,fs,_I),cursor=_R,anchor=_L);_tl.pack(side=_J)
+				_cl=tk.Label(_hdr,text=count,bg=p[_A],fg=p[_O],font=(fam,max(8,fs-1)),cursor=_R)if count else _M
+				if _cl:_cl.pack(side=_J,padx=(6,0))
+				_body=tk.Frame(_wrap,bg=p[_A])
+				_st={'open':bool(start_open)}
+				if start_open:_body.pack(fill=_C,pady=(6,0))
+				def _tg(_e=_M):
+					_st['open']=not _st['open']
+					if _st['open']:_body.pack(fill=_C,pady=(6,0));_ar.configure(text='\u25be')
+					else:_body.pack_forget();_ar.configure(text='\u25b8')
+					dlg.after(30,lambda:_fit_rep_h[0]() if _fit_rep_h[0] else _M)
+				for _w in ([_hdr,_ar,_tl]+([_cl]if _cl else [])):_w.bind(_AO,_tg)
+				return _body
+			raw_stages=([('Підключення до БД'if lang==_B else'Database connection',d.get('srv_db_sec',_T),'srv','')]if float(d.get('srv_db_sec',0)or 0)>0 else[])+[('Збір та копіювання даних'if lang==_B else'Server data collection & copy',d.get('srv_copy_sec',_T),'srv',''),('Перевірка файлів на сервері'if lang==_B else'Server file verification',d.get('srv_chk_sec',_T),'srv','')]+([('Історія розумних пристроїв'if lang==_B else'Smart devices history',d.get('srv_hist_sec',_T),'srv','')]if float(d.get('srv_hist_sec',0)or 0)>0 else[])+[('Обробка на сервері'if lang==_B else'Server processing',d.get('srv_proc_sec',_T),'srv',''),('Упаковка TAR.ZST'if lang==_B else'TAR.ZST packing',d.get('srv_pack_sec',d.get('srv_sec',_T)),'srv',f'{srv_spd_s} {(_AB if lang==_B else _AC)}'if srv_spd_s>0 else''),('Підготовка та аналіз'if lang==_B else'Server preparation',d.get('srv_prep_sec',_T),'srv',''),('Завантаження по мережі'if lang==_B else'Network download',d.get('dl_sec',_T),'net',f'{spd_s} {(_AB if lang==_B else _AC)}'if spd_s>0 else''),('Перевірка CRC32'if lang==_B else'Local CRC32 check',d.get('crc_sec',d.get('ver_sec',_T)),'loc',''),('Перевірка SHA-256'if lang==_B else'Local SHA-256 verification',d.get('sha_sec',_T),'loc','')]
+			if d.get('mir_active'):raw_stages.append(('Дзеркальне копіювання'if lang==_B else'Mirror folder copy',d.get('mir_sec',_T),'loc',''))
+			if d.get('net_active'):raw_stages.append(('Копіювання у мережу'if lang==_B else'Network folder copy',d.get('net_sec',_T),'loc',''))
+			raw_stages=[(t,v,ct,sub)for(t,v,ct,sub)in raw_stages if float(v or 0)>0]
+			mid_c=_mk_collapse(rep_body,('Етапи'if lang==_B else'Stages'),f'({len(raw_stages)})',_S)
+			mid_c.columnconfigure(1,weight=1)
+			def _sync_cat(cat_id):
+				if _bar_cv is not _M and hasattr(_bar_cv,'_redraw_bar'):_bar_cv._hi_cat=cat_id;_bar_cv._redraw_bar()
+			for(idx_r,(lbl_st,val_s,cat_st,sub_st))in enumerate(raw_stages,1):
+				pct_v=min(100,int(round(float(val_s)/tot_s*100)));_pct_s=f'{pct_v}%'if pct_v>0 else''
+				_nb=tk.Label(mid_c,text=str(idx_r),bg=_fn_bg,fg=p[_O],font=(fam,max(8,fs-1),_I),width=2,anchor=_g);_nb.grid(row=idx_r-1,column=0,sticky=_L,padx=(0,8),pady=2)
+				_lf=tk.Frame(mid_c,bg=p[_A]);_lf.grid(row=idx_r-1,column=1,sticky=_L,pady=2)
+				_l1=tk.Label(_lf,text=lbl_st,bg=p[_A],fg=p[_D],font=(fam,fs),anchor=_L);_l1.pack(side=_J)
+				if sub_st:tk.Label(_lf,text=f'  {sub_st}',bg=p[_A],fg=p[_O],font=(fam,max(8,fs-1)),anchor=_L).pack(side=_J)
+				_l2=tk.Label(mid_c,text=format_duration(val_s,lang).partition(_s).__getitem__(0),bg=p[_A],fg=p[_D],font=(fam,fs,_I),anchor=_i);_l2.grid(row=idx_r-1,column=2,sticky=_i,padx=(12,8),pady=2)
+				_l3=tk.Label(mid_c,text=_pct_s,bg=p[_A],fg=p[_O],font=(fam,max(8,fs-1)),width=4,anchor=_i);_l3.grid(row=idx_r-1,column=3,sticky=_i,pady=2)
+				for _w_st in(_nb,_lf,_l1,_l2,_l3):_w_st.bind('<Enter>',lambda _e,c=cat_st:_sync_cat(c));_w_st.bind('<Leave>',lambda _e:_sync_cat(_M))
+			if spd_s>0:
+				net_p=tk.Frame(rep_body,bg=p[_A],bd=1,relief=_Y,padx=13,pady=8);net_p.pack(fill=_C,padx=18,pady=(8,0))
+				_gc=tk.Canvas(net_p,width=50,height=50,bg=p[_A],highlightthickness=0,bd=0);_gc.pack(side=_J,padx=(0,12))
+				_ncol='#f59e0b'if _low_spd else'#34d399'
+				_gc.create_oval(6,6,44,44,outline='#2a3a55',width=5)
+				_gc.create_arc(6,6,44,44,start=90,extent=-359.9*_eff_pct/100.0,style='arc',outline=_ncol,width=5)
+				_gc.create_text(25,19,text=f'{_eff_pct}%',fill=p[_D],font=(fam,fs,_I))
+				_gc.create_text(25,34,text=('від ліміту'if lang==_B else'of limit'),fill=p[_O],font=(fam,max(6,fs-3)))
+				_nf=tk.Frame(net_p,bg=p[_A]);_nf.pack(side=_J,fill=_C,expand=_H)
+				tk.Label(_nf,text=('Ефективність мережі'if lang==_B else'Network efficiency'),bg=p[_A],fg=p[_D],font=(fam,fs-1,_I),anchor=_L).pack(anchor=_L)
+				_lu=_AB if lang==_B else _AC
+				_eff_txt=f'{spd_s} {_lu} '+('із ~'if lang==_B else'of ~')+f'{_ideal_mbs} {_lu}'
+				tk.Label(_nf,text=_eff_txt,bg=p[_A],fg='#b9c6dc',font=(fam,fs-1),anchor=_L).pack(anchor=_L,pady=(2,0))
+				_sub_txt=(f'{net_tag} • {_pc_lbl}'if _pc_lbl else net_tag)
+				tk.Label(_nf,text=_sub_txt,bg=p[_A],fg=p[_O],font=(fam,max(7,fs-2)),anchor=_L).pack(anchor=_L,pady=(1,0))
+			_td_rows=[('Транспорт'if lang==_B else'Transport',net_tag+(f' • {_cl_mb} Mbit'if _cl_mb>0 else''))]
+			if spd_s>0:_td_rows.append(('Середня швидкість'if lang==_B else'Average speed',f'{spd_s} {(_AB if lang==_B else _AC)}'))
+			if srv_spd_s>0:_td_rows.append(('Пакування на сервері'if lang==_B else'Server packing',f'{srv_spd_s} {(_AB if lang==_B else _AC)}'))
+			_td_rows.append(('Сховище'if lang==_B else'Storage',f"{int(d.get(A,0)or 0)} "+(f'архівів • {d.get(B,0)} MB'if lang==_B else f'archives • {d.get(B,0)} MB')))
+			_td_rows.append(('Вільно на диску'if lang==_B else'Free disk space',f'{_fr_v} GB'))
+			if _old_v>0:_td_rows.append(('Застарілі GFS-архіви'if lang==_B else'Outdated GFS archives',str(_old_v)))
+			_td_rows.append(('Цілісність'if lang==_B else'Integrity','CRC32 + SHA-256'))
+			td_b=_mk_collapse(rep_body,('Технічні деталі'if lang==_B else'Technical details'),_M,_S)
+			td_b.columnconfigure(1,weight=1)
+			for _ti,(_tk,_tv)in enumerate(_td_rows):
+				tk.Label(td_b,text=_tk,bg=p[_A],fg=p[_O],font=(fam,max(8,fs-1)),anchor=_L).grid(row=_ti,column=0,sticky=_L,padx=(0,14),pady=1)
+				tk.Label(td_b,text=_tv,bg=p[_A],fg=p[_D],font=(fam,max(8,fs-1),_I),anchor=_L).grid(row=_ti,column=1,sticky=_L,pady=1)
+			sep_f=tk.Frame(dlg,bg=p[_P],height=1);sep_f.pack(side=_Z,fill=_C)
+			bf=tk.Frame(dlg,bg=p[_G]);bf.pack(side=_Z,fill=_C,padx=18,pady=(9,12))
+			def _open_bdir():
+				bdir=str(self.engine.state.get(_p,'')or'').strip()
+				if bdir and os.path.isdir(bdir):
+					import sys,subprocess
+					if sys.platform=='win32':os.startfile(bdir)
+					elif sys.platform=='darwin':subprocess.Popen(['open',bdir])
+					else:subprocess.Popen(['xdg-open',bdir])
+			btn_op_d=tk.Button(bf,text=('📂 Відкрити папку'if lang==_B else'📂 Open Folder'),command=_open_bdir,bg=p[_G],fg='#cdd8ea',bd=1,relief=_Y,highlightthickness=0,activebackground=p[_A],activeforeground=p[_D],font=(fam,fs),padx=13,pady=6,cursor=_R);btn_op_d.pack(side=_J)
 			def _copy_full_rep():
-				_rep_lines=[('HomeGrid Backup \u2014 \u0417\u0432\u0456\u0442 \u043f\u0440\u043e \u0440\u0435\u0437\u0435\u0440\u0432\u043d\u0435 \u043a\u043e\u043f\u0456\u044e\u0432\u0430\u043d\u043d\u044f'if lang==_B else'HomeGrid Backup \u2014 Backup Report'),f"Archive: {fn_s}",f"Server: {srv_disp}",f"Size: {sz_s} MB{_fc_part} | CRC32 + SHA-256 Verified",f"Time: {ts_a} -> {ts_b} (Total: {tot_disp})",'-'*42]+[f"{st_n}: {format_duration(st_v,lang).partition(_s).__getitem__(0)}"for(st_n,st_v,_)in stages]+[f"Storage: {d.get(A,0)} archives ({d.get(B,0)} MB) | Free: {d.get(C,0)} GB | Outdated GFS: {d.get(D,0)}"]
-				try:self.root.clipboard_clear();self.root.clipboard_append('\n'.join(_rep_lines));btn_cp_r.configure(text='✔ Звіт скопійовано. Вставте через Ctrl+V (Cmd+V на macOS)'if lang==_B else'✔ Report copied. Paste with Ctrl+V (Cmd+V on macOS)');dlg.after(1500,lambda:btn_cp_r.winfo_exists()and btn_cp_r.configure(text='\U0001f4cb \u041a\u043e\u043f\u0456\u044e\u0432\u0430\u0442\u0438 \u0437\u0432\u0456\u0442'if lang==_B else'\U0001f4cb Copy Report'))
+				_rep_lines=[('HomeGrid Backup — Звіт'if lang==_B else'HomeGrid Backup — Backup Report'),f'Archive: {fn_s}',f'Server: {srv_disp}',f'Size: {_sz_m} | CRC32 + SHA-256 Verified',f'Time: {ts_a} -> {ts_b} (Total: {tot_disp})','-'*42]+[f'{i}. {t}: {format_duration(v,lang).partition(_s).__getitem__(0)}'for(i,(t,v,_,_))in enumerate(raw_stages,1)]+[f'Storage: {d.get(A,0)} archives ({d.get(B,0)} MB) | Free: {_fr_v} GB | Outdated GFS: {_old_v}']
+				try:self.root.clipboard_clear();self.root.clipboard_append('\n'.join(_rep_lines));btn_cp_r.configure(text=('✔ Скопійовано!'if lang==_B else'✔ Copied!'));dlg.after(1400,lambda:btn_cp_r.winfo_exists()and btn_cp_r.configure(text=('Копіювати звіт'if lang==_B else'Copy Report')))
 				except Exception:0
-			btn_cp_r=tk.Button(bf,text='\U0001f4cb \u041a\u043e\u043f\u0456\u044e\u0432\u0430\u0442\u0438 \u0437\u0432\u0456\u0442'if lang==_B else'\U0001f4cb Copy Report',command=_copy_full_rep,bg=p[_A],fg=p[_Q],bd=1,relief=_Y,font=(fam,fs+1,_I),padx=14,pady=5,cursor=_R);btn_cp_r.pack(side=_J);btn_ok_r=tk.Button(bf,text='\u041e\u041a'if lang==_B else'OK',command=_close_rep,bg=p[_U],fg=p[_v],font=(fam,fs+2,_I),padx=24,pady=5,cursor=_R);btn_ok_r.pack(side=_K);dlg.after(350,lambda:(dlg.bind(_A7,_close_rep),dlg.bind(_AJ,_close_rep),btn_ok_r.focus_set())if dlg.winfo_exists()else _M);self._fit_dialog(dlg);return
+			btn_ok_r=tk.Button(bf,text=('Готово'if lang==_B else'Done'),command=_close_rep,bg='#16b981',fg='#04241a',bd=0,activebackground='#2ee6a6',activeforeground='#04241a',highlightthickness=0,relief=_Y,font=(fam,fs,_I),padx=18,pady=6,cursor=_R);btn_ok_r.pack(side=_K)
+			btn_cp_r=tk.Button(bf,text=('Копіювати звіт'if lang==_B else'Copy Report'),command=_copy_full_rep,bg=p[_G],fg=p[_O],bd=0,activebackground=p['panel'],activeforeground=p[_D],highlightthickness=0,relief=_Y,font=(fam,fs),padx=11,pady=6,cursor=_R);btn_cp_r.pack(side=_K,padx=(0,10))
+			def _resize_rep():
+				try:
+					dlg.update_idletasks()
+					ih=rep_body.winfo_reqheight();fh=bf.winfo_reqheight()
+					w=dlg.winfo_width();w=w if w>300 else int(round(800*self.metrics[_a]))
+					mh=max(320,int(self.metrics['outer_h'])-80);th=min(mh,ih+fh+26)
+					par=getattr(dlg,'_parent_ref',_M)or self.root;x,y=self._calc_parent_center(par,w,th);dlg.geometry(f'{w}x{th}+{x}+{y}')
+				except Exception:0
+			_fit_rep_h[0]=_resize_rep
+			dlg.after(350,lambda:(dlg.bind(_A7,_close_rep),dlg.bind(_AJ,_close_rep),btn_ok_r.focus_set())if dlg.winfo_exists()else _M)
+			self._fit_dialog(dlg);dlg.after(120,_resize_rep);dlg.after(60,lambda:rep_body.master.yview_moveto(0.0)if hasattr(rep_body,'master')and hasattr(rep_body.master,'yview_moveto')else None);return
 		fs=max(10,self.metrics[_k]);fam=self._ui_fam();k=self.metrics[_a]
 		is_lan_dlg=m[_j]=='lan_found';_has_mimg=(m[_j]=='confirm'and bool(getattr(self.engine,'server_logo_bytes',_M)));dlg,p,_=self._make_dialog(m[_AD],680 if is_lan_dlg else(600 if _has_mimg else 520),340 if is_lan_dlg else(245 if _has_mimg else 225))
 		def _done(val):

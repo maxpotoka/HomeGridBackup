@@ -606,9 +606,9 @@ def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 								_rt0=time.perf_counter();f=AF.read(Af);_net_t+=time.perf_counter()-_rt0
 								if not f:break
 								Ae.write(f);e.update(f);Y+=len(f);g=time.time()
-								if g-AG>=1.:
+								if g-AG>=.5:
 									_uk_d=(A.state.get(_R,_S)=='uk');_p_w='частина'if _uk_d else'part';_a_w='спроба'if _uk_d else'attempt'
-									AG=g;AJ=Y/1048576.;Ag=max(.001,g-AH);AK=(Y-AI)/1048576./Ag;Q=AK if Q is _D else .35*AK+.65*Q;A.live_dl_mbs=round(Q,2);A.live_dl_pct=float(min(99,int(Y/o*100)))if o>0 else 50.0;AH=g;AI=Y;AL=f'{Q:.2f} \u041c\u0411/\u0441'if Q>=1. else f'{Q*1024:.0f} \u041a\u0411/\u0441';AM=(f" [{_p_w} {_cur_part}/{_tot_parts}]"if _cm_b>0 else'')+(f" [{_a_w} {O}/{N}]"if O>1 else'')
+									AG=g;AJ=Y/1048576.;Ag=max(.001,g-AH);AK=(Y-AI)/1048576./Ag;Q=AK if Q is _D else .65*AK+.35*Q;A.live_dl_mbs=round(Q,2);A.live_dl_pct=float(min(99,int(Y/o*100)))if o>0 else 50.0;AH=g;AI=Y;AL=f'{Q:.2f} \u041c\u0411/\u0441'if Q>=1. else f'{Q*1024:.0f} \u041a\u0411/\u0441';AM=(f" [{_p_w} {_cur_part}/{_tot_parts}]"if _cm_b>0 else'')+(f" [{_a_w} {O}/{N}]"if O>1 else'')
 									if o>0:Ah=min(99,int(Y/o*100));Ai,Aj=(1,99);A.set_progress(Ai+int(Ah*(Aj/1e2)),f"\u0417\u0430\u0432\u0430\u043d\u0442\u0430\u0436\u0435\u043d\u043d\u044f{AM}: {AJ:.1f}/{o/1048576.:.1f} \u041c\u0411 | \u0428\u0432\u0438\u0434\u043a\u0456\u0441\u0442\u044c: {AL}")
 									else:A.set_progress(50,f"\u0417\u0430\u0432\u0430\u043d\u0442\u0430\u0436\u0435\u043d\u043d\u044f{AM}: {AJ:.1f} \u041c\u0411 | \u0428\u0432\u0438\u0434\u043a\u0456\u0441\u0442\u044c: {AL}")
 					if _cm_b==0 or _st_code!=206 or _real_h<=0 or Y>=_real_h:break
