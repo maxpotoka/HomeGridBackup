@@ -80,7 +80,7 @@ _D=True
 _C='bold'
 _B=None
 _A='panel'
-import os,threading,time,tkinter as tk
+import os,queue,threading,time,tkinter as tk
 from core.backup import run_backup_task
 from core.build_variant import WINDOWS7_CLOUD_SYNC_PREVIEW
 from core.config import BUILD_DATE,DEFAULT_BACKUP_DIR,NO_TRAY,SCRIPT_VER,apply_server_auth,commit_state,get_logs_dir,remove_server_auth,save_server_auth
@@ -92,7 +92,7 @@ from gui.styles import THEMES,UI_SCALE_LABELS,ToolTip,_calc_screen_metrics,apply
 from gui.widgets import ArcGauge,DiskHalfArc,HomeGridToggle,RoundedButton,RoundedPanel,StyledProgressBar
 class HomeGridApp(DialogsMixin):
 	def __init__(A,root,engine):
-		I='<<Cut>>';H='<<Copy>>';G='<<Paste>>';F='break';E='Entry';A.root=root;A.root.withdraw();A.engine=engine;A.metrics=_calc_screen_metrics(root,A.engine.state.get(_h,_i),A.engine.state.get(_m,0));A.last_log_len=0;A._last_log_item=_B;A.last_modal_id=_B;A.hw_notice_shown=_F;A._srv_typing_timer=_B;A._resize_timer=_B;A._last_live_wh=0,0;A._ignore_resize_until=time.time()+1.;A.root.title(f"HomeGrid Backup v{SCRIPT_VER} (\u0432\u0456\u0434 {BUILD_DATE})");B=A.metrics;A.root.geometry(f"{B[_n]}x{B[_o]}+{B['pos_x']}+{B['pos_y']}");A.root.minsize(min(620,B[_n]),min(420,B[_o]));import sys as C,tkinter.font as D;J=set(D.families(A.root))if C.platform.startswith(_d)else set();A._base_fam=_AD if C.platform==_X else next((A for A in('Ubuntu',_AE,_AF,_AG)if A in J),'Sans')if C.platform.startswith(_d)else _A4;A._mono_fam='Menlo'if C.platform==_X else _AH if C.platform.startswith(_d)else _A5;A.F_MAIN=D.Font(root=A.root,family=A._base_fam,size=B[_L]);A.F_BOLD=D.Font(root=A.root,family=A._base_fam,size=B[_L],weight=_C);A.F_SUB=D.Font(root=A.root,family=A._base_fam,size=max(8,B[_L]-1));A.F_CAP=D.Font(root=A.root,family=A._base_fam,size=max(8,B[_L]-2),weight=_C);A.F_TITLE=D.Font(root=A.root,family=A._base_fam,size=B[_L]+4,weight=_C);A.root.protocol('WM_DELETE_WINDOW',A.on_window_close);A.var_srv=tk.StringVar(value=A.engine.state.get(_v,''));A.var_dir=tk.StringVar(value=A.engine.state.get(_R,''));A.var_net_dir=tk.StringVar(value=A.engine.state.get(_j,''));A.var_cloud_path=tk.StringVar(value=A.engine.state.get(_p,_w));A.var_net=tk.StringVar(value='\u041d\u0435 \u043f\u0435\u0440\u0435\u0432\u0456\u0440\u0435\u043d\u043e');A.var_disk=tk.StringVar(value='0 \u0430\u0440\u0445\u0456\u0432\u0456\u0432 (0 \u041c\u0411)');A.var_last_bkp=tk.StringVar(value='\u041f\u0435\u0440\u0435\u0432\u0456\u0440\u043a\u0430...');A.var_last_bkp_sub=tk.StringVar(value='');A.var_strat=tk.StringVar(value='');A.var_stage=tk.StringVar(value=A.engine.stage);A.var_pct=tk.StringVar(value='0%')
+		I='<<Cut>>';H='<<Copy>>';G='<<Paste>>';F='break';E='Entry';A.root=root;A.root.withdraw();A.engine=engine;A._chart_shutdown=_F;A._chart_result_queue=queue.Queue();A.metrics=_calc_screen_metrics(root,A.engine.state.get(_h,_i),A.engine.state.get(_m,0));A.last_log_len=0;A._last_log_item=_B;A.last_modal_id=_B;A.hw_notice_shown=_F;A._srv_typing_timer=_B;A._resize_timer=_B;A._last_live_wh=0,0;A._ignore_resize_until=time.time()+1.;A.root.title(f"HomeGrid Backup v{SCRIPT_VER} (\u0432\u0456\u0434 {BUILD_DATE})");B=A.metrics;A.root.geometry(f"{B[_n]}x{B[_o]}+{B['pos_x']}+{B['pos_y']}");A.root.minsize(min(620,B[_n]),min(420,B[_o]));import sys as C,tkinter.font as D;J=set(D.families(A.root))if C.platform.startswith(_d)else set();A._base_fam=_AD if C.platform==_X else next((A for A in('Ubuntu',_AE,_AF,_AG)if A in J),'Sans')if C.platform.startswith(_d)else _A4;A._mono_fam='Menlo'if C.platform==_X else _AH if C.platform.startswith(_d)else _A5;A.F_MAIN=D.Font(root=A.root,family=A._base_fam,size=B[_L]);A.F_BOLD=D.Font(root=A.root,family=A._base_fam,size=B[_L],weight=_C);A.F_SUB=D.Font(root=A.root,family=A._base_fam,size=max(8,B[_L]-1));A.F_CAP=D.Font(root=A.root,family=A._base_fam,size=max(8,B[_L]-2),weight=_C);A.F_TITLE=D.Font(root=A.root,family=A._base_fam,size=B[_L]+4,weight=_C);A.root.protocol('WM_DELETE_WINDOW',A.on_window_close);A.var_srv=tk.StringVar(value=A.engine.state.get(_v,''));A.var_dir=tk.StringVar(value=A.engine.state.get(_R,''));A.var_net_dir=tk.StringVar(value=A.engine.state.get(_j,''));A.var_cloud_path=tk.StringVar(value=A.engine.state.get(_p,_w));A.var_net=tk.StringVar(value='\u041d\u0435 \u043f\u0435\u0440\u0435\u0432\u0456\u0440\u0435\u043d\u043e');A.var_disk=tk.StringVar(value='0 \u0430\u0440\u0445\u0456\u0432\u0456\u0432 (0 \u041c\u0411)');A.var_last_bkp=tk.StringVar(value='\u041f\u0435\u0440\u0435\u0432\u0456\u0440\u043a\u0430...');A.var_last_bkp_sub=tk.StringVar(value='');A.var_strat=tk.StringVar(value='');A.var_stage=tk.StringVar(value=A.engine.stage);A.var_pct=tk.StringVar(value='0%')
 		if C.platform==_X:A.root.bind_class(E,'<Command-v>',lambda e:e.widget.event_generate(G));A.root.bind_class(E,'<Command-c>',lambda e:e.widget.event_generate(H));A.root.bind_class(E,'<Command-x>',lambda e:e.widget.event_generate(I));A.root.bind_class(E,'<Command-a>',lambda e:(e.widget.select_range(0,_M),F)[1])
 		elif C.platform.startswith(_d):
 			def K(e):
@@ -101,7 +101,7 @@ class HomeGridApp(DialogsMixin):
 				if e.keycode in A:e.widget.event_generate(A[e.keycode]);return F
 				if e.keycode==38:e.widget.select_range(0,_M);return F
 			A.root.bind_class(E,'<KeyPress>',K,add='+')
-		A._setup_native_menubar();A._build_ui();A.apply_theme_and_mode();A.root.deiconify();apply_rounded_window(A.root);A.root.resizable(_D,_D);A.root.minsize(620,420);A.root.update_idletasks();A._last_live_wh=A.root.winfo_width(),A.root.winfo_height();A.engine.log(f"\u0412\u0435\u0440\u0441\u0456\u044f \u043f\u0440\u043e\u0433\u0440\u0430\u043c\u0438: v{SCRIPT_VER} (\u0432\u0456\u0434 {BUILD_DATE})",_e);A.root.after(60,A._apply_window_icon);A.root.bind('<Configure>', A._queue_resize, add='+');A.root.after(300,A._poll_ui);A.root.after(220,A._run_gauge_sweep)
+		A._setup_native_menubar();A._build_ui();A.apply_theme_and_mode();A.root.deiconify();apply_rounded_window(A.root);A.root.resizable(_D,_D);A.root.minsize(620,420);A.root.update_idletasks();A._last_live_wh=A.root.winfo_width(),A.root.winfo_height();A.engine.log(f"\u0412\u0435\u0440\u0441\u0456\u044f \u043f\u0440\u043e\u0433\u0440\u0430\u043c\u0438: v{SCRIPT_VER} (\u0432\u0456\u0434 {BUILD_DATE})",_e);A.root.after(60,A._apply_window_icon);A.root.bind('<Configure>', A._queue_resize, add='+');A.root.after(300,A._poll_ui);A.root.after(220,A._run_gauge_sweep);A.root.after(30,A._pump_chart_results)
 		if hasattr(A.engine,'start_dest_stats_worker'):A.root.after(150,A.engine.start_dest_stats_worker)
 		if A.engine.state.get(_v)and not A.engine.state.get(_a,_F):A.root.after(450,lambda:fetch_server_inverter_image(A.engine,A.engine.state.get(_v,'')))
 		if WINDOWS7_CLOUD_SYNC_PREVIEW and A.engine.state.get(_k):A.root.after(5000,A._retry_pending_cloud_sync)
@@ -261,8 +261,70 @@ class HomeGridApp(DialogsMixin):
 		A.btn_stats=RoundedButton(A.stat_btns,text='\U0001f4ca Local Stats',command=A.open_stats_modal,pady=5,bd=1,relief=_A0,cursor=_G);A.btn_stats.grid(row=0,column=0,sticky=H,padx=(0,3),pady=1)
 		A.btn_cstats=RoundedButton(A.stat_btns,text='\u26a1 Work Speed',command=A.open_cloud_stats_modal,pady=5,bd=1,relief=_A0,cursor=_G);A.btn_cstats.grid(row=0,column=1,sticky=H,padx=3,pady=1)
 		A.btn_ops_hist=RoundedButton(A.stat_btns,text='\U0001f4cb Journal',command=A.open_ops_history,pady=5,bd=1,relief=_A0,cursor=_G);A.btn_ops_hist.grid(row=0,column=2,sticky=H,padx=3,pady=1)
-		A.btn_analyze=RoundedButton(A.stat_btns,text='\u2714 Verify SHA',command=A.open_analyze,pady=5,bd=1,relief=_A0,cursor=_G);A.btn_analyze.grid(row=0,column=3,sticky=H,padx=(3,0),pady=1);A.card_prog=RoundedPanel(A.body,padx=F,pady=E,radius=12);A.card_prog.pack(side=f,fill=D,pady=(E,0));J=tk.Frame(A.card_prog.body);J.pack(fill=D,pady=(0,4));J.columnconfigure(0,weight=1,uniform='prog3');J.columnconfigure(1,weight=0);J.columnconfigure(2,weight=1,uniform='prog3');A.var_sched_info=tk.StringVar(value='');A.lbl_stage=tk.Label(J,width=1,textvariable=A.var_stage,anchor=_J,font=(A._base_fam,B+1,_C));A.lbl_stage.grid(row=0,column=0,sticky='ew',padx=(0,8));A.lbl_sched_info=tk.Label(J,width=1,textvariable=A.var_sched_info,anchor=_J,padx=10,pady=2,bd=0,highlightthickness=1,font=(A._base_fam,max(8,B-1)));A.lbl_sched_info.configure(cursor=_G);A.lbl_sched_info.bind(K,lambda _e:A.open_settings(initial_tab=2));ToolTip(A.lbl_sched_info,'\u041d\u0430\u0442\u0438\u0441\u043d\u0456\u0442\u044c, \u0449\u043e\u0431 \u0432\u0456\u0434\u043a\u0440\u0438\u0442\u0438 \u043d\u0430\u043b\u0430\u0448\u0442\u0443\u0432\u0430\u043d\u043d\u044f \u0440\u043e\u0437\u043a\u043b\u0430\u0434\u0443');A.lbl_sched_info.grid(row=2,column=0,sticky='ew',padx=(0,12),pady=(3,2));_bf_row=tk.Frame(J,bd=0,highlightthickness=0);_bf_row.grid(row=3,column=0,sticky='ew',padx=(0,12),pady=(3,2));A.l_dir=tk.Label(_bf_row,text='Локальна папка:',anchor=_J,font=(A._base_fam,max(8,B-1),_C));A.l_dir.pack(side=_E,padx=(0,5));A.ent_dir=tk.Entry(_bf_row,width=1,textvariable=A.var_dir,font=(A._base_fam,max(8,B-1)),bd=0,highlightthickness=1);A.ent_dir.pack(side=_E,fill=D,expand=_D,ipady=3);A.ent_dir.bind(Q,lambda e:A.save_dir_manual());A.ent_dir.bind(g,lambda e:A.save_dir_manual());A.btn_dir=RoundedButton(_bf_row,text='📂 Обрати',command=A.choose_dir,font=(A._base_fam,max(8,B-1)),padx=8,pady=1,radius=7,bd=1,relief=_A0,highlightthickness=1,cursor=_G);A.btn_dir.pack(side=_E,padx=(5,0));A.var_loc_st=tk.StringVar(value='—');A.lbl_loc_st=tk.Label(J,textvariable=A.var_loc_st);A.btn_open_dir=tk.Button(J,text='↗',command=A.open_backup_folder);A.disk_box=tk.Frame(J,bd=0,highlightthickness=0);A.disk_box.grid(row=4,column=0,sticky='ew',padx=(0,6),pady=(2,0));A.disk_arc=DiskHalfArc(A.disk_box,width=max(76,int(84*A.metrics.get('k',1.))),height=max(44,int(50*A.metrics.get('k',1.))),font_fam=A._base_fam);A.disk_arc.pack(side=_E,padx=(0,6));A.disk_arc.bind(K,lambda _e:A.open_backup_folder());_dh=tk.Frame(A.disk_box,bd=0,highlightthickness=0);_dh.pack(side=_E,padx=(0,4));_dl1=tk.Frame(_dh,bd=0,highlightthickness=0);_dl1.pack(fill=D);A.var_disk_pct=tk.StringVar(value='\u0414\u0438\u0441\u043a: \u2014');A.var_disk_det=tk.StringVar(value='');A.lbl_disk_pct=tk.Label(_dl1,textvariable=A.var_disk_pct,anchor=_J,font=(A._base_fam,max(8,B-1),_C));A.lbl_disk_pct.pack(side=_E,padx=(0,6));A.var_k_size=tk.StringVar(value='0 MB');A.var_k_cnt=tk.StringVar(value='0');A.var_k_free=tk.StringVar(value='\u2014');A.var_k_l1=tk.StringVar(value='Archives size');A.var_k_l2=tk.StringVar(value='Archives');A.var_k_l3=tk.StringVar(value='Free space');A._kpi_w=[];_kl=tk.Label(_dl1,textvariable=A.var_k_l1,font=(A._base_fam,max(8,B-2)));_kl.pack(side=_E,padx=(0,4));_kv=tk.Label(_dl1,textvariable=A.var_k_size,font=(A._base_fam,max(8,B-1),_C));_kv.pack(side=_E);A._kpi_w.append((_dl1,_kv,_kl));A.lbl_disk_det=tk.Label(_dh,textvariable=A.var_disk_det,anchor=_J,font=(A._base_fam,max(8,B-2)));A.lbl_disk_det.pack(fill=D);A.last_box=tk.Frame(A.disk_box,padx=6,pady=2,bd=0,highlightthickness=1);A.last_box.pack(side=_E,fill=D,expand=_D,padx=(4,0));A.last_stripe=tk.Frame(A.last_box,width=3);A.last_stripe.pack(side=_E,fill='y',padx=(0,5));A.last_inner=tk.Frame(A.last_box);A.last_inner.pack(side=_E,fill=D,expand=_D);W=tk.Frame(A.last_inner);W.pack(fill=D);A.t3_cap=tk.Label(W,text='\u041e\u0421\u0422\u0410\u041d\u041d\u0406\u0419:',font=(A._base_fam,max(7,B-2),_C));A.t3_cap.pack(side=_E,padx=(0,4));A.t3_val=tk.Label(W,textvariable=A.var_last_bkp,font=(A._base_fam,max(8,B-1),_C));A.t3_val.pack(side=_E);A.t3_sub=tk.Label(A.last_inner,textvariable=A.var_last_bkp_sub,anchor=_J,font=(A._base_fam,max(7,B-3)));A.t3_sub.pack(fill=D);A.gauge_center_box=tk.Frame(J,bd=0,highlightthickness=0);A.gauge_center_box.grid(row=0,column=1,rowspan=5,padx=14);A.gauge_main=ArcGauge(A.gauge_center_box,title='Загальний',size=146,font_fam=A._base_fam,accent='#10b981',command=A.do_backup);A.gauge_main.pack();A.gauge_box=tk.Frame(J,bd=0,highlightthickness=0);A.gauge_box.grid(row=0,column=2,rowspan=5,sticky='e',padx=(8,4));A.gauge_pack=ArcGauge(A.gauge_box,title='Стиснення',size=144,font_fam=A._base_fam);A.gauge_pack.pack(side=_E,padx=(0,18));A.gauge_dl=ArcGauge(A.gauge_box,title='Копіювання',size=144,font_fam=A._base_fam);A.gauge_dl.pack(side=_E);ToolTip(A.gauge_pack,'\u0428\u0432\u0438\u0434\u043a\u0456\u0441\u0442\u044c \u0441\u0442\u0438\u0441\u043d\u0435\u043d\u043d\u044f \u0430\u0440\u0445\u0456\u0432\u0443 \u043d\u0430 \u0441\u0435\u0440\u0432\u0435\u0440\u0456 (\u041c\u0411/\u0441)');ToolTip(A.gauge_dl,'\u0428\u0432\u0438\u0434\u043a\u0456\u0441\u0442\u044c \u0437\u0430\u0432\u0430\u043d\u0442\u0430\u0436\u0435\u043d\u043d\u044f \u0442\u0430 \u043a\u043e\u043f\u0456\u044e\u0432\u0430\u043d\u043d\u044f \u0430\u0440\u0445\u0456\u0432\u0443 (\u041c\u0411/\u0441)');JR=tk.Frame(J);JR.grid(row=1,column=0,sticky='w',pady=(4,0));A.lbl_pill=tk.Label(JR,text=_A9,padx=9,pady=2,bd=0,font=(A._base_fam,max(8,B-1),_C));A.lbl_pill.pack(side=_E,padx=(0,6));A.lbl_pct=tk.Label(JR,textvariable=A.var_pct,padx=9,pady=2,bd=0,highlightthickness=1,font=(A._base_fam,max(8,B-1),_C));A.lbl_pct.pack(side=_E);A.pbar=StyledProgressBar(A.card_prog.body,height=20);A.card_log=RoundedPanel(A.top_split,padx=F,pady=max(4,E-2),radius=12);A.card_log.grid(row=1,column=0,sticky=I,padx=(0,max(6,F//2)),pady=(E,0));O=tk.Frame(A.card_log.body);O.pack(fill=D,pady=(0,2));A.lbl_c4=tk.Label(O,text='Системний лог',font=(A._base_fam,B,_C));A.lbl_c4.pack(side=_E);A.btn_clear_log=tk.Button(O,text='Очистити',command=A.clear_log_view,padx=8,pady=1,bd=0,cursor=_G);A.btn_clear_log.pack(side=G);A.btn_open_log=tk.Button(O,text='📄 backup.log',command=A.open_raw_log_file,padx=8,pady=1,bd=0,cursor=_G);A.btn_open_log.pack(side=G,padx=(0,6));X=tk.Frame(A.card_log.body);X.pack(fill=P,expand=_D);A.txt_log=tk.Text(X,height=3,wrap='word',state=_W,font=(A._base_fam,B),bd=0,highlightthickness=1,padx=10,pady=4,spacing1=1,spacing3=1);e=tk.Scrollbar(X,command=A.txt_log.yview);A.txt_log.configure(yscrollcommand=e.set);e.pack(side=G,fill='y');A.txt_log.pack(side=_E,fill=P,expand=_D);A.txt_log.bind('<Configure>',lambda _e:A._center_log_vertically(),add='+');A.btn_start=RoundedButton(A.footer.body,text='▶ ЗАПУСТИТИ БЕКАП',command=A.do_backup,font=(A._base_fam,B,_C),padx=18,pady=5,bd=0,cursor=_G);A.btn_strat=RoundedButton(A.footer.body,text='⚙ Налаштування',command=A.open_settings,padx=12,pady=5,bd=0,cursor=_G);A.btn_strat.pack(side=_E,padx=6);A.btn_about=RoundedButton(A.footer.body,text='ℹ Про програму',command=A.open_about,padx=12,pady=5,bd=0,cursor=_G);A.btn_about.pack(side=_E,padx=6);A.btn_exit=RoundedButton(A.footer.body,text='✖ Вихід',command=A.confirm_exit,padx=14,pady=5,bd=0,cursor=_G);A.btn_exit.pack(side=G);A.footer_inv=tk.Frame(A.footer.body,bd=0,highlightthickness=0);A.lbl_srv_logo=tk.Label(A.footer_inv,bd=0,highlightthickness=1);A.lbl_srv_hw=tk.Label(A.footer_inv,bd=0,justify='left',anchor='w',font=(A._base_fam,max(8,B-1)))
+		A.btn_analyze=RoundedButton(A.stat_btns,text='\u2714 Verify SHA',command=A.open_analyze,pady=5,bd=1,relief=_A0,cursor=_G);A.btn_analyze.grid(row=0,column=3,sticky=H,padx=(3,0),pady=1);A.card_prog=RoundedPanel(A.body,padx=F,pady=E,radius=12);A.card_prog.pack(side=f,fill=D,pady=(E,0));J=tk.Frame(A.card_prog.body);J.pack(fill=D,pady=(0,4));J.columnconfigure(0,weight=1,uniform='prog3');J.columnconfigure(1,weight=0);J.columnconfigure(2,weight=1,uniform='prog3');A.var_sched_info=tk.StringVar(value='');A.lbl_stage=tk.Label(J,width=1,textvariable=A.var_stage,anchor=_J,font=(A._base_fam,B+1,_C));A.lbl_stage.grid(row=0,column=0,sticky='ew',padx=(0,8));A.lbl_sched_info=tk.Label(J,width=1,textvariable=A.var_sched_info,anchor=_J,padx=10,pady=2,bd=0,highlightthickness=1,font=(A._base_fam,max(8,B-1)));A.lbl_sched_info.configure(cursor=_G);A.lbl_sched_info.bind(K,lambda _e:A.open_settings(initial_tab=2));ToolTip(A.lbl_sched_info,'\u041d\u0430\u0442\u0438\u0441\u043d\u0456\u0442\u044c, \u0449\u043e\u0431 \u0432\u0456\u0434\u043a\u0440\u0438\u0442\u0438 \u043d\u0430\u043b\u0430\u0448\u0442\u0443\u0432\u0430\u043d\u043d\u044f \u0440\u043e\u0437\u043a\u043b\u0430\u0434\u0443');A.lbl_sched_info.grid(row=2,column=0,sticky='ew',padx=(0,12),pady=(3,2));_bf_row=tk.Frame(J,bd=0,highlightthickness=0);_bf_row.grid(row=3,column=0,sticky='ew',padx=(0,12),pady=(3,2));A.l_dir=tk.Label(_bf_row,text='Локальна папка:',anchor=_J,font=(A._base_fam,max(8,B-1),_C));A.l_dir.pack(side=_E,padx=(0,5));A.ent_dir=tk.Entry(_bf_row,width=1,textvariable=A.var_dir,font=(A._base_fam,max(8,B-1)),bd=0,highlightthickness=1);A.ent_dir.pack(side=_E,fill=D,expand=_D,ipady=3);A.ent_dir.bind(Q,lambda e:A.save_dir_manual());A.ent_dir.bind(g,lambda e:A.save_dir_manual());A.btn_dir=RoundedButton(_bf_row,text='📂 Обрати',command=A.choose_dir,font=(A._base_fam,max(8,B-1)),padx=8,pady=1,radius=7,bd=1,relief=_A0,highlightthickness=1,cursor=_G);A.btn_dir.pack(side=_E,padx=(5,0));A.var_loc_st=tk.StringVar(value='—');A.lbl_loc_st=tk.Label(J,textvariable=A.var_loc_st);A.btn_open_dir=tk.Button(J,text='↗',command=A.open_backup_folder);A.disk_box=tk.Frame(J,bd=0,highlightthickness=0);A.disk_box.grid(row=4,column=0,sticky='ew',padx=(0,6),pady=(2,0));A.disk_arc=DiskHalfArc(A.disk_box,width=max(76,int(84*A.metrics.get('k',1.))),height=max(44,int(50*A.metrics.get('k',1.))),font_fam=A._base_fam);A.disk_arc.pack(side=_E,padx=(0,6));A.disk_arc.bind(K,lambda _e:A.open_backup_folder());_dh=tk.Frame(A.disk_box,bd=0,highlightthickness=0);_dh.pack(side=_E,padx=(0,4));_dl1=tk.Frame(_dh,bd=0,highlightthickness=0);_dl1.pack(fill=D);A.var_disk_pct=tk.StringVar(value='\u0414\u0438\u0441\u043a: \u2014');A.var_disk_det=tk.StringVar(value='');A.lbl_disk_pct=tk.Label(_dl1,textvariable=A.var_disk_pct,anchor=_J,font=(A._base_fam,max(8,B-1),_C));A.lbl_disk_pct.pack(side=_E,padx=(0,6));A.var_k_size=tk.StringVar(value='0 MB');A.var_k_cnt=tk.StringVar(value='0');A.var_k_free=tk.StringVar(value='\u2014');A.var_k_l1=tk.StringVar(value='Archives size');A.var_k_l2=tk.StringVar(value='Archives');A.var_k_l3=tk.StringVar(value='Free space');A._kpi_w=[];_kl=tk.Label(_dl1,textvariable=A.var_k_l1,font=(A._base_fam,max(8,B-2)));_kl.pack(side=_E,padx=(0,4));_kv=tk.Label(_dl1,textvariable=A.var_k_size,font=(A._base_fam,max(8,B-1),_C));_kv.pack(side=_E);A._kpi_w.append((_dl1,_kv,_kl));A.lbl_disk_det=tk.Label(_dh,textvariable=A.var_disk_det,anchor=_J,font=(A._base_fam,max(8,B-2)));A.lbl_disk_det.pack(fill=D);A.last_box=tk.Frame(A.disk_box,padx=6,pady=2,bd=0,highlightthickness=1);A.last_box.pack(side=_E,fill=D,expand=_D,padx=(4,0));A.last_stripe=tk.Frame(A.last_box,width=3);A.last_stripe.pack(side=_E,fill='y',padx=(0,5));A.last_inner=tk.Frame(A.last_box);A.last_inner.pack(side=_E,fill=D,expand=_D);W=tk.Frame(A.last_inner);W.pack(fill=D);A.t3_cap=tk.Label(W,text='\u041e\u0421\u0422\u0410\u041d\u041d\u0406\u0419:',font=(A._base_fam,max(7,B-2),_C));A.t3_cap.pack(side=_E,padx=(0,4));A.t3_val=tk.Label(W,textvariable=A.var_last_bkp,font=(A._base_fam,max(8,B-1),_C));A.t3_val.pack(side=_E);A.t3_sub=tk.Label(A.last_inner,textvariable=A.var_last_bkp_sub,anchor=_J,font=(A._base_fam,max(7,B-3)));A.t3_sub.pack(fill=D);A.gauge_center_box=tk.Frame(J,bd=0,highlightthickness=0);A.gauge_center_box.grid(row=0,column=1,rowspan=5,padx=14);A.gauge_main=ArcGauge(A.gauge_center_box,title='Загальний',size=146,font_fam=A._base_fam,accent='#10b981',command=A.do_backup);A.gauge_main.pack();A.gauge_box=tk.Frame(J,bd=0,highlightthickness=0);A.gauge_box.grid(row=0,column=2,rowspan=5,sticky='e',padx=(8,4));A.gauge_pack=ArcGauge(A.gauge_box,title='Стиснення',size=144,font_fam=A._base_fam);A.gauge_pack.pack(side=_E,padx=(0,18));A.gauge_dl=ArcGauge(A.gauge_box,title='Копіювання',size=144,font_fam=A._base_fam);A.gauge_dl.pack(side=_E);ToolTip(A.gauge_pack,'\u0428\u0432\u0438\u0434\u043a\u0456\u0441\u0442\u044c \u0441\u0442\u0438\u0441\u043d\u0435\u043d\u043d\u044f \u0430\u0440\u0445\u0456\u0432\u0443 \u043d\u0430 \u0441\u0435\u0440\u0432\u0435\u0440\u0456 (\u041c\u0411/\u0441)');ToolTip(A.gauge_dl,'\u0428\u0432\u0438\u0434\u043a\u0456\u0441\u0442\u044c \u0437\u0430\u0432\u0430\u043d\u0442\u0430\u0436\u0435\u043d\u043d\u044f \u0442\u0430 \u043a\u043e\u043f\u0456\u044e\u0432\u0430\u043d\u043d\u044f \u0430\u0440\u0445\u0456\u0432\u0443 (\u041c\u0411/\u0441)');JR=tk.Frame(J);JR.grid(row=1,column=0,sticky='w',pady=(4,0));A.lbl_pill=tk.Label(JR,text=_A9,padx=9,pady=2,bd=0,font=(A._base_fam,max(8,B-1),_C));A.lbl_pill.pack(side=_E,padx=(0,6));A.lbl_pct=tk.Label(JR,textvariable=A.var_pct,padx=9,pady=2,bd=0,highlightthickness=1,font=(A._base_fam,max(8,B-1),_C));A.lbl_pct.pack(side=_E);A.pbar=StyledProgressBar(A.card_prog.body,height=20);A.card_log=RoundedPanel(A.top_split,padx=F,pady=max(4,E-2),radius=12);A.card_log.grid(row=1,column=0,sticky=I,padx=(0,max(6,F//2)),pady=(E,0));O=tk.Frame(A.card_log.body);O.pack(fill=D,pady=(0,2));A.lbl_c4=tk.Label(O,text='Системний лог',font=(A._base_fam,B,_C));A.lbl_c4.pack(side=_E);A.btn_clear_log=tk.Button(O,text='Очистити',command=A.clear_log_view,padx=8,pady=1,bd=0,cursor=_G);A.btn_clear_log.pack(side=G);A.btn_open_log=tk.Button(O,text='📄 backup.log',command=A.open_raw_log_file,padx=8,pady=1,bd=0,cursor=_G);A.btn_open_log.pack(side=G,padx=(0,6));A.log_tgl_expanded=_D;A.btn_log_tgl=tk.Button(O,text='▴',command=A._toggle_log,padx=6,pady=1,bd=0,cursor=_G);A.btn_log_tgl.pack(side=G,padx=(0,6));X=tk.Frame(A.card_log.body);X.pack(fill=P,expand=_D);S=tk.Frame(A.card_log.body);A.log_summary=S;A.log_summary_var=tk.StringVar(value='');A.log_summary_label=tk.Label(S,textvariable=A.log_summary_var,justify='left',anchor=_J,wraplength=420,bd=0,highlightthickness=0);A.log_summary_label.pack(fill=D,padx=8,pady=4);A.txt_log=tk.Text(X,height=3,wrap='word',state=_W,font=(A._base_fam,B),bd=0,highlightthickness=1,padx=10,pady=4,spacing1=1,spacing3=1);e=tk.Scrollbar(X,command=A.txt_log.yview);A.txt_log.configure(yscrollcommand=e.set);e.pack(side=G,fill='y');A.txt_log.pack(side=_E,fill=P,expand=_D);A.txt_log.bind('<Configure>',lambda _e:A._center_log_vertically(),add='+');A.btn_start=RoundedButton(A.footer.body,text='▶ ЗАПУСТИТИ БЕКАП',command=A.do_backup,font=(A._base_fam,B,_C),padx=18,pady=5,bd=0,cursor=_G);A.btn_strat=RoundedButton(A.footer.body,text='⚙ Налаштування',command=A.open_settings,padx=12,pady=5,bd=0,cursor=_G);A.btn_strat.pack(side=_E,padx=6);A.btn_about=RoundedButton(A.footer.body,text='ℹ Про програму',command=A.open_about,padx=12,pady=5,bd=0,cursor=_G);A.btn_about.pack(side=_E,padx=6);A.btn_exit=RoundedButton(A.footer.body,text='✖ Вихід',command=A.confirm_exit,padx=14,pady=5,bd=0,cursor=_G);A.btn_exit.pack(side=G);A.footer_inv=tk.Frame(A.footer.body,bd=0,highlightthickness=0);A.lbl_srv_logo=tk.Label(A.footer_inv,bd=0,highlightthickness=1);A.lbl_srv_hw=tk.Label(A.footer_inv,bd=0,justify='left',anchor='w',font=(A._base_fam,max(8,B-1)))
 		for(j,k)in((A.btn_scan,'Автоматичний пошук серверів HomeGrid Monitor у локальній мережі'),(A.btn_hist,'Відкрити список раніше збережених адрес серверів'),(A.btn_dir,'Обрати папку'),(A.btn_open_dir,_AL),(A.btn_net,'Обрати мережеву папку'),(A.ent_cld,'Папка у хмарі pCloud (напр. HomeGridBackup)'),(A.btn_cld_cfg,h),(A.lbl_cld_st,h),(A.btn_open_log,'Відкрити текстовий файл backup.log')):ToolTip(j,k)
+	def _update_log_summary(A,logs=None):
+		if not hasattr(A,'log_summary_var'):return
+		if logs is None:
+			with A.engine.lock:logs=list(A.engine.logs)
+		else:logs=list(logs)
+		logs=[b for b in logs if isinstance(b,dict)]
+		lang=A.engine.state.get(_U,_V);en=str(lang).lower()!='uk'
+		warn_levels=('warn','warning');err_levels=('err','error','failed','fail')
+		def _level(b):return str(b.get('level','info')or'info').strip().lower()
+		warn_count=sum(1 for b in logs if _level(b) in warn_levels)
+		err_count=sum(1 for b in logs if _level(b) in err_levels)
+		problems=[b for b in logs if _level(b) in warn_levels+err_levels]
+		source=problems[-1]if problems else(logs[-1]if logs else _B)
+		no_messages='no messages'if en else'немає повідомлень'
+		if source is _B:msg=no_messages
+		else:
+			raw=str(source.get('msg','')or'')
+			msg=' '.join(raw.splitlines())
+			ts=str(source.get('ts','')or'').strip()
+			if ts and msg:msg=ts+'  '+msg
+			elif ts and not msg:msg=ts
+			msg=msg or no_messages
+		pill=str(getattr(A.engine,'pill_type','idle')or'idle').strip().lower()
+		if getattr(A.engine,'is_running',_F):result_key='running'
+		elif pill in('err','error','failed','fail'):result_key='error'
+		elif pill in('warn','warning','partial'):result_key='partial'
+		elif pill in('ok','success','done','finished'):result_key='success'
+		else:result_key='idle'
+		labels={
+			'success':('успіх','success'),
+			'partial':('частковий','partial'),
+			'error':('помилка','error'),
+			'running':('виконується','running'),
+			'idle':('очікування','idle'),
+		}
+		result=labels[result_key][1 if en else 0]
+		result_label='Result'if en else'Результат'
+		last_label='Last message'if en else'Останнє повідомлення'
+		summary='%s: %s\nWARN: %s   ERR: %s\n%s: %s'%(result_label,result,warn_count,err_count,last_label,msg)
+		A.log_summary_var.set(summary)
+		if hasattr(A,'log_summary_label'):
+			try:
+				pal=A._get_palette();color=pal[_T]if result_key=='error'else pal[_b]if result_key=='partial'else pal[_K]if result_key=='success'else pal[_I];A.log_summary_label.configure(fg=color)
+			except Exception:0
+	def _toggle_log(A):
+		A.log_tgl_expanded=not getattr(A,'log_tgl_expanded',_D)
+		X=A.txt_log.master
+		if A.log_tgl_expanded:
+			if hasattr(A,'log_summary'):A.log_summary.pack_forget()
+			X.pack(fill='both',expand=_D)
+			A.card_log.grid(sticky='nsew')
+			A.txt_log.configure(height=12)
+			A.btn_log_tgl.configure(text='▴')
+		else:
+			X.pack_forget()
+			if hasattr(A,'log_summary'):
+				A.log_summary.pack(fill='x',expand=_D)
+				A._update_log_summary()
+			A.card_log.grid(sticky='nwe')
+			A.txt_log.configure(height=3)
+			A.btn_log_tgl.configure(text='▾')
+		A.root.after(30,A._center_log_vertically)
 	def open_raw_log_file(C):
 		import subprocess as A,sys;D=get_logs_dir(C.engine.state);os.makedirs(D,exist_ok=_D);B=os.path.join(D,'backup.log')
 		if not os.path.isfile(B):
@@ -302,6 +364,7 @@ class HomeGridApp(DialogsMixin):
 		for d in(A.header,A.card_conn,A.card_stat,A.card_prog,A.card_log):W(d)
 		A.lbl_title.configure(bg=B[_A],fg=B[_H],font=(D,C+4,_C));A.lbl_sub.configure(bg=B[_A],fg=B[_I],font=G);A.lbl_srv_badge.configure(bg=B[_A],bd=0,highlightthickness=0)
 		for P in(A.lbl_c1,A.lbl_c4):P.configure(bg=B[_A],fg=B[_H],font=F)
+		if hasattr(A,'log_summary_label'):A.log_summary_label.configure(bg=B[_A],fg=B[_I],font=G,wraplength=max(240,A.card_log.winfo_width()-32))
 		A.lbl_stage.configure(bg=B[_A],fg=B[_H],font=(D,C+1,_C));A.lbl_sched_info.configure(bg=B[_N],fg=B[_I],highlightbackground=B[_O],font=G);A.lbl_pct.configure(bg=B[_N],fg=B[_K],highlightbackground=B[_O],font=F)
 		for P in(A.l_srv,A.l_fav):P.configure(bg=B[_A],fg=B[_I],font=M)
 		A.l_copies_hdr.configure(bg=B[_A],fg=B[_I],font=N)
@@ -420,16 +483,71 @@ class HomeGridApp(DialogsMixin):
 	def choose_dir(A):
 		B=choose_folder_native(A.engine.state[_R])
 		if B:A.engine.state[_R]=B;A.var_dir.set(B);commit_state(A.engine.state);A.engine._chart_rev=getattr(A.engine,'_chart_rev',0)+1;A.engine._archive_snapshot_cache_time=0;A.engine.log(f"Папку збереження змінено на: {B}",_Q)
+	def _pump_chart_results(A):
+		if getattr(A,'_chart_shutdown',_F):return
+		Q=getattr(A,'_chart_result_queue',_B)
+		if Q is not _B:
+			while _D:
+				try:F=Q.get_nowait()
+				except queue.Empty:break
+				try:F()
+				except Exception:0
+		try:
+			if A.root.winfo_exists():A.root.after(30,A._pump_chart_results)
+		except Exception:0
+	def _chart_log_sig(A):
+		try:
+			B=os.stat(os.path.join(get_logs_dir(A.engine.state),'backup.log'));return B.st_mtime_ns,B.st_size
+		except Exception:return 0,0
+	def _get_chart_series_async(A,limit=120,days=30):
+		C=getattr(A,'_chart_cache',_B)
+		if C is _B:
+			C={'key':_B,'log_sig':_B,'series':[],'checked_mono':0.,'updated_mono':0.,'scheduled':_F,'request_seq':0,'retry_not_before':0.};A._chart_cache=C
+		series=C.get('series')or[]
+		if getattr(A,'_chart_shutdown',_F):return series
+		if not hasattr(A.engine,'get_backup_size_series'):return series
+		try:limit=int(limit);days=int(days)
+		except Exception:return series
+		rev=int(getattr(A.engine,'_chart_rev',0)or 0);backup_dir=str(A.engine.state.get(_R,'')or'');key=(limit,days,rev,backup_dir);log_sig=A._chart_log_sig();now=time.monotonic();checked=float(C.get('checked_mono',0.)or 0.);age=max(0.,now-checked)
+		need=C.get('key')!=key or checked==0. or age>=30. or C.get('log_sig')!=log_sig
+		retry_ok=now>=float(C.get('retry_not_before',0.)or 0.)
+		if need and not C.get('scheduled',_F)and retry_ok:
+			C['scheduled']=_D;C['request_seq']=int(C.get('request_seq',0)or 0)+1;seq=C['request_seq'];C['retry_not_before']=0.
+			def _schedule(F):
+				if getattr(A,'_chart_shutdown',_F):return _F
+				try:
+					A._chart_result_queue.put(F);return _D
+				except Exception:return _F
+			def _apply_result(ok,result):
+				if seq!=C.get('request_seq',0):return
+				C['scheduled']=_F
+				if getattr(A,'_chart_shutdown',_F):return
+				try:
+					if not A.root.winfo_exists():return
+				except Exception:return
+				if not ok:
+					C['retry_not_before']=time.monotonic()+5.;return
+				C['key']=key;C['log_sig']=A._chart_log_sig();C['series']=result;C['checked_mono']=time.monotonic();C['updated_mono']=C['checked_mono'];C['retry_not_before']=0.;A._last_spark_sig=_B
+				_schedule(A._poll_ui)
+				if getattr(A,'_chart_modal',_B)is not _B and callable(getattr(A,'_chart_modal_redraw',_B)):_schedule(A._chart_modal_redraw)
+			def _worker():
+				ok=_D;result=_B
+				try:result=list(A.engine.get_backup_size_series(limit=limit,days=days)or[]);ok=_D
+				except Exception:ok=_F;result=_B
+				if not _schedule(lambda:_apply_result(ok,result)):C['scheduled']=_F
+			try:threading.Thread(target=_worker,name='chart-series-reader',daemon=_D).start()
+			except Exception:C['scheduled']=_F;C['retry_not_before']=time.monotonic()+5.
+		return series
 	def _chart_series(A):
 		pd=int(getattr(A,'_chart_period',30)or 0)
-		return A.engine.get_backup_size_series(limit=0 if pd==0 else 120,days=pd)if hasattr(A.engine,'get_backup_size_series')else()
+		return A._get_chart_series_async(limit=0 if pd==0 else 120,days=pd)if hasattr(A.engine,'get_backup_size_series')else()
 	def open_chart_modal(A):
 		old=getattr(A,'_chart_modal',None)
 		if old is not None:
 			try:
 				if old.winfo_exists():old.lift();return
 			except Exception:0
-		if not A.engine.get_backup_size_series(0):A.engine.log('\u041d\u0435\u043c\u0430\u0454 \u0430\u0440\u0445\u0456\u0432\u0456\u0432 \u0434\u043b\u044f \u0433\u0440\u0430\u0444\u0456\u043a\u0430.','warn');return
+		A._get_chart_series_async(limit=0,days=0)
 		lang=A.engine.state.get('lang','en');_tx=lambda s:tr(s,lang)
 		dark=A.engine.state.get('theme','dark')!='light'
 		bg='#0b1220'if dark else'#ffffff';card='#131c31'if dark else'#f1f5f9';txt='#e5e7eb'if dark else'#111827';sub='#94a3b8'if dark else'#64748b';grid='#1e293b'if dark else'#e2e8f0';fam=A._base_fam
@@ -439,7 +557,7 @@ class HomeGridApp(DialogsMixin):
 		dlg.geometry(f"{W}x{H}+{A.root.winfo_rootx()+(RW-W)//2}+{A.root.winfo_rooty()+(RH-H)//2}")
 		A._chart_modal=dlg
 		def _close():
-			A._chart_modal=None;dlg.destroy()
+			A._chart_modal=None;A._chart_modal_redraw=_B;dlg.destroy()
 		dlg.protocol('WM_DELETE_WINDOW',_close)
 		hdr=tk.Frame(dlg,bg=bg,padx=16,pady=10);hdr.pack(fill='x')
 		tk.Label(hdr,text='\U0001f4ca  '+_tx('\u0414\u0438\u043d\u0430\u043c\u0456\u043a\u0430 \u0440\u043e\u0437\u043c\u0456\u0440\u0456\u0432 \u0430\u0440\u0445\u0456\u0432\u0456\u0432'),bg=bg,fg=txt,font=(fam,14,'bold')).pack(side='left')
@@ -474,7 +592,7 @@ class HomeGridApp(DialogsMixin):
 				b.configure(bg=c_acc if on else card,fg='#ffffff'if on else txt,highlightbackground='#38bdf8'if on else grid)
 			rows=A._chart_series();cw,ch=cv.winfo_width(),cv.winfo_height()
 			if not rows or cw<200 or ch<120:return
-			mbs=[r[1] for r in rows];_all_mbs=[r[1] for r in A.engine.get_backup_size_series(limit=0,days=0)]if _fix_y else mbs
+			mbs=[r[1] for r in rows];_all_mbs=[r[1] for r in A._get_chart_series_async(limit=0,days=0)]if _fix_y else mbs
 			n=len(rows);total=sum(mbs);avg=total/n;chg=mbs[-1]-mbs[0] if n>1 else 0.0;pct=chg/mbs[0]*100 if n>1 and mbs[0]>0 else 0.0
 			sg='+'if chg>=0 else'\u2212';ccol=c_up if chg>0 else c_dn if chg<0 else txt;tot_s=f"{total/1024:.2f} GB"if total>=1024 else f"{total:.1f} MB"
 			cvals=[(_tx('\u041a\u0456\u043b\u044c\u043a\u0456\u0441\u0442\u044c \u0430\u0440\u0445\u0456\u0432\u0456\u0432'),str(n),txt),(_tx('\u0417\u0430\u0433\u0430\u043b\u044c\u043d\u0438\u0439 \u0440\u043e\u0437\u043c\u0456\u0440'),tot_s,txt),(_tx('\u0421\u0435\u0440\u0435\u0434\u043d\u0456\u0439 \u0440\u043e\u0437\u043c\u0456\u0440'),f"{avg:.1f} MB",txt),(_tx('\u0417\u043c\u0456\u043d\u0430 \u0437\u0430 \u043f\u0435\u0440\u0456\u043e\u0434'),f"{sg}{abs(chg):.1f} MB ({sg}{abs(pct):.1f}%)",ccol)]
@@ -510,7 +628,7 @@ class HomeGridApp(DialogsMixin):
 			cv.create_rectangle(tx,ty,tx+tw,ty+th,fill=card,outline=grid,tags=('tip',))
 			for k,(s,c)in enumerate(lines):cv.create_text(tx+12,ty+10+k*18,text=s,anchor='nw',fill=c,font=(fam,9,'bold')if k==0 else(fam,9),tags=('tip',))
 		cv.bind('<Configure>',redraw);cv.bind('<Motion>',hover);cv.bind('<Leave>',lambda _e:cv.delete('tip'))
-		dlg.after(50,redraw)
+		A._chart_modal_redraw=redraw;dlg.after(50,redraw)
 	def reset_dir(A):A.engine.state[_R]=os.path.normpath(DEFAULT_BACKUP_DIR);A.var_dir.set(A.engine.state[_R]);commit_state(A.engine.state);A.engine._chart_rev=getattr(A.engine,'_chart_rev',0)+1;A.engine._archive_snapshot_cache_time=0;A.engine.log(f"Папку збереження встановлено: {A.engine.state[_R]}",_Q)
 	def save_dir_manual(A):
 		B=A.var_dir.get().strip()
@@ -673,7 +791,7 @@ class HomeGridApp(DialogsMixin):
 			_per_d=getattr(A,'_chart_period',30)
 			_sp_sig=(getattr(A.engine,'_chart_rev',0),_per_d,C,H,(A.spark_cv.winfo_width()if hasattr(A,'spark_cv')else 0),(A.spark_cv.winfo_height()if hasattr(A,'spark_cv')else 0))
 			if getattr(A,'_last_spark_sig',_B)!=_sp_sig and hasattr(A,'spark_cv')and A.spark_cv.winfo_exists():
-				A._last_spark_sig=_sp_sig;B_p=A._get_palette();_mser=A.engine.get_backup_size_series(limit=0 if _per_d==0 else 120,days=_per_d)if hasattr(A.engine,'get_backup_size_series')else()
+				A._last_spark_sig=_sp_sig;B_p=A._get_palette();_mser=A._get_chart_series_async(limit=0 if _per_d==0 else 120,days=_per_d)if hasattr(A.engine,'get_backup_size_series')else()
 				A.spark_cv.delete('all');A._spark_nodes=[];sw=max(220,A.spark_cv.winfo_width());ch=max(126,A.spark_cv.winfo_height())
 				cv_bg='#0b1324'if H==_Z else B_p[_N];grd_c='#152238'if H==_Z else B_p[_O]
 				A.spark_cv.configure(bg=cv_bg,highlightbackground=grd_c)
@@ -682,7 +800,7 @@ class HomeGridApp(DialogsMixin):
 				for gy in(top_y,(top_y+bot_y)//2,bot_y):A.spark_cv.create_line(pad_l,gy,sw-pad_r,gy,fill=grd_c,width=1)
 				A.spark_cv.create_line(pad_l,top_y,pad_l,bot_y,fill=grd_c,width=1)
 				if _mser:
-					vals=[v for (_,v,_,_)in _mser];_fxy=bool(D.get('chart_fixed_y',_F));_av=[v for (_,v,_,_)in A.engine.get_backup_size_series(limit=0,days=0)]if _fxy else vals;raw_mx=max((_av or vals)+[1.0]);raw_mn=0.0 if _fxy else min(_av or vals);_rng=max(1.0,raw_mx-raw_mn);step_u=5.0 if(not _fxy and _rng<=25)else(10.0 if(not _fxy and _rng<=60)else(25.0 if(not _fxy and _rng<=150)else(50.0 if raw_mx<=250 else(100.0 if raw_mx<=600 else 250.0))));y_min=0.0 if(_fxy or raw_mn<=step_u*1.5)else max(0.0,((int(raw_mn-max(1.0,_rng*0.18))//int(step_u))*step_u));mx=max(y_min+step_u,((int(raw_mx+max(1.0,_rng*0.12))//int(step_u))+1)*step_u);y_span=max(1.0,mx-y_min)
+					vals=[v for (_,v,_,_)in _mser];_fxy=bool(D.get('chart_fixed_y',_F));_av=[v for (_,v,_,_)in A._get_chart_series_async(limit=0,days=0)]if _fxy else vals;raw_mx=max((_av or vals)+[1.0]);raw_mn=0.0 if _fxy else min(_av or vals);_rng=max(1.0,raw_mx-raw_mn);step_u=5.0 if(not _fxy and _rng<=25)else(10.0 if(not _fxy and _rng<=60)else(25.0 if(not _fxy and _rng<=150)else(50.0 if raw_mx<=250 else(100.0 if raw_mx<=600 else 250.0))));y_min=0.0 if(_fxy or raw_mn<=step_u*1.5)else max(0.0,((int(raw_mn-max(1.0,_rng*0.18))//int(step_u))*step_u));mx=max(y_min+step_u,((int(raw_mx+max(1.0,_rng*0.12))//int(step_u))+1)*step_u);y_span=max(1.0,mx-y_min)
 					n_p=len(_mser);plot_w=max(40,sw-pad_l-pad_r);min_gap=max(62,g*6.5);step_x=max(1,-(-n_p*min_gap//max(60,plot_w)));coords=[];flat=[];last_lx=-999;end_x=pad_l+plot_w
 					_tot_mb=sum(vals);_tr_pct=((vals[-1]-vals[0])/vals[0]*100.0)if(n_p>1 and vals[0]>0)else 0.0
 					_tr_s=(f"{'+'if _tr_pct>=0 else''}{_tr_pct:.0f}%")if n_p>1 else''
@@ -845,6 +963,7 @@ class HomeGridApp(DialogsMixin):
 				if getattr(A,'_last_lan_sig',_B)!=v:A._last_lan_sig=v;G=A._get_palette();w=tr(_A8,C);A.btn_scan.configure(text=f"{w} ({len(N)})"if N else w,fg=G[_K]if N else G[_H]);Y=_D
 			if Y:fix_mac_buttons(A.root,A._get_palette())
 			with A.engine.lock:F=list(A.engine.logs)
+			A._update_log_summary(F)
 			if not F and A.last_log_len!=0:A.txt_log.configure(state=_Y);A.txt_log.delete(_c,_M);A.txt_log.configure(state=_W);A.last_log_len=0;A._last_log_item=_B
 			elif F and(len(F)!=A.last_log_len or F[-1]is not A._last_log_item):
 				A.txt_log.configure(state=_Y)
