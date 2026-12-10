@@ -317,8 +317,8 @@ if IS_WSL:
 				_mins=int(_ps_tz);_sign='-'if _mins>=0 else'+';_hh,_mm=divmod(abs(_mins),60);os.environ['TZ']=f"UTC{_sign}{_hh:02d}:{_mm:02d}"
 				if hasattr(_t_mod,'tzset'):_t_mod.tzset()
 	except Exception:0
-SCRIPT_VER='4.41.67'
-BUILD_DATE='09.12.2026 06:45'
+SCRIPT_VER='4.41.69'
+BUILD_DATE='10.12.2026 16:05'
 DEFAULT_TOK='pK5hquN9wdrSgIr55FR0WyL16qnpC_cEf1Y6jUjyd14'
 IS_ANDROID='ANDROID_ARGUMENT'in os.environ or'ANDROID_ROOT'in os.environ or os.path.exists('/system/build.prop')
 if IS_ANDROID:_and_dl='/storage/emulated/0/Download';_and_base=_and_dl if os.path.isdir(_and_dl)else os.path.expanduser('~');DEFAULT_BACKUP_DIR=os.path.join(_and_base,_q);SECURE_DIR=os.path.join(os.path.expanduser('~'),_AJ)
@@ -449,6 +449,7 @@ _LOG_DIRS_READY=set()
 _LOG_WRITE_CNT={}
 _LOG_HANDLES={}
 _LOG_LOCK=threading.Lock()
+_LOG_MAX_BYTES=100*1024
 def get_logs_dir(state=_S):
 	A=state
 	if isinstance(A,dict):
@@ -463,19 +464,28 @@ def write_file_log(text,target_dir=_S):
 		with _LOG_LOCK:
 			if C not in _LOG_DIRS_READY:os.makedirs(C,exist_ok=_A);_LOG_DIRS_READY.add(C)
 			A=os.path.join(C,'backup.log');E=_LOG_WRITE_CNT.get(A,0);_LOG_WRITE_CNT[A]=E+1
-			if E%50==0 and os.path.exists(A)and os.path.getsize(A)>52748288:
-				if A in _LOG_HANDLES:_LOG_HANDLES.pop(A).close()
-				try:
-					with open(A,'rb')as F:F.seek(-153600,os.SEEK_END);D=F.read().decode(_C,errors='replace')
-					G=D.find('\n')
-					if G!=-1:D=D[G+1:]
-					with open(A,'w',encoding=_C)as I:I.write('[Лог автоматично скорочено при перевищенні 512 МБ]\n'+D)
-				except Exception:0
 			B=_LOG_HANDLES.get(A)
 			if B is _S:B=open(A,'a',encoding=_C,buffering=65536);_LOG_HANDLES[A]=B
-			J=H.now().strftime('%Y-%m-%d %H:%M:%S');B.write(f"[{J}] {text}\n")
-			if E%16==0:B.flush()
+			J=H.now().strftime('%Y-%m-%d %H:%M:%S');B.write(f"[{J}] {text}\n");B.flush()
+			if os.path.exists(A)and os.path.getsize(A)>_LOG_MAX_BYTES:
+				B.close();_LOG_HANDLES.pop(A,_S);B=_S;D=b''
+				with open(A,'rb')as F:F.seek(-_LOG_MAX_BYTES,os.SEEK_END);D=F.read(_LOG_MAX_BYTES)
+				G=D.find(chr(10).encode())
+				if 0<=G<len(D)-1:D=D[G+1:]
+				with open(A,'wb')as F:F.write(D)
+				B=open(A,'a',encoding=_C,buffering=65536);_LOG_HANDLES[A]=B;B.flush()
 	except Exception:0
+
+def clear_file_log(target_dir=_S):
+	C=target_dir or DEFAULT_BACKUP_DIR;os.makedirs(C,exist_ok=_A);A=os.path.join(C,'backup.log')
+	with _LOG_LOCK:
+		B=_LOG_HANDLES.pop(A,_S)
+		if B is not _S:
+			try:B.flush();B.close()
+			except Exception:0
+		_LOG_WRITE_CNT.pop(A,None)
+		with open(A,'w',encoding=_C):pass
+	return A
 def flush_file_logs():
 	with _LOG_LOCK:
 		for A in _LOG_HANDLES.values():

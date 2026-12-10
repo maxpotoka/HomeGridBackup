@@ -323,12 +323,13 @@ class DialogsMixin:
 			if _comp_rat>1.01:_sz_m+=f' ({int(round(raw_s))} МБ → {_comp_rat}:1)'if lang==_B else f' ({int(round(raw_s))} MB → {_comp_rat}:1)'
 			_meta_p.append(_sz_m)
 			tk.Label(hdr_txt,text='  •  '.join(_meta_p),bg=p[_G],fg=p[_O],font=(fam,max(9,fs-1)),anchor=_L,justify=_J,wraplength=max(420,int(620*self.metrics[_a]))).pack(anchor=_L)
-			_slt_l=str(d.get('srv_lan_transport')or'').lower();_cl_t=str(d.get('net_adapter_type')or'').lower();_cl_mb=int(d.get('net_link_mbps')or 0)
+			_slt_l=str(d.get('srv_lan_transport')or'').lower();_sn_l=str(d.get('srv_net_label')or'').lower();_srv_desc=_slt_l+' '+_sn_l;_cl_t=str(d.get('net_adapter_type')or'').lower();_cl_mb=int(d.get('net_link_mbps')or 0)
 			_pc_cap=round(_cl_mb*(0.55 if _cl_t=='wifi'else 0.90)/8.0,1)if _cl_mb>0 else(45.0 if _cl_t=='wifi'else 112.0)
 			_pc_lbl=(d.get('net_adapter_label')or('Wi-Fi'if _cl_t=='wifi'else'Ethernet'))
 			if any(x in _slt_l for x in('wifi','wlan')):
-				if spd_s>9.5:_srv_cap,_srv_lbl,_min_nom=45.0,'Wi-Fi 5 GHz',10.0
-				else:_srv_cap,_srv_lbl,_min_nom=9.0,'Wi-Fi 2.4 GHz',2.0
+				if '2.4' in _srv_desc or '2,4' in _srv_desc:_srv_cap,_srv_lbl,_min_nom=9.0,'Wi-Fi 2.4 GHz',2.0
+				elif '5 ghz' in _srv_desc or '5ghz' in _srv_desc or '5g' in _srv_desc:_srv_cap,_srv_lbl,_min_nom=45.0,'Wi-Fi 5 GHz',10.0
+				else:_srv_cap,_srv_lbl,_min_nom=45.0,'Wi-Fi',10.0
 			elif any(x in _slt_l for x in('usb','rndis')):_srv_cap,_srv_lbl,_min_nom=18.0,'USB',3.0
 			else:_srv_cap,_srv_lbl,_min_nom=112.0,'Ethernet',4.5
 			if not _is_lan:_ideal_mbs,_min_nom,_bn_side=12.5,0.0,'WAN'
@@ -384,23 +385,56 @@ class DialogsMixin:
 				_l2=tk.Label(mid_c,text=format_duration(val_s,lang).partition(_s).__getitem__(0),bg=p[_A],fg=p[_D],font=(fam,fs,_I),anchor=_i);_l2.grid(row=idx_r-1,column=2,sticky=_i,padx=(12,8),pady=2)
 				_l3=tk.Label(mid_c,text=_pct_s,bg=p[_A],fg=p[_O],font=(fam,max(8,fs-1)),width=4,anchor=_i);_l3.grid(row=idx_r-1,column=3,sticky=_i,pady=2)
 				for _w_st in(_nb,_lf,_l1,_l2,_l3):_w_st.bind('<Enter>',lambda _e,c=cat_st:_sync_cat(c));_w_st.bind('<Leave>',lambda _e:_sync_cat(_M))
+			_lu=_AB if lang==_B else _AC
+			_wan_unknown=not _is_lan
+			_client_cap=round(_pc_cap,1)
+			_link_cap=round(_ideal_mbs,1)if not _wan_unknown else _client_cap
+			_link_used=min(100,max(0,int(round(spd_s/_link_cap*100))))if spd_s>0 and _link_cap>0 else 0
+			_ncol='#f59e0b'if _low_spd else'#34d399'
+			_weak_side=_srv_lbl if _srv_cap<=_pc_cap else _pc_lbl
+			_weak_tag=(str(_weak_side)+' '+str(d.get('net_adapter_type')or'')+' '+str(d.get('net_adapter_label')or'')+' '+str(d.get('srv_lan_transport')or'')).lower()
+			_is_weak_link=any(_wt in _weak_tag for _wt in('wi-fi','wifi','wlan','usb'))
+			_bn_txt=('Мережа не обмежує'if lang==_B else'Network is not the limit');_bn_lvl='ok'
 			if spd_s>0:
-				net_p=tk.Frame(rep_body,bg=p[_A],bd=1,relief=_Y,padx=13,pady=8);net_p.pack(fill=_C,padx=18,pady=(8,0))
-				_gc=tk.Canvas(net_p,width=50,height=50,bg=p[_A],highlightthickness=0,bd=0);_gc.pack(side=_J,padx=(0,12))
-				_ncol='#f59e0b'if _low_spd else'#34d399'
-				_gc.create_oval(6,6,44,44,outline='#2a3a55',width=5)
-				_gc.create_arc(6,6,44,44,start=90,extent=-359.9*_eff_pct/100.0,style='arc',outline=_ncol,width=5)
-				_gc.create_text(25,19,text=f'{_eff_pct}%',fill=p[_D],font=(fam,fs,_I))
-				_gc.create_text(25,34,text=('від ліміту'if lang==_B else'of limit'),fill=p[_O],font=(fam,max(6,fs-3)))
-				_nf=tk.Frame(net_p,bg=p[_A]);_nf.pack(side=_J,fill=_C,expand=_H)
-				tk.Label(_nf,text=('Ефективність мережі'if lang==_B else'Network efficiency'),bg=p[_A],fg=p[_D],font=(fam,fs-1,_I),anchor=_L).pack(anchor=_L)
-				_lu=_AB if lang==_B else _AC
-				_eff_txt=f'{spd_s} {_lu} '+('із ~'if lang==_B else'of ~')+f'{_ideal_mbs} {_lu}'
-				tk.Label(_nf,text=_eff_txt,bg=p[_A],fg='#b9c6dc',font=(fam,fs-1),anchor=_L).pack(anchor=_L,pady=(2,0))
-				_sub_txt=(f'{net_tag} • {_pc_lbl}'if _pc_lbl else net_tag)
-				tk.Label(_nf,text=_sub_txt,bg=p[_A],fg=p[_O],font=(fam,max(7,fs-2)),anchor=_L).pack(anchor=_L,pady=(1,0))
+				if not _is_lan:_bn_txt,_bn_lvl=('WAN / Інтернет'if lang==_B else'WAN / Internet'),'warn'
+				elif srv_spd_s>0 and srv_spd_s<spd_s*1.15:_bn_txt,_bn_lvl=('Пакування на сервері'if lang==_B else'Server packing'),'warn'
+				elif _eff_pct>=80:_bn_txt,_bn_lvl=((_bn_side+' — канал на межі')if lang==_B else(_bn_side+' — channel saturated')),'warn'
+				elif _low_spd:_bn_txt,_bn_lvl=((_bn_side+' — низька швидкість')if lang==_B else(_bn_side+' — low speed')),'warn'
+				elif _is_weak_link and _eff_pct>=35:_bn_txt,_bn_lvl=((_bn_side+' — слабкий канал')if lang==_B else(_bn_side+' — weak link')),'warn'
+				else:_bn_txt,_bn_lvl=((_bn_side+' має запас')if lang==_B else(_bn_side+' has headroom')),'ok'
+			_bn_fg,_bn_bg={'ok':('#7ee2b8','#0b2a22'),'warn':('#fcd34d','#231c0a'),'err':('#fca5a5','#3a1414')}.get(_bn_lvl,('#b9c6dc',_fn_bg))
+			if spd_s>0:
+				net_p=tk.Frame(rep_body,bg=p[_A],bd=1,relief=_Y,padx=13,pady=9);net_p.pack(fill=_C,padx=18,pady=(8,0))
+				_nh=tk.Frame(net_p,bg=p[_A]);_nh.pack(fill=_C)
+				tk.Label(_nh,text=('Швидкість і пропускний канал'if lang==_B else'Speed & bandwidth'),bg=p[_A],fg=p[_D],font=(fam,fs-1,_I),anchor=_L).pack(side=_J)
+				tk.Label(_nh,text=('Вузьке місце: 'if lang==_B else'Bottleneck: ')+_bn_txt,bg=_bn_bg,fg=_bn_fg,padx=8,pady=2,font=(fam,max(8,fs-2),_I)).pack(side=_K)
+				_ncols=tk.Frame(net_p,bg=p[_A]);_ncols.pack(fill=_C,pady=(8,0))
+				for _ci in range(3):_ncols.columnconfigure(_ci,weight=1,uniform='net3')
+				def _net_cell(col,title,value,sub,val_fg=None):
+					_c=tk.Frame(_ncols,bg=p[_A]);_c.grid(row=0,column=col,sticky='nsew',padx=(0 if col==0 else 10,0))
+					tk.Label(_c,text=title,bg=p[_A],fg=p[_O],font=(fam,max(7,fs-2)),anchor=_L).pack(anchor=_L)
+					tk.Label(_c,text=value,bg=p[_A],fg=val_fg or p[_D],font=(fam,max(10,fs),_I),anchor=_L).pack(anchor=_L,pady=(1,0))
+					tk.Label(_c,text=sub,bg=p[_A],fg=p[_O],font=(fam,max(7,fs-2)),anchor=_L).pack(anchor=_L)
+				_link_sub=(f'{_cl_mb} Mbit ≈ {_client_cap} {_lu}'if _cl_mb>0 else f'≈ {_client_cap} {_lu}')+(' (LAN)'if _wan_unknown else'')
+				_util_val='—'if _wan_unknown else f'{_link_used}%'
+				_util_sub=(('канал WAN невідомий'if lang==_B else'WAN link unknown')if _wan_unknown else(f'від ~{_link_cap} {_lu} • {_bn_side}'if lang==_B else f'of ~{_link_cap} {_lu} • {_bn_side}'))
+				_net_cell(0,(('Локальний лінк'if lang==_B else'Local link')if _wan_unknown else('Канал клієнта'if lang==_B else'Client link')),_pc_lbl,_link_sub)
+				_net_cell(1,('Факт'if lang==_B else'Actual'),f'{spd_s} {_lu}',('середня швидкість'if lang==_B else'average speed'),'#38bdf8')
+				_net_cell(2,('Використання ліміту'if lang==_B else'Limit utilization'),_util_val,_util_sub,_ncol)
+				if not _wan_unknown:
+					_tr=tk.Frame(net_p,bg='#1e293b',height=8);_tr.pack(fill=_C,pady=(8,0))
+					_tf=tk.Frame(_tr,bg=_ncol,height=8);_tf.place(x=0,y=0,relwidth=min(1.0,max(0.0,_link_used/100.0)),relheight=1.0)
+				_srv_line=(f'Сервер: {_srv_lbl} ≈ {_srv_cap} {_lu}'if lang==_B else f'Server: {_srv_lbl} ≈ {_srv_cap} {_lu}')
+				if srv_spd_s>0:_srv_line+=('  •  пакування 'if lang==_B else'  •  packing ')+f'{srv_spd_s} {_lu}'
+				if _wan_unknown:_srv_line+=('  •  WAN / Інтернет'if lang==_B else'  •  WAN / Internet')
+				tk.Label(net_p,text=_srv_line,bg=p[_A],fg=p[_O],font=(fam,max(7,fs-2)),anchor=_L).pack(fill=_C,pady=(5,0))
 			_td_rows=[('Транспорт'if lang==_B else'Transport',net_tag+(f' • {_cl_mb} Mbit'if _cl_mb>0 else''))]
-			if spd_s>0:_td_rows.append(('Середня швидкість'if lang==_B else'Average speed',f'{spd_s} {(_AB if lang==_B else _AC)}'))
+			if spd_s>0:_td_rows.append(('Середня швидкість'if lang==_B else'Average speed',f'{spd_s} {_lu}'))
+			if spd_s>0:_td_rows.append(('Лінк клієнта'if lang==_B else'Client link',(f'{_cl_mb} Mbit ≈ {_client_cap} {_lu}'if _cl_mb>0 else f'≈ {_client_cap} {_lu}')+(' (LAN)'if _wan_unknown else'')))
+			if spd_s>0:_td_rows.append(('Лінк сервера'if lang==_B else'Server link',f'{_srv_lbl} ≈ {_srv_cap} {_lu}'))
+			if spd_s>0:_td_rows.append(('Ліміт (менша сторона)'if lang==_B else'Limit (lower side)',('—'if _wan_unknown else f'{_link_cap} {_lu} • {_bn_side}')))
+			if spd_s>0:_td_rows.append(('Використання ліміту'if lang==_B else'Limit utilization','—'if _wan_unknown else f'{_link_used}%'))
+			if spd_s>0:_td_rows.append(('Вузьке місце'if lang==_B else'Bottleneck',_bn_txt))
 			if srv_spd_s>0:_td_rows.append(('Пакування на сервері'if lang==_B else'Server packing',f'{srv_spd_s} {(_AB if lang==_B else _AC)}'))
 			_td_rows.append(('Сховище'if lang==_B else'Storage',f"{int(d.get(A,0)or 0)} "+(f'архівів • {d.get(B,0)} MB'if lang==_B else f'archives • {d.get(B,0)} MB')))
 			_td_rows.append(('Вільно на диску'if lang==_B else'Free disk space',f'{_fr_v} GB'))
@@ -422,7 +456,7 @@ class DialogsMixin:
 					else:subprocess.Popen(['xdg-open',bdir])
 			btn_op_d=tk.Button(bf,text=('📂 Відкрити папку'if lang==_B else'📂 Open Folder'),command=_open_bdir,bg=p[_G],fg='#cdd8ea',bd=1,relief=_Y,highlightthickness=0,activebackground=p[_A],activeforeground=p[_D],font=(fam,fs),padx=13,pady=6,cursor=_R);btn_op_d.pack(side=_J)
 			def _copy_full_rep():
-				_rep_lines=[('HomeGrid Backup — Звіт'if lang==_B else'HomeGrid Backup — Backup Report'),f'Archive: {fn_s}',f'Server: {srv_disp}',f'Size: {_sz_m} | CRC32 + SHA-256 Verified',f'Time: {ts_a} -> {ts_b} (Total: {tot_disp})','-'*42]+[f'{i}. {t}: {format_duration(v,lang).partition(_s).__getitem__(0)}'for(i,(t,v,_,_))in enumerate(raw_stages,1)]+[f'Storage: {d.get(A,0)} archives ({d.get(B,0)} MB) | Free: {_fr_v} GB | Outdated GFS: {_old_v}']
+				_rep_lines=[('HomeGrid Backup — Звіт'if lang==_B else'HomeGrid Backup — Backup Report'),f'Archive: {fn_s}',f'Server: {srv_disp}',f'Size: {_sz_m} | CRC32 + SHA-256 Verified',f'Time: {ts_a} -> {ts_b} (Total: {tot_disp})',f'Speed: {spd_s} {_lu} | Client: '+(f'{_cl_mb} Mbit ≈ {_client_cap} {_lu}'if _cl_mb>0 else f'≈ {_client_cap} {_lu}')+f' | Server: {_srv_lbl} ≈ {_srv_cap} {_lu} | Used: '+('—'if _wan_unknown else f'{_link_used}% of {_link_cap} {_lu} ({_bn_side})')+f' | Bottleneck: {_bn_txt}','-'*42]+[f'{i}. {t}: {format_duration(v,lang).partition(_s).__getitem__(0)}'for(i,(t,v,_,_))in enumerate(raw_stages,1)]+[f'Storage: {d.get(A,0)} archives ({d.get(B,0)} MB) | Free: {_fr_v} GB | Outdated GFS: {_old_v}']
 				try:self.root.clipboard_clear();self.root.clipboard_append('\n'.join(_rep_lines));btn_cp_r.configure(text=('✔ Скопійовано!'if lang==_B else'✔ Copied!'));dlg.after(1400,lambda:btn_cp_r.winfo_exists()and btn_cp_r.configure(text=('Копіювати звіт'if lang==_B else'Copy Report')))
 				except Exception:0
 			btn_ok_r=tk.Button(bf,text=('Готово'if lang==_B else'Done'),command=_close_rep,bg='#16b981',fg='#04241a',bd=0,activebackground='#2ee6a6',activeforeground='#04241a',highlightthickness=0,relief=_Y,font=(fam,fs,_I),padx=18,pady=6,cursor=_R);btn_ok_r.pack(side=_K)

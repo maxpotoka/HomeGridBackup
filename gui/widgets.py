@@ -48,6 +48,7 @@ PBAR_FROM='#2563eb'
 PBAR_TO='#10b981'
 STRIPS=60
 LITE_CHARS=36
+_BUTTON_FIT_CACHE={}
 MONO='Menlo'if sys.platform=='darwin'else'DejaVu Sans Mono'if sys.platform.startswith('linux')else'Consolas'
 class HomeGridToggle(tk.Frame):
 	def __init__(A,parent,variable,command=_A,compact=_G,on_text='Увімкнено',off_text='Вимкнено',palette=_A,font_fam=_U,font_sz=10):
@@ -183,10 +184,16 @@ class RoundedButton(tk.Canvas):
 		A._state=kw.get('state',_K);A._hov=False;A._pbg='';A._fit_size();A._redraw()
 		A.bind('<Configure>',lambda _e:A._redraw());A.bind('<Enter>',A._on_in);A.bind('<Leave>',A._on_out);A.bind(_O,A._on_click)
 	def _fit_size(A):
+		text=str(A._txt or'');padx=int(A._px);pady=int(A._py);key=(text,repr(A._font),padx,pady);cached=_BUTTON_FIT_CACHE.get(key)
+		if cached is not _A:super().configure(width=cached[0],height=cached[1]);return
 		import tkinter.font as _tf
-		try:f=_tf.Font(font=A._font)if isinstance(A._font,tuple)else A._font;tw=f.measure(str(A._txt or''));th=f.metrics('linespace')
-		except Exception:tw=max(24,len(str(A._txt or''))*8);th=18
-		super().configure(width=max(28,tw+A._px*2+4),height=max(22,th+A._py*2+2))
+		try:
+			f=_tf.Font(font=A._font)if isinstance(A._font,tuple)else A._font;tw=f.measure(text);th=f.metrics('linespace')
+		except Exception:tw=max(24,len(text)*8);th=18
+		result=(max(28,tw+padx*2+4),max(22,th+pady*2+2))
+		if len(_BUTTON_FIT_CACHE)>512:_BUTTON_FIT_CACHE.clear()
+		_BUTTON_FIT_CACHE[key]=result;super().configure(width=result[0],height=result[1])
+
 	def configure(A,**kw):
 		fit=any(k in kw for k in('text','font','padx','pady'))
 		for k,attr in(('text','_txt'),('font','_font'),('bg','_bg'),('fg','_fg'),('activebackground','_abg'),('activeforeground','_afg'),('disabledforeground','_dfg'),('highlightbackground','_brd'),('state','_state'),('command','_cmd')):
