@@ -375,6 +375,15 @@ def _canon_srv_label(raw_host, st):
         return f"{dom} (LAN + WAN)" if (has_lan or is_lan_ip) else dom
     return h_no_port or 'Unknown server'
 
+def _pct_below(vals, v):
+    try:
+        xs=[float(x) for x in(vals or[])if float(x or 0)>0]
+        y=float(v or 0)
+    except Exception:
+        return None
+    if y<=0 or not xs:
+        return None
+    return round(100.0*sum(1 for x in xs if x<y)/len(xs))
 def build_three_section_stats(engine, refresh=True):
     import time as _tm_c
     _st_c = getattr(engine, 'state', {}) or {}
@@ -474,7 +483,8 @@ def build_three_section_stats(engine, refresh=True):
         _ok = _os_base_norm(os_tag)
         _seen_srv_os.add(_ok)
         v_d1 = d1_srv_by_os.get(_ok, [])
-        srv_rows.append({'name': h, 'os': os_tag, 'my': _med(v_my), 'd1': _med(v_d1), 'n_my': len(v_my), 'n_d1': len(v_d1)})
+        _my_med = _med(v_my)
+        srv_rows.append({'name': h, 'os': os_tag, 'my': _my_med, 'd1': _med(v_d1), 'n_my': len(v_my), 'n_d1': len(v_d1), 'pct': _pct_below(v_d1, _my_med)})
     _d1_os_lbl = {}
     for r in d1:
         if r.get('kind') != 'bench' and float(r.get('srv_mbs') or r.get('avg_srv') or 0) > 0:
@@ -484,8 +494,8 @@ def build_three_section_stats(engine, refresh=True):
     for _ok, v_d1 in d1_srv_by_os.items():
         if _ok not in _seen_srv_os and v_d1:
             os_tag = _d1_os_lbl.get(_ok, _ok)
-            srv_rows.append({'name': f'Cloud D1 • {os_tag}', 'os': os_tag, 'my': 0.0, 'd1': _med(v_d1), 'n_my': 0, 'n_d1': len(v_d1)})
-    net_my, net_sz = {}, {}
+            srv_rows.append({'name': f'Cloud D1 • {os_tag}', 'os': os_tag, 'my': 0.0, 'd1': _med(v_d1), 'n_my': 0, 'n_d1': len(v_d1), 'pct': None})
+    net_my, net_sz, net_meta = {}, {}, {}
     for o in ops:
         sp, sz = float(o.get('spd_f') or 0), float(o.get('mb_f') or 0)
         if sp <= 0 or o.get('spd_approx'):
@@ -495,6 +505,11 @@ def build_three_section_stats(engine, refresh=True):
         b_kb = int(o.get('buf_kb') or 64)
         g = _net_pair_key(sh, os_s, o.get('scope_norm'), o.get('net_adapter_type') or o.get('net_adapter_label'), o.get('net_link_mbps'), b_kb, o.get('srv_conn_est'))
         net_my.setdefault(g, []).append(sp)
+        net_meta[g] = {
+            'link': int(o.get('net_link_mbps') or 0),
+            'adapter': str(o.get('net_adapter_type') or o.get('net_adapter_label') or '').strip(),
+            'wan': str(o.get('scope_norm') or '').lower() == 'internet',
+        }
         if sz > 0:
             net_sz.setdefault(g, []).append(sz)
     net_rows = []
@@ -516,7 +531,8 @@ def build_three_section_stats(engine, refresh=True):
             if r_wan != is_wan:
                 continue
             dm.extend([sp_d] * max(1, int(r.get('tests') or 1)))
-        net_rows.append({'group': g, 'os': os_part, 'my': _med(v), 'd1': _med(dm), 'n_my': len(v), 'n_d1': len(dm)})
+        _meta = net_meta.get(g, {})
+        net_rows.append({'group': g, 'os': os_part, 'my': _med(v), 'd1': _med(dm), 'n_my': len(v), 'n_d1': len(dm), 'pct': _pct_below(dm, _med(v)), 'link': int(_meta.get('link') or 0), 'adapter': _meta.get('adapter') or '', 'wan': bool(_meta.get('wan')) or is_wan})
     _seen_net_os = {(_os_base_norm(r['os']), 'Internet' in r['group']) for r in net_rows}
     _d1_net_grp = {}
     for r in d1:
@@ -533,7 +549,7 @@ def build_three_section_stats(engine, refresh=True):
         _d1_net_grp.setdefault((_ok, r_wan, os_raw), []).extend([sp_d] * max(1, int(r.get('tests') or 1)))
     for (_ok, r_wan, os_raw), dm in _d1_net_grp.items():
         sc_lbl = 'Internet' if r_wan else 'LAN'
-        net_rows.append({'group': f'Cloud D1 • {os_raw} • {sc_lbl}', 'os': os_raw, 'my': 0.0, 'd1': _med(dm), 'n_my': 0, 'n_d1': len(dm)})
+        net_rows.append({'group': f'Cloud D1 • {os_raw} • {sc_lbl}', 'os': os_raw, 'my': 0.0, 'd1': _med(dm), 'n_my': 0, 'n_d1': len(dm), 'pct': None, 'link': 0, 'adapter': '', 'wan': r_wan})
     import platform as _pl
     from core.speed_bench import load_local_benchmarks, _hw_tag
     def_pc = f"{_pl.node()} ({_hw_tag()})"[:48]
@@ -553,9 +569,23 @@ def build_three_section_stats(engine, refresh=True):
         for k, k_alt, m in (('cpu_mbs', 'avg_cpu', 'CPU (CRC32)'), ('sha_mbs', 'avg_sha', 'SHA-256'), ('disk_w_mbs', 'avg_disk_w', 'Disk Write'), ('disk_r_mbs', 'avg_disk_r', 'Disk Read')):
             v_my = [x.get(k) for x in items if float(x.get(k) or 0) > 0]
             v_d1 = [float(x.get(k) or x.get(k_alt) or 0) for x in d1_match if float(x.get(k) or x.get(k_alt) or 0) > 0]
-            hw_rows.append({'pc': pc_n, 'os': os_hw, 'metric': f"{pc_n} • {m}", 'my': _med(v_my), 'd1': _med(v_d1), 'n_my': len(v_my), 'n_d1': len(v_d1)})
+            _my_hw = _med(v_my)
+            hw_rows.append({'pc': pc_n, 'os': os_hw, 'metric': f"{pc_n} • {m}", 'my': _my_hw, 'd1': _med(v_d1), 'n_my': len(v_my), 'n_d1': len(v_d1), 'pct': _pct_below(v_d1, _my_hw)})
     bn_info = analyze_bottleneck(engine, d1_rows=d1, lang=st.get('lang', 'uk'))
-    _res = {'server': srv_rows, 'network': net_rows, 'hardware': hw_rows, 'bottleneck': bn_info}
+    try:
+        from core import speed_bench as _sb
+        _d1_src = str(getattr(_sb, '_LAST_D1_SRC', 'none') or 'none')
+        _d1_cnt = int(getattr(_sb, '_LAST_D1_CNT', 0) or 0)
+        _d1_err = str(getattr(_sb, '_LAST_D1_ERR', '') or '')
+        _upd = ''
+        import os as _os_c, time as _tm_u
+        _cache_p = str(getattr(_sb, '_CACHE_FILE', '') or '')
+        if _cache_p and _os_c.path.isfile(_cache_p):
+            _upd = _tm_u.strftime('%d.%m %H:%M', _tm_u.localtime(_os_c.path.getmtime(_cache_p)))
+    except Exception:
+        _d1_src, _d1_cnt, _d1_err, _upd = 'none', 0, '', ''
+    _cloud = {'source': _d1_src, 'fetched': _d1_cnt, 'total': len(all_d1), 'error': _d1_err, 'updated': _upd}
+    _res = {'server': srv_rows, 'network': net_rows, 'hardware': hw_rows, 'bottleneck': bn_info, 'cloud': _cloud}
     try: engine._3sec_cache_sig = _csig; engine._3sec_cache_t = _tm_c.time(); engine._3sec_cache_val = dict(_res)
     except Exception: pass
     return _res

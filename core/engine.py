@@ -38,7 +38,7 @@ _B=False
 _A=None
 import atexit,getpass,os,re,shutil,threading,time
 from datetime import datetime
-from core.config import BUILD_DATE,CLI_MODE,HIDDEN_MODE,IS_WSL,NO_CLEAN,SCRIPT_VER,SILENT_MODE,WSL_DISTRO,get_fast_sysinfo,get_logs_dir,load_state,write_file_log
+from core.config import BUILD_DATE,CLI_MODE,HIDDEN_MODE,IS_WSL,NO_CLEAN,SCRIPT_VER,SILENT_MODE,WSL_DISTRO,get_fast_sysinfo,get_log_mirror_dir,get_logs_dir,load_state,write_file_log
 from core.i18n import tr
 _CON_TR_MAP=('Обробка на сервері','Processing on server'),('Систему запущено','System started'),('сховище:','storage:'),('Каталог:','Dir:'),('Перевірку сайту/порту пропущено для','Host/port check skipped for'),('Сервер HGM онлайн','HGM server online'),('Активну сесію підтверджено.','Active session confirmed.'),('Збережена сесія застаріла. Повторний вхід...','Saved session expired. Re-login...'),('Авторизація успішна!','Authorization successful!'),('Авторизацію підтверджено сервером!','Authorization confirmed by server!'),('Збірка архіву на сервері','Building archive on server'),('Етап сервера','Server stage'),('Копіювання бази та файлів','Copying database and files'),('Перевірка файлів','Checking files'),('Стиснення ZIP-архіву','Packing ZIP archive'),('Підготовка на сервері','Preparing on server'),('Архів готовий','Archive ready'),('Завантаження ZIP-архіву з','Downloading ZIP archive from'),('Архів завантажено:','Archive downloaded:'),('Цілісність перевірено','Integrity verified'),('файлів','files'),('файл(ів)','file(s)'),('Збережено','Saved'),('Дзеркальну копію збережено у:','Mirror copy saved to:'),('Попередження: не вдалося скопіювати у дзеркальну папку','Warning: failed to copy to mirror dir'),('Налаштування та ключі захищено збережено.','Settings and keys securely saved.'),('Режим збереження: очищення застарілих архівів пропущено.','Keep mode: old archive cleanup skipped.'),('Переміщено у Кошик:','Moved to Recycle Bin:'),('Видалено з диска назавжди:','Deleted permanently:'),('Очищення застарілих архівів пропущено.','Old archive cleanup skipped.'),('УСПІХ! Резервне копіювання завершено за','SUCCESS! Backup completed in'),('ПОМИЛКА:','ERROR:'),('Адресу не вказано. Запуск автопошуку в LAN...','Address empty. Starting LAN auto-scan...'),('Сканування підмереж:','Scanning subnets:'),('Активні мережеві адаптери LAN не знайдено!','No active LAN network adapters found!'),('Автоматично обрано сервер:','Auto-selected server:'),('Сервер скинув завдання. Повторний запуск збірки...','Server reset job. Restarting build...'),('Збій завантаження','Download failed'),('завантажено лише','downloaded only'),('обрив потоку','stream interrupted'),('Повтор','Retry'),('через','in'),('ICMP Ping до','ICMP Ping to'),("без відповіді, перевірка з'єднання",'no reply, checking connection')
 _CON_TR_SORTED=sorted(_CON_TR_MAP,key=lambda x:len(x),reverse=_D)
@@ -61,8 +61,8 @@ class BackupEngine:
 			if not A._file_log_buf:return
 			B=list(A._file_log_buf);A._file_log_buf.clear();A._file_log_last_flush=time.monotonic()
 		try:
-			C=get_logs_dir(A.state)
-			for D in B:write_file_log(D,C)
+			C=get_logs_dir(A.state);D=get_log_mirror_dir(A.state)
+			for E in B:write_file_log(E,C,D)
 		except Exception:0
 	def log(A,msg,level=_M):
 		C=level;B=msg;B=tr(B,A.state.get(_E,_H));E=datetime.now().strftime('%H:%M:%S');G=f"[{C.upper()}] {B}";H=C in('err',_G);D=_A
@@ -70,7 +70,7 @@ class BackupEngine:
 			A._file_log_buf.append(G);F=time.monotonic()
 			if H or len(A._file_log_buf)>=20 or F-A._file_log_last_flush>=4.:D=chr(10).join(A._file_log_buf);A._file_log_buf.clear();A._file_log_last_flush=F
 		if D:
-			try:write_file_log(D,get_logs_dir(A.state))
+			try:write_file_log(D,get_logs_dir(A.state),get_log_mirror_dir(A.state))
 			except Exception:0
 		if CLI_MODE or SILENT_MODE and not HIDDEN_MODE:from console.terminal import _finish_cli_inline as I,_safe_con_write as J;I(A);K=max(0,min(100,int(A.progress)));J(f"[{E}] ({K:3d}%) {_to_con_en(B)}\n")
 		with A.lock:

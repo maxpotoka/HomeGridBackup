@@ -73,6 +73,7 @@ __pycache__/
 !/tests/test_last_backup_info.py
 !/tests/test_smart_history_phase.py
 !/tests/test_tray_platforms.py
+!/tests/test_local_log_storage.py
 
 !/packaging/windows_user_setup.iss
 !/requirements.txt
