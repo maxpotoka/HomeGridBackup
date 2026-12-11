@@ -317,8 +317,8 @@ if IS_WSL:
 				_mins=int(_ps_tz);_sign='-'if _mins>=0 else'+';_hh,_mm=divmod(abs(_mins),60);os.environ['TZ']=f"UTC{_sign}{_hh:02d}:{_mm:02d}"
 				if hasattr(_t_mod,'tzset'):_t_mod.tzset()
 	except Exception:0
-SCRIPT_VER='4.41.71'
-BUILD_DATE='11.12.2026 05:30'
+SCRIPT_VER='4.41.72'
+BUILD_DATE='11.12.2026 12:47'
 DEFAULT_TOK='pK5hquN9wdrSgIr55FR0WyL16qnpC_cEf1Y6jUjyd14'
 IS_ANDROID='ANDROID_ARGUMENT'in os.environ or'ANDROID_ROOT'in os.environ or os.path.exists('/system/build.prop')
 if IS_ANDROID:_and_dl='/storage/emulated/0/Download';_and_base=_and_dl if os.path.isdir(_and_dl)else os.path.expanduser('~');DEFAULT_BACKUP_DIR=os.path.join(_and_base,_q);SECURE_DIR=os.path.join(os.path.expanduser('~'),_AJ)

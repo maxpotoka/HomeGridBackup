@@ -128,12 +128,14 @@ _D=None
 _C=.0
 _B=False
 _A=True
+_DOWNLOAD_BUF_KB=64
+_DOWNLOAD_BUF_BYTES=_DOWNLOAD_BUF_KB*1024
 import hashlib,http.cookiejar,json,os,re,shutil,sys,time,urllib.request,zipfile,zlib
 _IS_32BIT=(sys.maxsize<=2**32)
 from datetime import datetime
 from urllib.parse import urlparse
 from core.config import DEFAULT_TOK,NO_CLEAN,SCRIPT_VER,SILENT_MODE,apply_server_auth,commit_state,get_fast_sysinfo,save_server_auth
-from core.files import format_backup_dt,format_duration,pretty_phase
+from core.files import append_archive_created,format_backup_dt,format_duration,pretty_phase
 from core.network import BROWSER_UA,_seed_cookie,detect_network_adapter,invoke_http,normalize_server_url,scan_lan_servers,verify_host_and_hgm
 def _record_cloud_event(engine,operation_id,event,**B):
 	A=engine
@@ -183,13 +185,13 @@ def _is_slow_or_cloud_path(path_str):
 	if os.name=='nt':
 		try:
 			import ctypes as A;E=os.path.splitdrive(B)
-			if E:
-				F=E+chr(92)
+			if E and E[0]:
+				F=E[0]+chr(92)
 				if A.windll.kernel32.GetDriveTypeW(F)==4:return _A
 				G=A.create_unicode_buffer(64);H=A.create_unicode_buffer(256)
 				if A.windll.kernel32.GetVolumeInformationW(F,H,256,_D,_D,_D,G,64):
 					J=G.value.lower();K=H.value.lower()
-					if any(A in J or A in K for A in('dokan','winfsp','fuse',_d,'google','mega','raidrive','webdav')):return _A
+					if any(A in J or A in K for A in('dokan','winfsp','fuse',_d,'pclouddrive','google','gdrive','gdfs','googledrive','google-drive','drivefs','mega','raidrive','webdav','webdrive','rclone','cloudfs','clouddrive','smb','smbfs','cifs','samba','sftp','sshfs','netdrive','onedrive','dropbox','icloud','nextcloud','owncloud','yandexdisk')):return _A
 		except Exception:0
 	return _B
 def _copy_buf_bytes(state,slow):
@@ -584,8 +586,13 @@ def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 		try:AB=shutil.disk_usage(l).free
 		except OSError:AB=0
 		AW=int(H*1.25)+104857600 if H>0 else 536870912
-		if not _is_slow_or_cloud_path(l)and AB>=AW:k=os.path.join(l,_y);os.makedirs(k,exist_ok=_A);A9=_A;A.log('Спершу завантажу та перевірю у тимчасову локальну папку, а потім перенесу у папку призначення.',_E);AX='увімкнено тільки мережеву папку'if AA else'папка знаходиться у хмарному або мережевому сховищі';A.log(f"Режим ({AX}): спершу завантажу та перевірю у тимчасовій папці на SSD, а потім перенесу в папку призначення.",_E)
-	m=os.path.join(k,os.path.basename(M))if A9 else M;G=m+'.part';AC=A.state['client_token']or DEFAULT_TOK;AY=A.state[_P];AZ=D.get('download_token')or AC;n=f"{I}{D[AP]}"if D.get(AP)else f"{I}/api/migration/export?_t={int(time.time()*1000)}&job_id={Z}&_download_token={AZ}";from core.network import set_socket_buffer_kb as Aa;Aa(64);_flbl=_archive_fmt(A.state,I).upper();_cm_mb=int(A.state.get('dl_chunk_mb',0)or 0);_cm_b=(_cm_mb*1048576)if(_cm_mb>0 and H>_cm_mb*1048576)else 0;_cm_lbl=f'\u043a\u0443\u0441\u043a\u0430\u043c\u0438 \u043f\u043e {_cm_mb} \u041c\u0411'if A.state.get(_R,_S)=='uk'else f'{_cm_mb} MB chunks';_cm_tag=(f' ({_cm_lbl})'if _cm_b>0 else'');A.log(f'\u0417\u0430\u0432\u0430\u043d\u0442\u0430\u0436\u0435\u043d\u043d\u044f \u0430\u0440\u0445\u0456\u0432\u0443 {_flbl} \u0437 {C}{_cm_tag}...',_H);Al=time.time();_record_cloud_event(A,S,_M,stage=AQ);o=float(H)if H>0 else _C;N=7;AD=10,15,20,25,25,25;_saved_r=(D.get('sha256')or'').strip().lower();_dl_base=0
+		if _is_slow_or_cloud_path(l):raise RuntimeError('Local temp directory is slow/cloud; refusing direct network download.')
+		if AB<AW:raise RuntimeError('Not enough local disk space for local verification; refusing direct network download.')
+		k=os.path.join(l,_y);os.makedirs(k,exist_ok=_A);A9=_A
+		A.log('Спершу завантажу та перевірю у тимчасову локальну папку, а потім перенесу у папку призначення.',_E)
+		AX='увімкнено тільки мережеву папку'if AA else'папка знаходиться у хмарному або мережевому сховищі'
+		A.log(f"Режим ({AX}): спершу завантажу та перевірю у тимчасовій папці на SSD, а потім перенесу в папку призначення.",_E)
+	m=os.path.join(k,os.path.basename(M))if A9 else M;G=m+'.part';AC=A.state['client_token']or DEFAULT_TOK;AY=A.state[_P];AZ=D.get('download_token')or AC;n=f"{I}{D[AP]}"if D.get(AP)else f"{I}/api/migration/export?_t={int(time.time()*1000)}&job_id={Z}&_download_token={AZ}";from core.network import set_socket_buffer_kb as Aa;Aa(_DOWNLOAD_BUF_KB);_flbl=_archive_fmt(A.state,I).upper();_cm_mb=int(A.state.get('dl_chunk_mb',0)or 0);_cm_b=(_cm_mb*1048576)if(_cm_mb>0 and H>_cm_mb*1048576)else 0;_cm_lbl=f'\u043a\u0443\u0441\u043a\u0430\u043c\u0438 \u043f\u043e {_cm_mb} \u041c\u0411'if A.state.get(_R,_S)=='uk'else f'{_cm_mb} MB chunks';_cm_tag=(f' ({_cm_lbl})'if _cm_b>0 else'');A.log(f'\u0417\u0430\u0432\u0430\u043d\u0442\u0430\u0436\u0435\u043d\u043d\u044f \u0430\u0440\u0445\u0456\u0432\u0443 {_flbl} \u0437 {C}{_cm_tag}...',_H);Al=time.time();_record_cloud_event(A,S,_M,stage=AQ);o=float(H)if H>0 else _C;N=7;AD=10,15,20,25,25,25;_saved_r=(D.get('sha256')or'').strip().lower();_dl_base=0
 	for O in range(1,N+1):
 		_ex_sz=os.path.getsize(G)if os.path.exists(G)else 0
 		if H>0 and _ex_sz>=H:
@@ -602,7 +609,7 @@ def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 						for _ch in iter(lambda:_pf.read(1048576),b''):_pre_h.update(_ch)
 				q=A.state.get('_jar')or http.cookiejar.CookieJar();_seed_cookie(q,n,'hg_client',AC);_seed_cookie(q,n,'homegrid_dash_session',AY);AE=[urllib.request.HTTPCookieProcessor(q)]
 				if Ab:AE.append(urllib.request.ProxyHandler({}))
-				Ac=urllib.request.build_opener(*AE);Y=_cur_ex;e=_pre_h if _cur_ex>0 else hashlib.sha256();_dl_base=Y;_net_t=_C;AG=time.time();AH=p;AI=Y;Q=_D;Af=65536
+				Ac=urllib.request.build_opener(*AE);Y=_cur_ex;e=_pre_h if _cur_ex>0 else hashlib.sha256();_dl_base=Y;_net_t=_C;AG=time.time();AH=p;AI=Y;Q=_D;Af=_DOWNLOAD_BUF_BYTES
 				_real_h=H;_etag='';_tot_parts=max(1,(_real_h+_cm_b-1)//_cm_b)if(_cm_b>0 and _real_h>0)else 1
 				while _A:
 					_hdrs={'User-Agent':BROWSER_UA,'Accept-Encoding':'identity'}
@@ -755,7 +762,7 @@ def run_backup_task(engine,raw_url=_D,force_skip=_B,skip_cleanup=_B,auto_quiet=_
 				if _rb409>=2:raise RuntimeError(f'\u0421\u0435\u0440\u0432\u0435\u0440 {AN} \u043f\u0435\u0440\u0435\u0437\u0430\u043f\u0443\u0441\u0442\u0438\u0432\u0441\u044f \u0456 \u0441\u043a\u0438\u043d\u0443\u0432 \u0430\u0440\u0445\u0456\u0432 3 \u0440\u0430\u0437\u0438 \u043f\u0456\u0434\u0440\u044f\u0434 (HTTP 409).')
 				A.log(f'\u0421\u0435\u0440\u0432\u0435\u0440 {AN} \u043f\u0435\u0440\u0435\u0437\u0430\u043f\u0443\u0441\u0442\u0438\u0432\u0441\u044f \u0442\u0430 \u0441\u043a\u0438\u043d\u0443\u0432 \u0430\u0440\u0445\u0456\u0432 (HTTP 409). \u041f\u0435\u0440\u0435\u0437\u0430\u043f\u0443\u0441\u043a \u0437\u0431\u0456\u0440\u043a\u0438 ({_rb409+1}/2)...',_E)
 				k,AN,AO=_backup_stage1_prepare(A,raw_url,_A);AP=time.time()
-		B=AQ;S=time.time();M=os.path.getsize(B);D=M/1048576.;_record_cloud_event(A,C,_M,stage=AD,archive=B);_record_cloud_event(A,C,_M,stage=AE,archive=B);m,AR=(1,97);A.set_progress(m,f"Перевірка CRC32 + SHA-256: 0.0 / {D:.1f} МБ");AS=0;n=time.time()
+		B=AQ;S=time.time();M=os.path.getsize(B);D=M/1048576.;_record_cloud_event(A,C,_M,stage=AD,archive=B);_record_cloud_event(A,C,_M,stage=AE,archive=B);m,AR=(1,97);_mv_elapsed=_C;A.set_progress(m,f"Перевірка CRC32 + SHA-256: 0.0 / {D:.1f} МБ");AS=0;n=time.time()
 		_vbuf=65536
 		with open(B,'rb',buffering=_vbuf)as AT:
 			_m4b=AT.read(4);AT.seek(0)
@@ -798,7 +805,7 @@ def run_backup_task(engine,raw_url=_D,force_skip=_B,skip_cleanup=_B,auto_quiet=_
 		AX=y.upper();E=B+_W
 		with open(E,'w',encoding='utf-8')as AY:AY.write(f"{AX.lower()}  {os.path.basename(H)}\n")
 		if os.path.normcase(os.path.realpath(B))!=os.path.normcase(os.path.realpath(H)):
-			A.set_progress(99,'Перенесення перевіреного архіву у папку призначення...');os.makedirs(os.path.dirname(H),exist_ok=_A);z=H+_W;_mv_buf=_copy_buf_bytes(A.state,True);_mv_t=time.time();_move_to_dest(B,H,_mv_buf);A.log(f"Перенесено у папку призначення за {max(.1,time.time()-_mv_t):.1f} с (буфер {_mv_buf//1024} КБ)",_H)
+			A.set_progress(99,'Перенесення перевіреного архіву у папку призначення...');os.makedirs(os.path.dirname(H),exist_ok=_A);z=H+_W;_mv_buf=_copy_buf_bytes(A.state,True);_mv_t=time.time();_move_to_dest(B,H,_mv_buf);_mv_elapsed=max(.1,time.time()-_mv_t);A.log(f"Перенесено у папку призначення за {_mv_elapsed:.1f} с (буфер {_mv_buf//1024} КБ)",_H)
 			if os.path.exists(E):shutil.move(E,z)
 			B=H;E=z;A.log(f"Архів та .sha256 перенесено у папку призначення: {os.path.dirname(B)}",_F)
 		A.log(f"Цілісність перевірено в 1 прохід ({G} файлів) за {AW} с. Збережено {os.path.basename(E)}",_F);_record_cloud_event(A,C,_J,stage=AE,archive=B,size_mb=D,duration_sec=v,files_count=G,size_bytes=M);V=bool(A.state.get(_r,_B))and bool((A.state.get(_s)or'').strip());W=_C
@@ -829,8 +836,8 @@ def run_backup_task(engine,raw_url=_D,force_skip=_B,skip_cleanup=_B,auto_quiet=_
 		if D>=A._stats_threshold_mb():A.state[f]=max(int(A.state.get(f,0)),0)+1;A.state[AH]=round(max(float(A.state.get(AH,_C)),_C)+D,1)
 		commit_state(A.state)
 		if hasattr(A,AI):A.record_op_event('Успішно',Q,round(D,1),dur_sec=P,started_at=F,finished_at=N)
-		_record_cloud_event(A,C,g,archive=Q,size_mb=D,size_bytes=M,files_count=G,duration_sec=N-F,speed_mbps=D/max(N-F,.001),download_speed_mbps=e,download_duration_sec=O,server_duration_sec=A6,srv_speed_mbps=_sspd,srv_raw_mb=_rmb,server_preparing_sec=Z,server_copying_sec=a,server_processing_sec=c,server_packing_sec=b,server_checking_sec=d,crc_duration_sec=w,sha256_duration_sec=x,mirror_enabled=V,mirror_duration_sec=W,gfs_removed_count=A3,system_info=A7,net_scope=ni.get('scope',''),srv_host=(ni.get('srv_host') or urlparse(k).netloc or ''),os_bit=('32-bit' if _IS_32BIT else '64-bit'),buf_kb=int(A.state.get(_l,64) or 64),srv_conn_est=ni.get('srv_conn_est',''),net_adapter_name=ni.get('desc')or ni.get('name',''),net_adapter_type=ni.get('type',''),net_link_mbps=ni.get('link_mbps',0),net_adapter_label=ni.get('label',''),summary=A8);_sync_cloud_reports(A)
-		if not SILENT_MODE and not h:An,Ao,Ap=A.get_storage_stats();Aq={'file':Q,'srv':k,'size_mb':round(D,2),'files_cnt':G,'ts_start':i,'ts_end':A5,'total_sec':P,'srv_db_sec':adb,'srv_prep_sec':Z,'srv_copy_sec':a,'srv_hist_sec':ah,'srv_proc_sec':c,'srv_pack_sec':b,'srv_chk_sec':d,'dl_sec':O,'buf_kb':int(A.state.get(_l,64)or 64),'spd_mbs':e,'srv_spd_mbs':_sspd,'srv_raw_mb':_rmb,'crc_sec':w,'sha_sec':x,'mir_active':V,'mir_sec':W,'net_active':A1,'net_sec':Ab,'z_cnt':An,'z_mb':Ao,'free_gb':Ap,'old_cnt':A3,'net_scope':ni.get('scope',''),'srv_conn_est':ni.get('srv_conn_est',''),'net_adapter_type':ni.get('type',''),'net_link_mbps':ni.get('link_mbps',0),'net_adapter_label':ni.get('label',''),'net_adapter_name':ni.get('desc')or ni.get('name',''),'srv_lan_transport':getattr(A,'server_lan_transport',''),'srv_lan_interface':getattr(A,'server_lan_interface',''),'srv_net_label':getattr(A,'server_net_label','')};A.ask_modal('backup_report','Звіт про резервне копіювання',json.dumps(Aq,ensure_ascii=_B))
+		_record_cloud_event(A,C,g,archive=Q,size_mb=D,size_bytes=M,files_count=G,duration_sec=N-F,speed_mbps=D/max(N-F,.001),download_speed_mbps=e,download_duration_sec=O,server_duration_sec=A6,srv_speed_mbps=_sspd,srv_raw_mb=_rmb,server_preparing_sec=Z,server_copying_sec=a,server_processing_sec=c,server_packing_sec=b,server_checking_sec=d,crc_duration_sec=w,sha256_duration_sec=x,mirror_enabled=V,mirror_duration_sec=W,gfs_removed_count=A3,system_info=A7,net_scope=ni.get('scope',''),srv_host=(ni.get('srv_host') or urlparse(k).netloc or ''),os_bit=('32-bit' if _IS_32BIT else '64-bit'),buf_kb=_DOWNLOAD_BUF_KB,srv_conn_est=ni.get('srv_conn_est',''),net_adapter_name=ni.get('desc')or ni.get('name',''),net_adapter_type=ni.get('type',''),net_link_mbps=ni.get('link_mbps',0),net_adapter_label=ni.get('label',''),summary=A8);append_archive_created(A.state,B,download_speed_mbps=e,dl_sec=O,buf_kb=_DOWNLOAD_BUF_KB,verify_sec=AW,copy_to_network_sec=max(_mv_elapsed if _is_slow_or_cloud_path(os.path.dirname(H))else _C,Ab if A1 else _C),total_sec=P,copy_buf_kb=_copy_buf_bytes(A.state,_A)//1024);_sync_cloud_reports(A)
+		if not SILENT_MODE and not h:An,Ao,Ap=A.get_storage_stats();Aq={'file':Q,'srv':k,'size_mb':round(D,2),'files_cnt':G,'ts_start':i,'ts_end':A5,'total_sec':P,'srv_db_sec':adb,'srv_prep_sec':Z,'srv_copy_sec':a,'srv_hist_sec':ah,'srv_proc_sec':c,'srv_pack_sec':b,'srv_chk_sec':d,'dl_sec':O,'buf_kb':_DOWNLOAD_BUF_KB,'spd_mbs':e,'srv_spd_mbs':_sspd,'srv_raw_mb':_rmb,'crc_sec':w,'sha_sec':x,'mir_active':V,'mir_sec':W,'net_active':A1,'net_sec':Ab,'z_cnt':An,'z_mb':Ao,'free_gb':Ap,'old_cnt':A3,'net_scope':ni.get('scope',''),'srv_conn_est':ni.get('srv_conn_est',''),'net_adapter_type':ni.get('type',''),'net_link_mbps':ni.get('link_mbps',0),'net_adapter_label':ni.get('label',''),'net_adapter_name':ni.get('desc')or ni.get('name',''),'srv_lan_transport':getattr(A,'server_lan_transport',''),'srv_lan_interface':getattr(A,'server_lan_interface',''),'srv_net_label':getattr(A,'server_net_label','')};A.ask_modal('backup_report','Звіт про резервне копіювання',json.dumps(Aq,ensure_ascii=_B))
 	except Exception as J:
 		A.exit_code=1;A.log(f"ПОМИЛКА: {J}",_I);from core.i18n import tr as Ar;_desktop_notify(Ar('HomeGrid Backup: помилка',A.state.get(_R,_S)),str(J)[:200]);A.set_pill('\u041f\u043e\u043c\u0438\u043b\u043a\u0430 \u0440\u0435\u0437\u0435\u0440\u0432\u043d\u043e\u0433\u043e \u043a\u043e\u043f\u0456\u044e\u0432\u0430\u043d\u043d\u044f',_I)
 		if hasattr(A,AI):A9=time.time();A.record_op_event('Помилка',str(J),_C,dur_sec=round(A9-F,1),started_at=F,finished_at=A9)
