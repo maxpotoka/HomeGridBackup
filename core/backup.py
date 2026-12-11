@@ -192,6 +192,39 @@ def _is_slow_or_cloud_path(path_str):
 					if any(A in J or A in K for A in('dokan','winfsp','fuse',_d,'google','mega','raidrive','webdav')):return _A
 		except Exception:0
 	return _B
+def _copy_buf_bytes(state,slow):
+	try:kb=int((state or {}).get('copy_buf_kb',0)or 0)
+	except Exception:kb=0
+	if kb<=0:kb=4096 if slow else 1024
+	return max(32768,min(65536,kb)*1024)
+def _copy_file_buffered(src,dst,buf_size):
+	with open(src,'rb')as fsrc,open(dst,'wb')as fdst:
+		while True:
+			block=fsrc.read(buf_size)
+			if not block:break
+			fdst.write(block)
+	try:shutil.copystat(src,dst)
+	except OSError:0
+def _move_to_dest(src,dst,buf_size):
+	try:
+		os.replace(src,dst)
+		return
+	except OSError:0
+	tmp=dst+'.part';last=None
+	for attempt in range(3):
+		try:
+			_copy_file_buffered(src,tmp,buf_size)
+			if os.path.getsize(tmp)!=os.path.getsize(src):raise OSError('copy size mismatch')
+			os.replace(tmp,dst)
+			try:os.remove(src)
+			except OSError:0
+			return
+		except Exception as exc:
+			last=exc
+			try:os.remove(tmp)
+			except OSError:0
+			if attempt<2:time.sleep(1.5+attempt*2)
+	raise last
 def _backup_stage1_prepare(engine,raw_url,force_skip):
 	Z='"ok"\\s*:\\s*false';O=raw_url;N='server';A=engine;P=bool(A.state.get(_O,_A));Q=os.path.expanduser((A.state.get(_K)or'').strip());a=bool(A.state.get(_T,_B))and bool(Q)
 	if not P and not a:raise RuntimeError('Увімкніть хоча б одне сховище (Локально або Мережа).')
@@ -388,7 +421,7 @@ def _copy_to_mirror(engine, out_file, sha_file):
 		P = os.path.normcase(os.path.realpath(os.path.dirname(out_file))); A = os.path.normcase(os.path.realpath(os.path.expanduser(E)))
 		if P == A: return _A
 		os.makedirs(A, exist_ok=_A); dst_f = os.path.join(A, os.path.basename(out_file)); dst_s = dst_f + _W
-		shutil.copy2(out_file, dst_f + '.tmp')
+		_copy_file_buffered(out_file, dst_f + '.tmp', _copy_buf_bytes(B.state, _is_slow_or_cloud_path(A) or _is_slow_or_cloud_path(os.path.dirname(out_file))))
 		if os.path.getsize(dst_f + '.tmp') != os.path.getsize(out_file): raise OSError('Mirror copy size mismatch')
 		os.replace(dst_f + '.tmp', dst_f)
 		if os.path.exists(sha_file): shutil.copy2(sha_file, dst_s + '.tmp'); os.replace(dst_s + '.tmp', dst_s)
@@ -406,7 +439,7 @@ def _copy_to_network(engine, out_file, sha_file):
 		if P == A: return _A, ''
 		os.makedirs(A, exist_ok=_A); Q = os.path.basename(out_file); I = os.path.getsize(out_file) / 1048576.; dst_f = os.path.join(A, Q); dst_s = dst_f + _W
 		B.set_progress(96, f'\u041a\u043e\u043f\u0456\u044e\u0432\u0430\u043d\u043d\u044f \u0443 \u043c\u0435\u0440\u0435\u0436\u0443 ({I:.1f} \u041c\u0411)...'); B.log(f'\u041a\u043e\u043f\u0456\u044e\u0432\u0430\u043d\u043d\u044f \u0430\u0440\u0445\u0456\u0432\u0443 \u0443 \u043c\u0435\u0440\u0435\u0436\u0435\u0432\u0443 \u043f\u0430\u043f\u043a\u0443: {A}...', _H)
-		U = time.time(); shutil.copy2(out_file, dst_f + '.tmp')
+		U = time.time(); _copy_file_buffered(out_file, dst_f + '.tmp', _copy_buf_bytes(B.state, _is_slow_or_cloud_path(A) or _is_slow_or_cloud_path(os.path.dirname(out_file))))
 		if os.path.getsize(dst_f + '.tmp') != os.path.getsize(out_file): raise OSError('Network copy size mismatch')
 		os.replace(dst_f + '.tmp', dst_f)
 		if os.path.exists(sha_file): shutil.copy2(sha_file, dst_s + '.tmp'); os.replace(dst_s + '.tmp', dst_s)
@@ -546,7 +579,7 @@ def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 	A7=format_backup_dt(datetime.now());_ext='.zip'if _archive_fmt(A.state,I)=='zip'else'.tar.zst';M=os.path.join(a,f"hgb_{A7}{_ext}");A8=1
 	while os.path.exists(M):M=os.path.join(a,f"hgb_{A7}_{A8}{_ext}");A8+=1
 	import tempfile as AV;A9=_B;k=a;AA=not bool(A.state.get(_O,_A))and bool(A.state.get(_T))and bool((A.state.get(_K)or'').strip())
-	if not bool(A.state.get('direct_cloud_write',_B))and(_is_slow_or_cloud_path(a)or AA):
+	if _is_slow_or_cloud_path(a)or AA:
 		l=AV.gettempdir()
 		try:AB=shutil.disk_usage(l).free
 		except OSError:AB=0
@@ -665,7 +698,11 @@ def _pid_alive(pid):
 			import ctypes as _ct
 			h=_ct.windll.kernel32.OpenProcess(0x1000,0,pid)
 			if not h:return _B
-			_ct.windll.kernel32.CloseHandle(h);return _A
+			try:
+				_exit=_ct.c_ulong(0)
+				if not _ct.windll.kernel32.GetExitCodeProcess(h,_ct.byref(_exit)):return _A
+				return _exit.value==259
+			finally:_ct.windll.kernel32.CloseHandle(h)
 		os.kill(pid,0);return _A
 	except Exception:return _B
 def _acquire_dest_lock(dest_dir):
@@ -761,7 +798,7 @@ def run_backup_task(engine,raw_url=_D,force_skip=_B,skip_cleanup=_B,auto_quiet=_
 		AX=y.upper();E=B+_W
 		with open(E,'w',encoding='utf-8')as AY:AY.write(f"{AX.lower()}  {os.path.basename(H)}\n")
 		if os.path.normcase(os.path.realpath(B))!=os.path.normcase(os.path.realpath(H)):
-			A.set_progress(99,'Перенесення перевіреного архіву у папку призначення...');os.makedirs(os.path.dirname(H),exist_ok=_A);z=H+_W;shutil.move(B,H)
+			A.set_progress(99,'Перенесення перевіреного архіву у папку призначення...');os.makedirs(os.path.dirname(H),exist_ok=_A);z=H+_W;_mv_buf=_copy_buf_bytes(A.state,True);_mv_t=time.time();_move_to_dest(B,H,_mv_buf);A.log(f"Перенесено у папку призначення за {max(.1,time.time()-_mv_t):.1f} с (буфер {_mv_buf//1024} КБ)",_H)
 			if os.path.exists(E):shutil.move(E,z)
 			B=H;E=z;A.log(f"Архів та .sha256 перенесено у папку призначення: {os.path.dirname(B)}",_F)
 		A.log(f"Цілісність перевірено в 1 прохід ({G} файлів) за {AW} с. Збережено {os.path.basename(E)}",_F);_record_cloud_event(A,C,_J,stage=AE,archive=B,size_mb=D,duration_sec=v,files_count=G,size_bytes=M);V=bool(A.state.get(_r,_B))and bool((A.state.get(_s)or'').strip());W=_C
