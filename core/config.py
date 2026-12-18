@@ -296,7 +296,7 @@ _D='backup_dir'
 _C='utf-8'
 _B=False
 _A=True
-import atexit,json,os,platform,re,sys,tempfile,threading,time,uuid
+import atexit,json,os,platform,queue,re,sys,tempfile,threading,time,uuid
 def is_wsl():
 	if not sys.platform.startswith(_u):return _B
 	if os.environ.get(_AH)or os.environ.get('WSL_INTEROP')or os.path.exists('/proc/sys/fs/binfmt_misc/WSLInterop'):return _A
@@ -317,8 +317,8 @@ if IS_WSL:
 				_mins=int(_ps_tz);_sign='-'if _mins>=0 else'+';_hh,_mm=divmod(abs(_mins),60);os.environ['TZ']=f"UTC{_sign}{_hh:02d}:{_mm:02d}"
 				if hasattr(_t_mod,'tzset'):_t_mod.tzset()
 	except Exception:0
-SCRIPT_VER='4.41.63'
-BUILD_DATE='08.12.2026 13:00'
+SCRIPT_VER='4.41.74'
+BUILD_DATE='18.12.2026 09:52'
 DEFAULT_TOK='pK5hquN9wdrSgIr55FR0WyL16qnpC_cEf1Y6jUjyd14'
 IS_ANDROID='ANDROID_ARGUMENT'in os.environ or'ANDROID_ROOT'in os.environ or os.path.exists('/system/build.prop')
 if IS_ANDROID:_and_dl='/storage/emulated/0/Download';_and_base=_and_dl if os.path.isdir(_and_dl)else os.path.expanduser('~');DEFAULT_BACKUP_DIR=os.path.join(_and_base,_q);SECURE_DIR=os.path.join(os.path.expanduser('~'),_AJ)
@@ -449,33 +449,233 @@ _LOG_DIRS_READY=set()
 _LOG_WRITE_CNT={}
 _LOG_HANDLES={}
 _LOG_LOCK=threading.Lock()
+_LOG_MAX_BYTES=100*1024
+_LOG_LINE_MAX=4000
+_LOG_TAIL_READ=_LOG_MAX_BYTES*3
+_LOG_PREFIX_RE=re.compile(r'^\[[^\]\r\n]{1,40}\]')
+_LOG_MIRROR_Q=queue.Queue(maxsize=4000)
+_LOG_MIRROR_LOCK=threading.Lock()
+_LOG_MIRROR_THREAD=[_S]
+_LOG_MAINT_LOCK=threading.Lock()
+_LOG_MAINT_DONE=set()
+def get_local_logs_dir():
+	if IS_ANDROID:return os.path.join(DEFAULT_BACKUP_DIR,'logs')
+	if IS_WINDOWS:return os.path.join(os.environ.get('LOCALAPPDATA')or os.path.join(os.path.expanduser('~'),'AppData','Local'),'HomeGridBackup','logs')
+	if IS_MAC:return os.path.join(os.path.expanduser('~'),'Library','Logs','HomeGridBackup')
+	return os.path.join(os.environ.get('XDG_STATE_HOME')or os.path.join(os.path.expanduser('~'),'.local','state'),'HomeGridBackup','logs')
 def get_logs_dir(state=_S):
 	A=state
 	if isinstance(A,dict):
 		B=(A.get(_K)or'').strip()
 		if B:return os.path.normpath(os.path.expanduser(B))
-		C=(A.get(_D)or'').strip()
-		if C:return os.path.normpath(os.path.expanduser(C))
-	return DEFAULT_BACKUP_DIR
-def write_file_log(text,target_dir=_S):
-	from datetime import datetime as H;C=target_dir or DEFAULT_BACKUP_DIR
+	return get_local_logs_dir()
+def get_log_mirror_dir(state=_S):
+	if not isinstance(state,dict)or not state.get('cloud_save_logs'):return None
+	if (state.get(_K)or'').strip():return None
+	B=(state.get(_D)or'').strip()
+	if B:return os.path.normpath(os.path.expanduser(B))
+	return None
+def _clean_log_text(text,max_len=_LOG_LINE_MAX):
+	A=str(text).replace(chr(0),'');B=[]
+	for C in A:
+		D=ord(C)
+		if C in('\n','\t')or(32<=D<127)or D>=160:B.append(C)
+	B=''.join(B)
+	if max_len and len(B)>max_len:B='\n'.join(C[:max_len]for C in B.split('\n'))
+	return B
+def _sanitize_log_text(raw,require_prefix=True):
+	A=raw.decode('utf-8','ignore')if isinstance(raw,(bytes,bytearray))else str(raw)
+	B=[]
+	for C in A.splitlines():
+		C=C.replace(chr(0),'')
+		if not C:continue
+		if require_prefix and(not C.startswith('[')or not _LOG_PREFIX_RE.match(C)):continue
+		C=_clean_log_text(C)
+		if C:B.append(C)
+	return '\n'.join(B)
+def _read_log_tail(path,limit=_LOG_TAIL_READ):
+	with open(path,'rb')as A:
+		A.seek(0,os.SEEK_END);B=A.tell();C=max(0,B-limit);A.seek(C);D=A.read(limit)
+	if C>0:
+		E=D.find(b'\n')
+		D=D[E+1:]if E>=0 else b''
+	return D
+def _fit_log_lines(lines,max_bytes=_LOG_MAX_BYTES):
+	A=[];B=0
+	for C in reversed(lines):
+		D=(C+'\n').encode('utf-8')
+		if B+len(D)>max_bytes:break
+		A.append(C);B+=len(D)
+	A.reverse()
+	return '\n'.join(A)+('\n'if A else'')
+def _atomic_write_bytes(path,data):
+	A=os.path.dirname(path)or'.';os.makedirs(A,exist_ok=True)
+	B,C=tempfile.mkstemp(prefix='.hgb-log-',dir=A)
+	try:
+		with os.fdopen(B,'wb')as D:D.write(data);D.flush();os.fsync(D.fileno())
+		os.replace(C,path)
+	finally:
+		if os.path.exists(C):
+			try:os.unlink(C)
+			except Exception:0
+def _trim_log_file(path):
+	try:
+		A=_read_log_tail(path,_LOG_TAIL_READ);B=_sanitize_log_text(A);C=_fit_log_lines(B.splitlines(),_LOG_MAX_BYTES)
+		_atomic_write_bytes(path,C.encode('utf-8'))
+	except Exception:0
+def _log_looks_corrupt(raw):
+	if b'\x00'in raw:return True
+	try:raw.decode('utf-8')
+	except UnicodeDecodeError:return True
+	A=raw.decode('utf-8','ignore').lstrip('\ufeff\r\n\t ')
+	if not A:return False
+	for B in A[:200]:
+		if ord(B)<32 and B not in'\r\n\t':return True
+	return not A.startswith('[')
+def write_file_log(text,target_dir=_S,mirror_dir=_S):
+	from datetime import datetime as H;C=target_dir or get_local_logs_dir();D=_clean_log_text(text)
+	B=f"[{H.now().strftime('%Y-%m-%d %H:%M:%S')}] {D}\n"
 	try:
 		with _LOG_LOCK:
 			if C not in _LOG_DIRS_READY:os.makedirs(C,exist_ok=_A);_LOG_DIRS_READY.add(C)
 			A=os.path.join(C,'backup.log');E=_LOG_WRITE_CNT.get(A,0);_LOG_WRITE_CNT[A]=E+1
-			if E%50==0 and os.path.exists(A)and os.path.getsize(A)>52748288:
-				if A in _LOG_HANDLES:_LOG_HANDLES.pop(A).close()
-				try:
-					with open(A,'rb')as F:F.seek(-153600,os.SEEK_END);D=F.read().decode(_C,errors='replace')
-					G=D.find('\n')
-					if G!=-1:D=D[G+1:]
-					with open(A,'w',encoding=_C)as I:I.write('[Лог автоматично скорочено при перевищенні 512 МБ]\n'+D)
+			F=_LOG_HANDLES.get(A)
+			if F is _S:F=open(A,'a',encoding=_C,buffering=65536);_LOG_HANDLES[A]=F
+			F.write(B);F.flush()
+			if os.path.getsize(A)>_LOG_MAX_BYTES:
+				try:F.close()
 				except Exception:0
-			B=_LOG_HANDLES.get(A)
-			if B is _S:B=open(A,'a',encoding=_C,buffering=65536);_LOG_HANDLES[A]=B
-			J=H.now().strftime('%Y-%m-%d %H:%M:%S');B.write(f"[{J}] {text}\n")
-			if E%16==0:B.flush()
+				_LOG_HANDLES.pop(A,None);_trim_log_file(A)
 	except Exception:0
+	if mirror_dir:
+		try:_queue_log_mirror(mirror_dir,B)
+		except Exception:0
+def clear_file_log(target_dir=_S,mirror_dir=_S):
+	C=target_dir or get_local_logs_dir();D=os.path.join(C,'backup.log')
+	with _LOG_LOCK:
+		A=_LOG_HANDLES.pop(D,_S)
+		if A is not _S:
+			try:A.close()
+			except Exception:0
+		_LOG_WRITE_CNT.pop(D,None)
+		try:os.makedirs(C,exist_ok=_A);_atomic_write_bytes(D,b'')
+		except Exception:
+			try:
+				with open(D,'w',encoding=_C):0
+			except Exception:0
+	if mirror_dir:
+		try:_queue_log_mirror(mirror_dir,_S)
+		except Exception:0
+	return D
+def export_log_snapshot(state=_S,max_bytes=200*1024):
+	from datetime import datetime as H
+	A=os.path.join(get_logs_dir(state),'backup.log');B=0;D=b''
+	try:
+		if os.path.isfile(A):B=os.path.getsize(A);D=_read_log_tail(A,max_bytes)
+	except Exception:D=b''
+	E=_sanitize_log_text(D)
+	F=f"HomeGrid Backup — log snapshot ({H.now().strftime('%Y-%m-%d %H:%M:%S')})\n"
+	F+=f"Source: {A}\nSize: {B} bytes; showing last {min(B,max_bytes)} bytes\n"+("-"*64)+"\n"
+	F+=E+('\n'if E and not E.endswith('\n')else'')
+	G=os.path.join(tempfile.gettempdir(),'HomeGridBackup');os.makedirs(G,exist_ok=True)
+	I=b'\xef\xbb\xbf'+F.encode('utf-8')
+	for J in range(6):
+		K=os.path.join(G,'backup_snapshot.log'if J==0 else f'backup_snapshot_{J}.log')
+		try:_atomic_write_bytes(K,I)
+		except Exception:
+			try:
+				with open(K,'wb')as L:L.write(I)
+			except Exception:continue
+		return K
+	return os.path.join(G,'backup_snapshot.log')
+def _flush_log_mirror(items):
+	A={}
+	for B,C in items:A.setdefault(B,[]).append(C)
+	for B,C in A.items():
+		try:
+			os.makedirs(B,exist_ok=_A);D=os.path.join(B,'backup.log')
+			with open(D,'a',encoding=_C,buffering=65536)as E:E.write(''.join(C));E.flush()
+			if os.path.getsize(D)>_LOG_MAX_BYTES:_trim_log_file(D)
+		except Exception:0
+def _clear_log_mirror(target_dir):
+	try:
+		os.makedirs(target_dir,exist_ok=_A);_atomic_write_bytes(os.path.join(target_dir,'backup.log'),b'')
+	except Exception:
+		try:
+			with open(os.path.join(target_dir,'backup.log'),'w',encoding=_C):0
+		except Exception:0
+def _log_mirror_worker():
+	A=[];B=time.monotonic();C=0
+	while True:
+		try:D=_LOG_MIRROR_Q.get(timeout=2.0);C=0
+		except queue.Empty:D=_S;C+=1
+		E=time.monotonic()
+		if D is not _S:
+			F,G=D
+			if G is _S:
+				if A:_flush_log_mirror(A);A=[]
+				_clear_log_mirror(F)
+			else:A.append(D)
+			if len(A)>=50 or E-B>=3.0:
+				if A:_flush_log_mirror(A);A=[]
+				B=E
+		elif A and E-B>=3.0:
+			_flush_log_mirror(A);A=[];B=E
+		if C>=30 and not A:
+			with _LOG_MIRROR_LOCK:_LOG_MIRROR_THREAD[0]=_S
+			return
+def _start_log_mirror_worker():
+	with _LOG_MIRROR_LOCK:
+		A=_LOG_MIRROR_THREAD[0]
+		if A is not _S and A.is_alive():return
+		A=threading.Thread(target=_log_mirror_worker,name='hgb-log-mirror',daemon=True)
+		_LOG_MIRROR_THREAD[0]=A;A.start()
+def _queue_log_mirror(target_dir,line):
+	if not target_dir:return
+	_start_log_mirror_worker()
+	try:_LOG_MIRROR_Q.put_nowait((target_dir,line))
+	except queue.Full:0
+def _log_maintenance(local_dir,mirror_dir):
+	try:
+		A=os.path.join(local_dir,'backup.log');B=os.path.join(mirror_dir,'backup.log')if mirror_dir else _S;C=os.path.join(local_dir,'.mirror_migrated')
+		if B and os.path.isfile(B):
+			try:
+				with open(B,'rb')as D:E=D.read(_LOG_TAIL_READ)
+			except Exception:E=b''
+			if E and _log_looks_corrupt(E):
+				try:
+					from datetime import datetime as M
+					import shutil as N
+					N.copy2(B,B+'.corrupt-'+M.now().strftime('%Y%m%d-%H%M%S')+'.bak')
+				except Exception:0
+				F=_sanitize_log_text(E);G=_fit_log_lines(F.splitlines(),_LOG_MAX_BYTES)
+				try:_atomic_write_bytes(B,G.encode('utf-8'))
+				except Exception:0
+				E=G.encode('utf-8')
+			if not os.path.exists(C):
+				try:
+					with _LOG_LOCK:
+						H=_fit_log_lines(_sanitize_log_text(E).splitlines(),_LOG_MAX_BYTES)
+						if H:
+							I=b''
+							try:
+								if os.path.isfile(A):
+									with open(A,'rb')as J:I=J.read(_LOG_MAX_BYTES)
+							except Exception:I=b''
+							K=(H+('\n'if not H.endswith('\n')else'')+I.decode('utf-8','ignore')).lstrip('\n')
+							L=_fit_log_lines(K.splitlines(),_LOG_MAX_BYTES)
+							_atomic_write_bytes(A,L.encode('utf-8'))
+						_atomic_write_bytes(C,b'1')
+				except Exception:0
+	except Exception:0
+def start_log_maintenance(state=_S):
+	try:A=get_logs_dir(state);B=get_log_mirror_dir(state)
+	except Exception:return
+	C=(A,B)
+	with _LOG_MAINT_LOCK:
+		if C in _LOG_MAINT_DONE:return
+		_LOG_MAINT_DONE.add(C)
+	D=threading.Thread(target=_log_maintenance,args=(A,B),name='hgb-log-maint',daemon=True);D.start()
 def flush_file_logs():
 	with _LOG_LOCK:
 		for A in _LOG_HANDLES.values():
@@ -536,7 +736,7 @@ def _dir_usable(path):
 		return True
 	except OSError:return False
 def load_state():
-	A={};O='trash';J='pcloud';B={_E:'',_F:[],_T:[],'server_pins_json':'',_U:[],_L:0,_M:.0,_x:'',_y:'',_z:'',_A0:'',_D:DEFAULT_BACKUP_DIR,_K:'',_V:_A,_G:0,_N:'',_W:_B,_O:'',_X:_B,_Y:0,_Z:.0,_a:_A,_b:_J,_c:_B,_d:J,_A2:_A,_A3:_A,_A4:0,_P:.0,_A5:_A,_e:_A1,_Q:uuid.uuid4().hex,_A6:5,_A7:7,_A8:2,_A9:4,_AA:12,_AB:3,_f:O,_g:'en',_R:'dark',_h:_J,_H:0,'ui_font_family':'',_i:_A,'confirm_exit_prompt':_A,_AC:_A,_j:_J,_s:_B,_k:_B,'hw_auto_notice':'','global_speed_optin':_B,'d1_use_cache':_A,'show_bottleneck':_A,'direct_cloud_write':_B,'stats_min_archive_mb':0.0,'stats_min_ratio':0.0,'min_archive_size_ratio':0.0,'dl_chunk_mb':0,'chart_fixed_y':_B,_l:'v8','archive_format':'auto','srv_fmt':{},_AD:_A,_AE:_B,_t:'03:00',_m:_w,_AF:_A,_AG:_B,_n:6,_I:_B};K=os.path.join(DEFAULT_BACKUP_DIR,_AK);E=CFG_FILE if os.path.exists(CFG_FILE)else LEGACY_CFG_FILE if os.path.exists(LEGACY_CFG_FILE)else K if os.path.exists(K)else''
+	A={};O='trash';J='pcloud';B={_E:'',_F:[],_T:[],'server_pins_json':'',_U:[],_L:0,_M:.0,_x:'',_y:'',_z:'',_A0:'',_D:DEFAULT_BACKUP_DIR,_K:'',_V:_A,_G:0,_N:'',_W:_B,_O:'',_X:_B,_Y:0,_Z:.0,_a:_A,_b:_J,_c:_B,_d:J,_A2:_A,_A3:_A,_A4:0,_P:.0,_A5:_A,_e:_A1,_Q:uuid.uuid4().hex,_A6:5,_A7:7,_A8:2,_A9:4,_AA:12,_AB:3,_f:O,_g:'en',_R:'dark',_h:_J,_H:0,'ui_font_family':'',_i:_A,'confirm_exit_prompt':_A,_AC:_A,_j:_J,_s:_B,_k:_B,'hw_auto_notice':'','global_speed_optin':_B,'d1_use_cache':_A,'show_bottleneck':_A,'copy_buf_kb':0,'stats_min_archive_mb':0.0,'stats_min_ratio':0.0,'min_archive_size_ratio':0.0,'dl_chunk_mb':0,'chart_fixed_y':_B,_l:'v8','archive_format':'auto','srv_fmt':{},_AD:_A,_AE:_B,_t:'03:00',_m:_w,_AF:_A,_AG:_B,_n:6,_I:_B};K=os.path.join(DEFAULT_BACKUP_DIR,_AK);E=CFG_FILE if os.path.exists(CFG_FILE)else LEGACY_CFG_FILE if os.path.exists(LEGACY_CFG_FILE)else K if os.path.exists(K)else''
 	if E:
 		try:
 			with open(E,'r',encoding=_C)as P:raw_config=json.load(P)
@@ -578,7 +778,7 @@ def load_state():
 			if isinstance(A.get('srv_fmt'),dict):B['srv_fmt']={str(k):str(v)for(k,v)in A['srv_fmt'].items()if v in('zip','tar.zst')}
 			if A.get(_f)in(O,'direct','permanent'):B[_f]=A[_f]
 			if A.get(_j)in VALID_TRAY_BACKENDS:B[_j]=A[_j]
-			for F in(_s,_k,_AD,_AE,_AF,_AG,_AC,_A2,_A3,_A5,'global_speed_optin','d1_use_cache','show_bottleneck','direct_cloud_write','stats_min_archive_mb','stats_min_ratio'):
+			for F in(_s,_k,_AD,_AE,_AF,_AG,_AC,_A2,_A3,_A5,'global_speed_optin','d1_use_cache','show_bottleneck','stats_min_archive_mb','stats_min_ratio'):
 				if isinstance(A.get(F),bool):B[F]=A[F]
 			L=str(A.get(_t)or'').strip()
 			if':'in L:
@@ -592,6 +792,7 @@ def load_state():
 			if isinstance(A.get('min_archive_size_ratio'),(int,float))and 0<=float(A['min_archive_size_ratio'])<=0.99:B['min_archive_size_ratio']=round(float(A['min_archive_size_ratio']),2)
 			if isinstance(A.get('chart_fixed_y'),bool):B['chart_fixed_y']=A['chart_fixed_y']
 			if 'dl_chunk_mb'in A and int(A['dl_chunk_mb']or 0)in(0,64,128):B['dl_chunk_mb']=int(A['dl_chunk_mb']or 0)
+			if A.get('copy_buf_kb')in(0,64,128,256,1024,4096,8192):B['copy_buf_kb']=int(A['copy_buf_kb'])
 			for D in(_A6,_A4,_A7,_A8,_A9,_AA,_AB):
 				if D in A and isinstance(A[D],int)and A[D]>=0:B[D]=A[D]
 			for C in SECRET_KEYS:
@@ -628,7 +829,7 @@ def commit_state(state):
 	try:os.makedirs(A[_D],exist_ok=_A)
 	except PermissionError:A[_D]=os.path.join(os.path.expanduser('~'),_q);os.makedirs(A[_D],exist_ok=_A)
 	if A.get(_E):record_server_history(A,A[_E])
-	F=_E,_F,_T,_U,_L,_M,_D,_V,_G,_K,_N,_W,_O,_X,_Y,_Z,_a,_b,_c,_d,_A2,_A3,_A4,_P,_A5,_e,_Q,_A6,_A7,_A8,_A9,_AA,_AB,_f,_g,_R,_h,_H,'ui_font_family',_i,'confirm_exit_prompt',_AC,_j,_s,_k,_l,'archive_format','srv_fmt',_AD,_AE,_t,_m,_AF,_AG,_n,'global_speed_optin','d1_use_cache','show_bottleneck','direct_cloud_write','stats_min_archive_mb','stats_min_ratio','min_archive_size_ratio','dl_chunk_mb','chart_fixed_y';G={B:A[B]for B in F}
+	F=_E,_F,_T,_U,_L,_M,_D,_V,_G,_K,_N,_W,_O,_X,_Y,_Z,_a,_b,_c,_d,_A2,_A3,_A4,_P,_A5,_e,_Q,_A6,_A7,_A8,_A9,_AA,_AB,_f,_g,_R,_h,_H,'ui_font_family',_i,'confirm_exit_prompt',_AC,_j,_s,_k,_l,'archive_format','srv_fmt',_AD,_AE,_t,_m,_AF,_AG,_n,'global_speed_optin','d1_use_cache','show_bottleneck','copy_buf_kb','stats_min_archive_mb','stats_min_ratio','min_archive_size_ratio','dl_chunk_mb','chart_fixed_y';G={B:A[B]for B in F}
 	if A.get('_backup_dir_cfg')and A[_D]==DEFAULT_BACKUP_DIR:G[_D]=A['_backup_dir_cfg']
 	_env_sig=tuple((k,str(A.get(k,'')))for k in SECRET_KEYS)
 	if getattr(commit_state,'_last_env_sig',None)!=_env_sig or not os.path.exists(ENV_FILE):

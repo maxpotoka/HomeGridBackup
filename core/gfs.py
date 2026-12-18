@@ -74,7 +74,7 @@ def apply_gfs_cleanup(engine,skip_prompt=_C,sync_cloud=_B):
 			for D in range(0,len(B),U):
 				F=B[D:D+U]
 				for C in F:
-					if remove_backup_file(C[_A],G):
+					if remove_backup_file(C[_A],G,audit_reason='gfs_rotation',audit_state=A.state):
 						J+=1;V=C[_A]+_D
 						if os.path.exists(V):remove_backup_file(V,G)
 				A.set_progress(min(100,int((D+len(F))*100/len(B))),f"Ротація GFS: {min(D+len(F),len(B))}/{len(B)}")
