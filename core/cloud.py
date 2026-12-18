@@ -69,9 +69,22 @@ def _device_id(state):
 	if not _DEVICE_ID_RE.fullmatch(A):raise ValueError('The device ID is missing or invalid.')
 	return A
 def sync_cloud_backups(engine,prune=_C,progress_cb=_D):return _C
-def sync_cloud_reports(engine):return _C
+def sync_cloud_reports(engine):
+	if not getattr(engine, 'state', {}).get('global_speed_optin'):
+		return _C
+	try:
+		from core.speed_bench import sync_local_history_to_d1
+		ops = fetch_cloud_speed_stats(engine, refresh=False).get('ops', [])
+		sync_local_history_to_d1(engine.state, ops, log_fn=getattr(engine, 'log', None))
+		return _G
+	except Exception:
+		return _C
 def sync_pending_cloud_data(engine,force=_C):return{_V:0,_K:0,'total':0}
-def start_cloud_sync_worker(engine,force=_C,on_complete=_D):return _C
+def start_cloud_sync_worker(engine,force=_C,on_complete=_D):
+	ok = sync_cloud_reports(engine)
+	if callable(on_complete):
+		on_complete(bool(ok))
+	return ok
 def cloud_sync_queue_state(engine):return{_V:0,_K:0,'total':0}
 def cloud_archive_sync_status(engine,archive):return _H
 def get_cloud_dest_stats(state):0
@@ -158,12 +171,8 @@ def record_operation_event(engine,operation_id,event,stage='',archive='',size_mb
 		try:
 			_min_mb_d1=float((getattr(F,'state',{})or{}).get('stats_min_archive_mb',0)or 0)
 			if F.state.get('global_speed_optin') and str(I)=='success' and float(A.get(_R)or 0)>=_min_mb_d1:
-				from core.speed_bench import push_backup_speed
-				_spd_v = float(A.get(_U) or A.get(_d) or 0)
-				if _spd_v <= 0 and float(A.get(_R) or 0) > 0 and float(A.get(_S) or 0) > 0:
-					_spd_v = round(float(A[_R]) / float(A[_S]), 2)
-				_os_v = ('%s %s' % (A.get(_L, ''), str(A.get(_M, '')).partition('-').__getitem__(0))).strip()
-				push_backup_speed(F.state, _os_v, A.get('net_adapter_label') or A.get('net_adapter_type') or 'Backup', A.get('net_scope') or 'LAN', A.get(_R, 0), A.get(_S, 0), _spd_v, SCRIPT_VER, float(A.get('srv_speed_mbps') or 0), int(A.get('net_link_mbps') or 0), str(A.get('srv_host') or ''), int(A.get('buf_kb') or 64), size_bytes=int(A.get('size_bytes') or 0), download_duration_sec=float(A.get('download_duration_sec') or 0.0), total_sec=float(A.get('total_sec') or A.get(_S) or 0.0), verify_sec=float(A.get('verify_sec') or 0.0), copy_to_network_sec=float(A.get('copy_to_network_sec') or 0.0), copy_buf_kb=int(A.get('copy_buf_kb') or 0), archive_format=str(A.get('archive_format') or ''), result=str(A.get('result') or 'ok'))
+				from core.speed_bench import sync_local_history_to_d1
+				sync_local_history_to_d1(F.state, [A], log_fn=getattr(F, 'log', None))
 		except Exception:
 			pass
 		if len(P)>50:

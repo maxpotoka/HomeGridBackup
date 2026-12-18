@@ -34,6 +34,25 @@ class CloudAndJournalTests(unittest.TestCase):
             self.assertEqual(rec['archives_total'], 3)
             self.assertEqual(rec['download_speed_mbps'], 6.8)
 
+    def test_record_operation_event_queues_d1_sync_asynchronously(self):
+        dev = 'c' * 32
+        eng = SimpleNamespace(state={'device_id': dev, 'all_time_cnt': 3, 'global_speed_optin': True})
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(cloud, '_reports_base_dir', return_value=tmp):
+            with mock.patch('core.speed_bench.sync_local_history_to_d1') as sync_mock:
+                cloud.record_operation_event(eng, 'op-2', 'success', archive='backup.tar.zst', size_mb=15.5, duration_sec=4.2)
+            sync_mock.assert_called_once()
+            args, kwargs = sync_mock.call_args
+            self.assertIs(args[0], eng.state)
+            self.assertEqual(len(args[1]), 1)
+            self.assertIsNone(kwargs.get('log_fn'))
+
+    def test_sync_cloud_reports_uses_local_operation_stats(self):
+        eng = SimpleNamespace(state={'global_speed_optin': True}, log=mock.Mock())
+        with mock.patch.object(cloud, 'fetch_cloud_speed_stats', return_value={'ops': [{'operation_id': 'op-1'}]}):
+            with mock.patch('core.speed_bench.sync_local_history_to_d1') as sync_mock:
+                self.assertTrue(cloud.sync_cloud_reports(eng))
+            sync_mock.assert_called_once()
+
     def test_sync_network_shared_journal_merges_and_renders_reports(self):
         dev1, dev2 = '1' * 32, '2' * 32
         with tempfile.TemporaryDirectory() as rep_dir, tempfile.TemporaryDirectory() as net_dir:

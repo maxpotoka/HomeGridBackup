@@ -80,7 +80,4 @@ def apply_gfs_cleanup(engine,skip_prompt=_C,sync_cloud=_B):
 				A.set_progress(min(100,int((D+len(F))*100/len(B))),f"Ротація GFS: {min(D+len(F),len(B))}/{len(B)}")
 			T=J==len(B);b='Видалено з диска назавжди'if G in(W,'direct') else'Переміщено у Кошик';A.log(f"{b}: {J} файл(ів) ({M} МБ).",'ok')
 		else:A.log('Очищення застарілих архівів пропущено.','info')
-	if sync_cloud and A.state.get('cloud_enabled'):
-		try:from core.cloud import sync_cloud_backups as c;c(A,prune=T)
-		except Exception as d:A.log(f"Попередження: не вдалося синхронізувати хмарне дзеркало GFS: {d}",'warn')
 	return J,0,M

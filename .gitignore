@@ -64,9 +64,6 @@ __pycache__/
 !/gui/widgets.py
 !/gui/window.py
 
-!/mobile/__init__.py
-!/mobile/android_app.py
-
 !/tests/test_linux_tray.py
 !/tests/test_app_icon.py
 !/tests/test_cloud.py
@@ -95,7 +92,6 @@ __pycache__/
 !/icon.ico
 !/readme.md
 !/run_pyminify.py
-!/.github/workflows/build_android.yml
 !/.github/workflows/build_linux_x86.yml
 !/.github/workflows/build_macos.yml
 !/.github/workflows/build_ubuntu.yml

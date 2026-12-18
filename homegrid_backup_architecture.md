@@ -40,9 +40,9 @@
     │   (HomeGridApp)     │──►│ • Авторизация (PIN)         │◄──│ • Цифровой вывод    │
     │ • Цикл _poll_ui()   │   │ • Экспорт и скачивание ZIP  │   │ • Таймер автовыхода │
     │ • Панель управления │   │ • Проверка CRC32 + SHA-256  │   └─────────────────────┘
-    └─────────┬───────────┘   │ • Mirror + Уведомления ОС   │   ┌─────────────────────┐
-              │               └───────┬─────────────┬───────┘   │mobile/android_app.py│
-              ├──► gui/dialogs.py     │             │           │ • Интерфейс Kivy    │
+    └─────────┬───────────┘   │ • Уведомления ОС            │   ┌─────────────────────┐
+              │               └───────┬─────────────┬───────┘   └─────────────────────┘
+              ├──► gui/dialogs.py     │             │
               │    • _EmbeddedDialog  ▼             ▼           └─────────────────────┘
               │    • Settings / Stats┌──────────┐ ┌──────────┐
               │    • Analyze GFS     │network.py│ │  gfs.py  │
@@ -119,8 +119,8 @@
                    │
                    ▼
     ┌─────────────────────────────────────────────────────────────────┐
-    │ ЭТАП 6. MIRROR, РОТАЦИЯ И ОТЧЁТ (96% -> 100%)                   │
-    │ • Если включён Mirror -> копирование .zip и .sha256 во 2 папку  │
+    │ ЭТАП 6. РОТАЦИЯ И ОТЧЁТ (96% -> 100%)                          │
+  │
     │ • Кольцевая ротация GFS (core/gfs.py): удаление копий > N       │
     │   (архивы с тегом KEEP не трогаются, остальные -> в Корзину)    │
     │ • Запись в op_history, системное уведомление ОС и окно отчёта   │
@@ -184,22 +184,21 @@
 
 | Слой | Модуль | Зависит от | Кем вызывается | Ответственность |
 | :--- | :--- | :--- | :--- | :--- |
-| **Entry** | `main.py` | `config`, `engine`, `backup`, `scheduler`, `terminal`, `window`, `tray`, `android_app` | Запуск ОС | Mutex / `flock`, CLI-флаги, маршрутизация режимов. |
+| **Entry** | `main.py` | `config`, `engine`, `backup`, `scheduler`, `terminal`, `window`, `tray` | Запуск ОС | Mutex / `flock`, CLI-флаги, маршрутизация режимов. |
 | **Core** | `core/engine.py` | `config`, `i18n`, `terminal` | Все модули | Состояние `state`, очередь логов, кэш статистики, `Event`-мост. |
-| **Core** | `core/backup.py` | `config`, `files`, `network`, `gfs`, `i18n` | `main`, `window`, `tray`, `network`, `android` | Авторизация, экспорт, скачивание, CRC32 + SHA-256, Mirror, уведомления. |
-| **Core** | `core/network.py` | `config`, `backup` (лениво) | `backup`, `window`, `android` | HTTP + CookieJar, Ping, TCP, верификация HGM, сканер LAN. |
+| **Core** | `core/backup.py` | `config`, `files`, `network`, `gfs`, `i18n` | `main`, `window`, `tray`, `network` | Авторизация, экспорт, скачивание, CRC32 + SHA-256, уведомления. |
+| **Core** | `core/network.py` | `config`, `backup` (лениво) | `backup`, `window` | HTTP + CookieJar, Ping, TCP, верификация HGM, сканер LAN. |
 | **Core** | `core/gfs.py` | `files` | `backup`, `dialogs` | Кольцевая ротация последних N копий, тег `KEEP`, очистка. |
 | **Core** | `core/scheduler.py` | `config` | `main`, `dialogs` | `schtasks` (Win/WSL), `crontab` + autostart (Linux), `LaunchAgent` (macOS). |
 | **Base** | `core/config.py` | stdlib + `keyring` | Все модули | Детект ОС, `config.json`, `keyring` / `.env`, ротация `backup.log`. |
 | **Base** | `core/files.py` | `i18n` | `backup`, `gfs`, `window`, `dialogs`, `tray` | Корзина, нативные диалоги папок, детерминированные даты `format_backup_dt`. |
 | **Base** | `core/i18n.py` | stdlib | `engine`, `files`, `window`, `dialogs`, `tray`, `widgets` | Локализация `EN / UK`, перевод виджетов, очистка эмодзи на Linux. |
-| **GUI** | `gui/window.py` | `config`, `files`, `network`, `backup`, `styles`, `widgets`, `tray`, `dialogs`, `i18n` | `main.py` | Главное окно `HomeGridApp`, цикл `_poll_ui()`, управление Mirror. |
+| **GUI** | `gui/window.py` | `config`, `files`, `network`, `backup`, `styles`, `widgets`, `tray`, `dialogs`, `i18n` | `main.py` | Главное окно `HomeGridApp`, цикл `_poll_ui()`. |
 | **GUI** | `gui/dialogs.py` | `config`, `files`, `gfs`, `backup`, `scheduler`, `styles`, `tray`, `i18n` | `window.py` | `_EmbeddedDialog` / `Toplevel`: Настройки, Статистика, Анализ, Журнал, Отчёт. |
 | **GUI** | `gui/tray.py` | `config`, `files`, `backup`, `i18n` | `main`, `window`, `dialogs` | Системный трей `pystray` с прогрессом и слушателем повторного запуска. |
 | **GUI** | `gui/widgets.py` | `styles`, `i18n` | `window.py` | Кастомный `StyledProgressBar` (градиент `v8` и текстовый `LITE`). |
 | **GUI** | `gui/styles.py` | `config`, `i18n` | `window`, `dialogs`, `widgets` | Темы `dark`/`light`, расчёт DPI и `_NET_WORKAREA`, `ToolTip`. |
 | **CLI** | `console/terminal.py` | `config` | `main`, `engine` | Цифровой индикатор прогресса и логов в терминале (`--cli`, `--silent`). |
-| **Mobile** | `mobile/android_app.py` | `config`, `network`, `backup` | `main.py` | Интерфейс Kivy для Android. |
 
 ---
 

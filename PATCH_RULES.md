@@ -2,7 +2,7 @@
 
 ## 1. Контекст проекта и целевые платформы
 * **Структура репозитория:** `main.py`, `core/`, `gui/`, `console/`, `mobile/`, `.github/workflows/*.yml`.
-* **Кроссплатформенность:** Windows 7 (32-bit x86), Windows 10/11, Linux/Ubuntu, macOS и Android.
+* **Кроссплатформенность:** Windows 7 (32-bit x86), Windows 10/11, Linux/Ubuntu и macOS.
 * **Жёсткое ограничение синтаксиса — Python 3.8:** сборка `build_windows7.yml` компилируется на Python 3.8.10 (x86). Запрещены вложенные однотипные кавычки в f-строках (PEP 701). Внутри `f"..."` использовать только одинарные кавычки `'...'`.
 * **Системные фолбэки:** `wmic` помимо `Get-NetAdapter` для Windows 7; `parent=self.root` для `filedialog` на Ubuntu/macOS.
 

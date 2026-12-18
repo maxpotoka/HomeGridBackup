@@ -241,7 +241,7 @@ def _start_tray_thread(engine):
 	def L():
 		B=A.state.get(_R,_S);E=K();F=_tray_status_text(A,B,E);_en_app=lambda item:A.app_ref is not _A
 		_mi=[pystray.MenuItem(C(_c,B),S,default=_B,enabled=_en_app),pystray.Menu.SEPARATOR,pystray.MenuItem(F,lambda i,it:_A,enabled=_C),pystray.MenuItem(C(_d,B),T,enabled=lambda item:not A.is_running),pystray.MenuItem('📂 '+C(_e,B),V),pystray.Menu.SEPARATOR,pystray.MenuItem('📊 '+C(_f,B),D('open_stats_modal'),enabled=_en_app)]
-		if bool(A.state.get('cloud_enabled',_C)):_mi.append(pystray.MenuItem('☁ '+('Статистика pCloud'if B=='uk'else'pCloud Stats'),D('open_cloud_stats_modal'),enabled=_en_app))
+		_mi.append(pystray.MenuItem('☁ '+('Статистика швидкості'if B=='uk'else'Speed Statistics'),D('open_cloud_stats_modal'),enabled=_en_app))
 		_mi.extend([pystray.MenuItem('📋 '+C(_g,B),D('open_ops_history'),enabled=_en_app),pystray.MenuItem('🛡 '+C(_h,B),D('open_analyze'),enabled=_en_app),pystray.MenuItem('⚙ '+C(_i,B),D('open_settings'),enabled=_en_app),pystray.Menu.SEPARATOR,pystray.MenuItem(C(_j,B),U)])
 		return pystray.Menu(*_mi)
 	try:E=pystray.Icon(f"HomeGridBackup_{os.getpid()}",_get_tray_img_safe(0,_C,_U,0),N,L())
@@ -311,7 +311,7 @@ _SNI_HELPER='\nimport sys, json, threading, signal, gi\ngi.require_version("Gtk"
 def _start_wayland_sni_bridge(engine):
 	R='exit';Q='settings';P='analyze';O='history';N='cstats';M='stats';L='folder';K='backup';J='status';I='open';H='/usr/bin/python3';A=engine;import json as F,subprocess as E;from core.backup import run_backup_task as S;from core.config import DEFAULT_BACKUP_DIR as T;from core.files import get_app_icon_path as U,open_folder_native as V;from core.i18n import tr as D;G=H if os.path.exists(H)else _A
 	if not G:return _C
-	B=A.state.get(_R,_S);W=[(I,D(_c,B)),('s1',_A),(J,_tray_status_text(A,B,0)),(K,D(_d,B)),(L,D(_e,B)),('s2',_A),(M,D(_f,B)),(N,'☁ Статистика pCloud'),(O,D(_g,B)),(P,D(_h,B)),(Q,D(_i,B)),('s3',_A),(R,D(_j,B))];X=U()or'drive-harddisk'
+	B=A.state.get(_R,_S);W=[(I,D(_c,B)),('s1',_A),(J,_tray_status_text(A,B,0)),(K,D(_d,B)),(L,D(_e,B)),('s2',_A),(M,D(_f,B)),(N,'☁ '+('Статистика швидкості'if B=='uk'else'Speed Statistics')),(_g,D(_g,B)),(P,D(_h,B)),(Q,D(_i,B)),('s3',_A),(R,D(_j,B))];X=U()or'drive-harddisk'
 	try:
 		C=E.Popen([G,'-c',_SNI_HELPER,X,F.dumps(W,ensure_ascii=_C)],stdin=E.PIPE,stdout=E.PIPE,stderr=E.DEVNULL,text=_B,encoding=_K,bufsize=1,env=_clean_sys_env());Y=C.stdout.readline()
 		if'"ready": true'not in Y.lower():C.terminate();return _C

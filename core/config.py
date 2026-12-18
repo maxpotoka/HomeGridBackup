@@ -317,12 +317,10 @@ if IS_WSL:
 				_mins=int(_ps_tz);_sign='-'if _mins>=0 else'+';_hh,_mm=divmod(abs(_mins),60);os.environ['TZ']=f"UTC{_sign}{_hh:02d}:{_mm:02d}"
 				if hasattr(_t_mod,'tzset'):_t_mod.tzset()
 	except Exception:0
-SCRIPT_VER='4.41.74'
-BUILD_DATE='18.12.2026 09:52'
+SCRIPT_VER='4.41.75'
+BUILD_DATE='18.12.2026 21:57'
 DEFAULT_TOK='pK5hquN9wdrSgIr55FR0WyL16qnpC_cEf1Y6jUjyd14'
-IS_ANDROID='ANDROID_ARGUMENT'in os.environ or'ANDROID_ROOT'in os.environ or os.path.exists('/system/build.prop')
-if IS_ANDROID:_and_dl='/storage/emulated/0/Download';_and_base=_and_dl if os.path.isdir(_and_dl)else os.path.expanduser('~');DEFAULT_BACKUP_DIR=os.path.join(_and_base,_q);SECURE_DIR=os.path.join(os.path.expanduser('~'),_AJ)
-else:DEFAULT_BACKUP_DIR=os.path.join(os.path.expanduser('~'),_q);SECURE_DIR=os.path.join(os.path.expanduser('~'),_AJ)
+DEFAULT_BACKUP_DIR=os.path.join(os.path.expanduser('~'),_q);SECURE_DIR=os.path.join(os.path.expanduser('~'),_AJ)
 _SRC_ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APP_DIR=os.path.dirname(os.path.abspath(sys.executable))if getattr(sys,'frozen',False)else _SRC_ROOT
 if not os.access(APP_DIR,os.W_OK):APP_DIR=SECURE_DIR
@@ -335,8 +333,8 @@ GUI_MODE=any(A in('--gui','/gui')for A in ARGS_LOW)
 HIDDEN_MODE=any(A in(_w,'--background','/hidden','/h')for A in ARGS_LOW)
 SILENT_MODE=HIDDEN_MODE or any(A in('--silent','-s','/silent','/s')for A in ARGS_LOW)
 CLI_MODE=any(A in('--cli','--console','-c','/console')for A in ARGS_LOW)
-IS_LINUX_NATIVE=sys.platform.startswith(_u)and not IS_WSL and not IS_ANDROID
-HAS_DISPLAY=IS_WINDOWS or IS_MAC or IS_ANDROID or bool(os.environ.get('DISPLAY')or os.environ.get('WAYLAND_DISPLAY'))
+IS_LINUX_NATIVE=sys.platform.startswith(_u)and not IS_WSL
+HAS_DISPLAY=IS_WINDOWS or IS_MAC or bool(os.environ.get('DISPLAY')or os.environ.get('WAYLAND_DISPLAY'))
 GUI_EXPLICIT=GUI_MODE
 if HAS_DISPLAY and not(SILENT_MODE or CLI_MODE or HIDDEN_MODE):GUI_MODE=_A
 AUTO_CLI_FALLBACK=_B
@@ -393,11 +391,6 @@ def get_fast_sysinfo():
 				if H.isdigit()and int(H)>=22000 and U in G:G=G.replace(U,'Windows 11')
 				a=f" {I}"if I else'';B=f"{G}{a} (Build {H})"
 		except Exception:0
-	elif IS_ANDROID:
-		try:
-			import subprocess as F;b=F.check_output([K,'ro.build.version.release'],timeout=.4).decode().strip();c=F.check_output([K,'ro.build.version.sdk'],timeout=.4).decode().strip();O=F.check_output([K,'ro.product.model'],timeout=.4).decode().strip();B=f"Android {b} (API {c})"
-			if O:A=f"{O} ({platform.machine()})"
-		except Exception:B='Android OS'
 	elif sys.platform==_v:
 		J=platform.mac_ver()[0]if platform.mac_ver()else'';P={'15':'Sequoia','14':'Sonoma','13':'Ventura','12':'Monterey','11':'Big Sur'};Q=J.split('.')[0]if J else'';d=f" ({P[Q]})"if Q in P else'';B=f"macOS {J}{d}"
 		try:
@@ -459,7 +452,6 @@ _LOG_MIRROR_THREAD=[_S]
 _LOG_MAINT_LOCK=threading.Lock()
 _LOG_MAINT_DONE=set()
 def get_local_logs_dir():
-	if IS_ANDROID:return os.path.join(DEFAULT_BACKUP_DIR,'logs')
 	if IS_WINDOWS:return os.path.join(os.environ.get('LOCALAPPDATA')or os.path.join(os.path.expanduser('~'),'AppData','Local'),'HomeGridBackup','logs')
 	if IS_MAC:return os.path.join(os.path.expanduser('~'),'Library','Logs','HomeGridBackup')
 	return os.path.join(os.environ.get('XDG_STATE_HOME')or os.path.join(os.path.expanduser('~'),'.local','state'),'HomeGridBackup','logs')
@@ -736,7 +728,7 @@ def _dir_usable(path):
 		return True
 	except OSError:return False
 def load_state():
-	A={};O='trash';J='pcloud';B={_E:'',_F:[],_T:[],'server_pins_json':'',_U:[],_L:0,_M:.0,_x:'',_y:'',_z:'',_A0:'',_D:DEFAULT_BACKUP_DIR,_K:'',_V:_A,_G:0,_N:'',_W:_B,_O:'',_X:_B,_Y:0,_Z:.0,_a:_A,_b:_J,_c:_B,_d:J,_A2:_A,_A3:_A,_A4:0,_P:.0,_A5:_A,_e:_A1,_Q:uuid.uuid4().hex,_A6:5,_A7:7,_A8:2,_A9:4,_AA:12,_AB:3,_f:O,_g:'en',_R:'dark',_h:_J,_H:0,'ui_font_family':'',_i:_A,'confirm_exit_prompt':_A,_AC:_A,_j:_J,_s:_B,_k:_B,'hw_auto_notice':'','global_speed_optin':_B,'d1_use_cache':_A,'show_bottleneck':_A,'copy_buf_kb':0,'stats_min_archive_mb':0.0,'stats_min_ratio':0.0,'min_archive_size_ratio':0.0,'dl_chunk_mb':0,'chart_fixed_y':_B,_l:'v8','archive_format':'auto','srv_fmt':{},_AD:_A,_AE:_B,_t:'03:00',_m:_w,_AF:_A,_AG:_B,_n:6,_I:_B};K=os.path.join(DEFAULT_BACKUP_DIR,_AK);E=CFG_FILE if os.path.exists(CFG_FILE)else LEGACY_CFG_FILE if os.path.exists(LEGACY_CFG_FILE)else K if os.path.exists(K)else''
+	A={};O='trash';J='auto';B={_E:'',_F:[],_T:[],'server_pins_json':'',_U:[],_L:0,_M:.0,_x:'',_y:'',_z:'',_A0:'',_D:DEFAULT_BACKUP_DIR,_K:'',_V:_A,_G:0,_N:'',_W:_B,_O:'',_X:_B,_Y:0,_Z:.0,_a:_A,_b:'',_c:_B,_d:'',_A2:_B,_A3:_B,_A4:0,_P:.0,_A5:_A,_e:_A1,_Q:uuid.uuid4().hex,_A6:5,_A7:7,_A8:2,_A9:4,_AA:12,_AB:3,_f:O,_g:'en',_R:'dark',_h:_J,_H:0,'ui_font_family':'',_i:_A,'confirm_exit_prompt':_A,_AC:_A,_j:_J,_s:_B,_k:_B,'hw_auto_notice':'','global_speed_optin':_B,'d1_use_cache':_A,'show_bottleneck':_A,'copy_buf_kb':0,'stats_min_archive_mb':0.0,'stats_min_ratio':0.0,'min_archive_size_ratio':0.0,'dl_chunk_mb':0,'chart_fixed_y':_B,_l:'v8','archive_format':'auto','srv_fmt':{},_AD:_A,_AE:_B,_t:'03:00',_m:_w,_AF:_A,_AG:_B,_n:6,_I:_B};K=os.path.join(DEFAULT_BACKUP_DIR,_AK);E=CFG_FILE if os.path.exists(CFG_FILE)else LEGACY_CFG_FILE if os.path.exists(LEGACY_CFG_FILE)else K if os.path.exists(K)else''
 	if E:
 		try:
 			with open(E,'r',encoding=_C)as P:raw_config=json.load(P)
@@ -749,9 +741,8 @@ def load_state():
 			if isinstance(A.get(_T),list):B[_T]=[str(A).strip()for A in A[_T]if str(A).strip()][:8]
 			if A.get(_D):B[_D]=os.path.expanduser(str(A[_D]).strip())
 			if A.get(_K):B[_K]=os.path.expanduser(str(A[_K]).strip())
-			if A.get(_N):B[_N]=os.path.expanduser(str(A[_N]).strip())
-			if isinstance(A.get(_W),bool):B[_W]=A[_W]and bool(B[_N])
-			if A.get(_O):B[_O]=os.path.expanduser(str(A[_O]).strip())
+			B[_N]='';B[_W]=_B
+			B[_O]='';B[_X]=_B
 			try:buffer_kb = int(A.get(_G, 0))
 			except (TypeError, ValueError, OverflowError):buffer_kb = 0
 			if buffer_kb in (0, 16, 32, 64, 128, 256, 512, 1024):B[_G]=buffer_kb
@@ -759,11 +750,9 @@ def load_state():
 			if _Y in A:B[_Y]=max(0,int(A[_Y]or 0))
 			if _Z in A:B[_Z]=max(.0,float(A[_Z]or .0))
 			if isinstance(A.get(_a),bool):B[_a]=A[_a]
-			if isinstance(A.get(_X),bool):B[_X]=A[_X] and bool(B[_O])
 			B[_b]=_J
 			B[_c]=_B
-			if isinstance(A.get(_d),str):B[_d]=A[_d].strip()or J
-			if isinstance(A.get(_e),str):B[_e]=A[_e].strip()or _A1
+			B[_d]='';B[_e]=''
 			if isinstance(A.get(_Q),str)and re.fullmatch('[0-9a-f]{32}',A[_Q]):B[_Q]=A[_Q]
 			else:B[_I]=_A
 			if A.get(_g)in('en','uk'):B[_g]=A[_g]
@@ -817,11 +806,6 @@ def load_state():
 		_pm=get_server_pins_map(B)
 		if _norm_srv_key(B[_E]) in _pm:apply_server_auth(B,B[_E])
 		elif B[_z] or B[_A0] or B[_y]:save_server_auth(B,B[_E])
-	if IS_ANDROID:
-		try:
-			os.makedirs(B[_D],exist_ok=_A)
-			with tempfile.TemporaryFile(dir=B[_D]):0
-		except OSError:Q=os.environ.get('ANDROID_PRIVATE')or os.path.expanduser('~');B[_D]=os.path.join(Q,_q);os.makedirs(B[_D],exist_ok=_A);B['_android_storage_fallback']=_A;B[_I]=_A
 	if B[_I]:commit_state(B)
 	return B
 def commit_state(state):
@@ -829,7 +813,7 @@ def commit_state(state):
 	try:os.makedirs(A[_D],exist_ok=_A)
 	except PermissionError:A[_D]=os.path.join(os.path.expanduser('~'),_q);os.makedirs(A[_D],exist_ok=_A)
 	if A.get(_E):record_server_history(A,A[_E])
-	F=_E,_F,_T,_U,_L,_M,_D,_V,_G,_K,_N,_W,_O,_X,_Y,_Z,_a,_b,_c,_d,_A2,_A3,_A4,_P,_A5,_e,_Q,_A6,_A7,_A8,_A9,_AA,_AB,_f,_g,_R,_h,_H,'ui_font_family',_i,'confirm_exit_prompt',_AC,_j,_s,_k,_l,'archive_format','srv_fmt',_AD,_AE,_t,_m,_AF,_AG,_n,'global_speed_optin','d1_use_cache','show_bottleneck','copy_buf_kb','stats_min_archive_mb','stats_min_ratio','min_archive_size_ratio','dl_chunk_mb','chart_fixed_y';G={B:A[B]for B in F}
+	F=_E,_F,_T,_U,_L,_M,_D,_V,_G,_K,_Y,_Z,_a,_A4,_P,_A5,_Q,_A6,_A7,_A8,_A9,_AA,_AB,_f,_g,_R,_h,_H,'ui_font_family',_i,'confirm_exit_prompt',_AC,_j,_s,_k,_l,'archive_format','srv_fmt',_AD,_AE,_t,_m,_AF,_AG,_n,'global_speed_optin','d1_use_cache','show_bottleneck','copy_buf_kb','stats_min_archive_mb','stats_min_ratio','min_archive_size_ratio','dl_chunk_mb','chart_fixed_y';G={B:A[B]for B in F}
 	if A.get('_backup_dir_cfg')and A[_D]==DEFAULT_BACKUP_DIR:G[_D]=A['_backup_dir_cfg']
 	_env_sig=tuple((k,str(A.get(k,'')))for k in SECRET_KEYS)
 	if getattr(commit_state,'_last_env_sig',None)!=_env_sig or not os.path.exists(ENV_FILE):
