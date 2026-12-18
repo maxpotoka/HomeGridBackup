@@ -45,6 +45,11 @@ _C=None
 _B=False
 _A=True
 import json,os,re,socket,sys,time
+def _nstage(engine,name):
+	try:
+		fn=getattr(engine,'begin_stage',None)
+		if callable(fn):fn(name)
+	except Exception:0
 _SOCK_BUF_BYTES=0
 def set_socket_buffer_kb(kb):
 	global _SOCK_BUF_BYTES
@@ -564,14 +569,14 @@ def _is_internet_server(url):
 def run_connect_task(engine,raw_url,force_skip=_B):
 	A=engine;from core.backup import run_backup_task as L
 	if A.is_running:return
-	A.is_running=_A;A.set_pill('Підключення...',_S);E=_B
+	A.is_running=_A;A.set_pill('Підключення...',_S);E=_B;A._op_t0=time.monotonic();_nstage(A,'Підключення до сервера')
 	try:
 		B,M=normalize_server_url(raw_url);H=force_skip or M
 		if not B:A.log('Введіть IP-адресу або домен сайту перед підключенням!',_O);A.set_pill('Не вказано адресу',_L);return
 		F=urlparse(B);C=F.hostname or B;D=F.port or(443 if F.scheme==_M else 18899)
 		if H:A.state[_G]=B;apply_server_auth(A.state,B);commit_state(A.state);A.diag_net=f"{C}:{D} (БЕЗ ПЕРЕВІРКИ)";A.diag_ping='Пропущено';A.set_pill('Збережено (!)',_I);A.log(f"Адресу збережено без перевірки: {B}",_O);A.set_progress(100,'Сервер збережено');E=_A
 		else:
-			A.set_progress(_C,f"Перевірка сайту та HGM ({C}:{D})...");N,I,J,K,G=verify_host_and_hgm(A,B)
+			_nstage(A,'Перевірка сайту та HGM');A.set_progress(_C,f"Перевірка сайту та HGM ({C}:{D})...");N,I,J,K,G=verify_host_and_hgm(A,B)
 			if not N:A.log(J,_L);A.diag_net=f"{C}:{D} ({I})";A.diag_ping='Помилка перевірки';A.set_pill('Не є сервером HGM'if I==_W else'Сайт недоступний',_L);A.set_progress(0,J);return
 			A.state[_G]=B;apply_server_auth(A.state,B);commit_state(A.state);A.diag_net=f"{C}:{D} (ОНЛАЙН)";A.diag_ping=f"TCP {K} мс | API {G} мс";A.set_pill(f"ОНЛАЙН | {G} мс",_I);A.log(f"\u041f\u0456\u0434\u043a\u043b\u044e\u0447\u0435\u043d\u043e \u0434\u043e HomeGrid Monitor: {B} (TCP: {K} \u043c\u0441, API: {G} \u043c\u0441)",_I);A.set_progress(100,'Підключення успішне');E=_A
 	finally:
@@ -598,7 +603,7 @@ def run_connect_task(engine,raw_url,force_skip=_B):
 def run_scan_task(engine):
 	J='backup';A=engine;from core.backup import run_backup_task as K
 	if A.is_running:return
-	A.is_running=_A;A.set_pill('Пошук в LAN...',_S);C=[]
+	A.is_running=_A;A.set_pill('Пошук в LAN...',_S);C=[];A._op_t0=time.monotonic();_nstage(A,'Пошук серверів у LAN')
 	try:
 		B=scan_lan_servers(A)
 		if not B:A.log('Сервери HomeGrid Monitor у мережі не знайдено.',_L);A.set_pill('Не знайдено',_L);A.set_progress(0,'Сервер не знайдено')

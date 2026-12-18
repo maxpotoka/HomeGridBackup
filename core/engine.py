@@ -48,7 +48,7 @@ def _to_con_en(txt):
 	A=re.sub('\\bМБ/с\\b','MB/s',A);A=re.sub('\\bКБ/с\\b','KB/s',A);A=re.sub('\\bМБ\\b','MB',A);A=re.sub('\\bмс\\b','ms',A);A=re.sub('(\\d+)\\s*хв\\s*([\\d.]+)\\s*с','\\1m \\2s',A);A=re.sub('(?<=\\d)\\s*с(?=\\b|\\)|\\.)',' s',A);A=re.sub('\\bза\\s+(?=\\d)','in ',A);A=re.sub('\\bіз\\s+(?=\\d)','of ',A);return A
 class BackupEngine:
 	def __init__(A):
-		A.state=load_state();A.lock=threading.Lock();A.cloud_sync_worker_lock=threading.Lock();A.is_running=_B;A.show_hw_notice=bool(A.state.get('hw_auto_notice'));A.progress=0;A.indeterminate=_B;A.sys_summary=get_fast_sysinfo();A.stage=tr('Готовий до резервного копіювання',A.state.get(_E,_H));A.pill_text=f"v{SCRIPT_VER} | {BUILD_DATE}";A.pill_type=_K;A.op_history=list(A.state.get(_I)or[]);A._chart_rev=0;A.diag_net='Не перевірено';A.diag_ping='— мс';A.logs=[];A._file_log_buf=[];A._file_log_last_flush=time.monotonic();atexit.register(A.flush_logs);A.modal=_A;A.modal_event=threading.Event();A.modal_result=_A;A.exit_code=0;A.tray_icon=_A;A.tray_spin_idx=0;A.app_ref=_A;A._last_cli_print=_C;A._cli_inline_active=_B;A._storage_stats_cache=_A;A._storage_stats_cache_time=_C;A._storage_stats_cache_dir=_A;A._last_backup_cache=_A;A._last_backup_cache_time=_C;A._last_backup_cache_dir=_A;A._archive_snapshot_cache=_A;A._archive_snapshot_cache_time=_C;A._archive_snapshot_cache_dir=_A;A._dest_stats={'loc':_A,_R:_A,_S:_A,_Z:_A};A._dest_stats_event=threading.Event();A._dest_stats_started=_B;A._log_idx_path=_A;A._log_idx_pos=0;A._log_idx_rows=[];A._log_idx_seen=set();os.makedirs(A.state[_F],exist_ok=_D);B='HIDDEN'if HIDDEN_MODE else'SILENT'if SILENT_MODE else'CLI'if CLI_MODE else'APP';C='Keyring'if A.state.get('storage_backend', 'env')=='keyring'else'.env';A.log(f"Систему запущено (v{SCRIPT_VER} від {BUILD_DATE}, {B}, сховище: {C}). Каталог: {A.state[_F]}",_M)
+		A.state=load_state();A.lock=threading.Lock();A.cloud_sync_worker_lock=threading.Lock();A._stage_name='';A._stage_t0=time.monotonic();A._stage_wall=time.time();A._op_t0=A._stage_t0;A.is_running=_B;A.show_hw_notice=bool(A.state.get('hw_auto_notice'));A.progress=0;A.indeterminate=_B;A.sys_summary=get_fast_sysinfo();A.stage=tr('Готовий до резервного копіювання',A.state.get(_E,_H));A.pill_text=f"v{SCRIPT_VER} | {BUILD_DATE}";A.pill_type=_K;A.op_history=list(A.state.get(_I)or[]);A._chart_rev=0;A.diag_net='Не перевірено';A.diag_ping='— мс';A.logs=[];A._file_log_buf=[];A._file_log_last_flush=time.monotonic();atexit.register(A.flush_logs);A.modal=_A;A.modal_event=threading.Event();A.modal_result=_A;A.exit_code=0;A.tray_icon=_A;A.tray_spin_idx=0;A.app_ref=_A;A._last_cli_print=_C;A._cli_inline_active=_B;A._storage_stats_cache=_A;A._storage_stats_cache_time=_C;A._storage_stats_cache_dir=_A;A._last_backup_cache=_A;A._last_backup_cache_time=_C;A._last_backup_cache_dir=_A;A._archive_snapshot_cache=_A;A._archive_snapshot_cache_time=_C;A._archive_snapshot_cache_dir=_A;A._dest_stats={'loc':_A,_R:_A,_S:_A,_Z:_A};A._dest_stats_event=threading.Event();A._dest_stats_started=_B;A._log_idx_path=_A;A._log_idx_pos=0;A._log_idx_rows=[];A._log_idx_seen=set();os.makedirs(A.state[_F],exist_ok=_D);B='HIDDEN'if HIDDEN_MODE else'SILENT'if SILENT_MODE else'CLI'if CLI_MODE else'APP';C='Keyring'if A.state.get('storage_backend', 'env')=='keyring'else'.env';A.log(f"Систему запущено (v{SCRIPT_VER} від {BUILD_DATE}, {B}, сховище: {C}). Каталог: {A.state[_F]}",_M)
 		if A.state.get('_backup_dir_cfg'):A.log(f"Папка архівів недоступна ({A.state['_backup_dir_cfg']}). Тимчасово використовується домашня папка: {A.state[_F]}",_N)
 		if A.state.pop('_android_storage_fallback',_B):A.log(f"Папка резервних копій недоступна; використовується внутрішнє сховище Android: {A.state[_F]}",_N)
 		A.log(f"ОС та залізо: {A.sys_summary}",_M);from core.config import AUTO_CLI_FALLBACK as D
@@ -64,8 +64,49 @@ class BackupEngine:
 			C=get_logs_dir(A.state);D=get_log_mirror_dir(A.state)
 			for E in B:write_file_log(E,C,D)
 		except Exception:0
+	def _stage_suffix(A):
+		name=getattr(A,'_stage_name','')
+		if not name:return''
+		t0=float(getattr(A,'_stage_t0',0)or 0);op0=float(getattr(A,'_op_t0',0)or 0)
+		if not t0:return''
+		now=time.monotonic();el=max(_C,now-t0);tot=max(_C,now-op0)if op0>0 else el
+		en=str(A.state.get(_E,_H))=='en';lb='stage'if en else'етап';u='s'if en else'с';tl='total'if en else'всього'
+		return f" [{lb}: {name}, +{el:.1f} {u}; {tl}: +{tot:.1f} {u}]"
+	def _flush_log_line(A,line):
+		with A.lock:
+			B=list(A._file_log_buf);A._file_log_buf.clear();A._file_log_last_flush=time.monotonic()
+		if line:B.append(line)
+		if B:
+			try:write_file_log(chr(10).join(B),get_logs_dir(A.state),get_log_mirror_dir(A.state))
+			except Exception:0
+	def _stage_file_line(A,tag,name,elapsed):
+		en=str(A.state.get(_E,_H))=='en';lb='stage'if en else'етап';u='s'if en else'с';tl='total'if en else'всього';sl='start'if en else'старт'
+		op0=float(getattr(A,'_op_t0',0)or 0);tot=max(_C,time.monotonic()-op0)if op0>0 else elapsed
+		wall=getattr(A,'_stage_wall',0)or 0
+		try:st=datetime.fromtimestamp(wall).strftime('%H:%M:%S')
+		except Exception:st='--:--:--'
+		pr=int(max(0,min(100,int(getattr(A,'progress',0)or 0))))
+		return f"[{tag}] {lb}: {name or '-'} | +{elapsed:.1f} {u} | {tl}: +{tot:.1f} {u} | {sl}: {st} | {pr}%"
+	def begin_stage(A,name):
+		nm=str(name or'')
+		if not nm:return
+		now=time.monotonic()
+		with A.lock:
+			A._stage_name=nm;A._stage_t0=now;A._stage_wall=time.time()
+			if not getattr(A,'_op_t0',0):A._op_t0=now
+	def end_stage(A):
+		with A.lock:
+			name=getattr(A,'_stage_name','');t0=float(getattr(A,'_stage_t0',0)or 0)
+		if name and t0:
+			try:A._flush_log_line(A._stage_file_line('STAGE-END',name,max(_C,time.monotonic()-t0)))
+			except Exception:0
+		with A.lock:A._stage_name='';A._stage_t0=time.monotonic()
 	def log(A,msg,level=_M):
-		C=level;B=msg;B=tr(B,A.state.get(_E,_H));E=datetime.now().strftime('%H:%M:%S');G=f"[{C.upper()}] {B}";H=C in('err',_G);D=_A
+		C=level;B=msg;B=tr(B,A.state.get(_E,_H));E=datetime.now().strftime('%H:%M:%S')
+		if C in('err',_N):
+			try:B+=A._stage_suffix()
+			except Exception:0
+		G=f"[{C.upper()}] {B}";H=C in('err',_N,_G);D=_A
 		with A.lock:
 			A._file_log_buf.append(G);F=time.monotonic()
 			if H or len(A._file_log_buf)>=20 or F-A._file_log_last_flush>=4.:D=chr(10).join(A._file_log_buf);A._file_log_buf.clear();A._file_log_last_flush=F

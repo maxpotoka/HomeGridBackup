@@ -6,7 +6,7 @@ _D='text_size'
 _C=False
 _B=True
 _A=None
-import threading
+import threading,time
 from kivy.app import App
 from kivy.clock import Clock
 from kivy.core.window import Window
@@ -39,7 +39,14 @@ class HomeGridAndroidApp(App):
 		if not A.engine.is_running:A._sync_url();threading.Thread(target=run_backup_task,args=(A.engine,A.inp_srv.text,_C,_C,_C),daemon=_B).start()
 	def on_verify(A,*C):
 		if A.engine.is_running:return
-		def B():C='err_cnt';A.engine.log('Запуск перевірки цілісності CRC32 + SHA-256...','info');B=verify_all_archives(A.engine.state);A.engine.log(f"Перевірку завершено: справних {B['ok_cnt']}, без .sha256: {B['warn_cnt']}, пошкоджених: {B[C]}",'ok'if B[C]==0 else'err')
+		def B():
+			C='err_cnt';E=A.engine;E._op_t0=time.monotonic();fn=getattr(E,'begin_stage',_A)
+			if fn:fn('Перевірка цілісності архівів')
+			try:
+				E.log('Запуск перевірки цілісності CRC32 + SHA-256...','info');B=verify_all_archives(E.state);E.log(f"Перевірку завершено: справних {B['ok_cnt']}, без .sha256: {B['warn_cnt']}, пошкоджених: {B[C]}",'ok'if B[C]==0 else'err')
+			finally:
+				en=getattr(E,'end_stage',_A)
+				if en:en()
 		threading.Thread(target=B,daemon=_B).start()
 	def _open_modal(A,m):
 		K='type'

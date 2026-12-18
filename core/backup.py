@@ -137,6 +137,16 @@ from urllib.parse import urlparse
 from core.config import DEFAULT_TOK,NO_CLEAN,SCRIPT_VER,SILENT_MODE,apply_server_auth,commit_state,get_fast_sysinfo,save_server_auth
 from core.files import append_archive_created,format_backup_dt,format_duration,pretty_phase
 from core.network import BROWSER_UA,_seed_cookie,detect_network_adapter,invoke_http,normalize_server_url,scan_lan_servers,verify_host_and_hgm
+def _stage(engine,name):
+	try:
+		fn=getattr(engine,'begin_stage',None)
+		if callable(fn):fn(name)
+	except Exception:0
+def _stage_end(engine):
+	try:
+		fn=getattr(engine,'end_stage',None)
+		if callable(fn):fn()
+	except Exception:0
 def _record_cloud_event(engine,operation_id,event,**B):
 	A=engine
 	try:from core.cloud import record_operation_event as C;C(A,operation_id,event,**B)
@@ -228,6 +238,7 @@ def _move_to_dest(src,dst,buf_size):
 			if attempt<2:time.sleep(1.5+attempt*2)
 	raise last
 def _backup_stage1_prepare(engine,raw_url,force_skip):
+	_stage(engine,'Підключення до сервера та підготовка')
 	Z='"ok"\\s*:\\s*false';O=raw_url;N='server';A=engine;P=bool(A.state.get(_O,_A));Q=os.path.expanduser((A.state.get(_K)or'').strip());a=bool(A.state.get(_T,_B))and bool(Q)
 	if not P and not a:raise RuntimeError('Увімкніть хоча б одне сховище (Локально або Мережа).')
 	b=A.state[_e]if P else Q;os.makedirs(b,exist_ok=_A);C,c=normalize_server_url(O if O is not _D else A.state[N]);d=force_skip or c
@@ -478,6 +489,7 @@ def _check_archive_size(engine,new_path,size_bytes,min_ratio=None):
 	except Exception as _ce:engine.log(f'Попередження: помилка перевірки розміру архіву (ротацію пропущено): {_ce}',_E);return False
 	return True
 def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
+	_stage(engine,'Збірка архіву на сервері')
 	AQ='archive_download';AP='download_url';u='timeout';a=bdir;Z=job_id;S=operation_id;R='ready';I=srv;C=srv_label;A=engine;A.log(f"Збірка архіву на сервері {C}...",_H);E='';b=time.time();T={'db':_C,_h:_C,_x:_C,'history':_C,_b:_C,_i:_C,_c:_C};H=0;U=0;J=0;v=1.5
 	_pk=0;_lost=False;_rst=0;_pk_prev_b=0;_pk_prev_t=0.0
 	while _A:
@@ -526,7 +538,7 @@ def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 		_pk=max(_pk,_raw_b,H,j)
 		if F!=E:
 			if E:V=max(_C,time.time()-b);T['db'if('db'in str(E).lower()or'connect'in str(E).lower())else'history'if('history'in str(E).lower()or'device'in str(E).lower())else(E if E in T else _b)]+=V;_record_cloud_event(A,S,_J,stage=f"server_{E}",duration_sec=V)
-			E=F;b=time.time();_pk_prev_b=0;_pk_prev_t=b;_record_cloud_event(A,S,_M,stage=f"server_{F}");A.log(f"Етап сервера ({C}): {pretty_phase(F)}",_H)
+			E=F;b=time.time();_pk_prev_b=0;_pk_prev_t=b;_record_cloud_event(A,S,_M,stage=f"server_{F}");_stage(A,f"Сервер: {pretty_phase(F)}");A.log(f"Етап сервера ({C}): {pretty_phase(F)}",_H)
 		_now_pk=time.time();W=max(.05,_now_pk-b);_is_hist=('history'in str(F).lower()or'device'in str(F).lower()or'smart'in str(F).lower());_has_sz=(H>0 and not _is_hist)
 		if _has_sz and j>0 and W>.2:
 			if _pk_prev_t>0 and j>_pk_prev_b and (_now_pk-_pk_prev_t)>=.25:_inst=(j-_pk_prev_b)/1048576./(_now_pk-_pk_prev_t);A2=_inst if A.live_pack_mbs<=0 else(.45*_inst+.55*A.live_pack_mbs)
@@ -592,7 +604,7 @@ def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 		A.log('Спершу завантажу та перевірю у тимчасову локальну папку, а потім перенесу у папку призначення.',_E)
 		AX='увімкнено тільки мережеву папку'if AA else'папка знаходиться у хмарному або мережевому сховищі'
 		A.log(f"Режим ({AX}): спершу завантажу та перевірю у тимчасовій папці на SSD, а потім перенесу в папку призначення.",_E)
-	m=os.path.join(k,os.path.basename(M))if A9 else M;G=m+'.part';AC=A.state['client_token']or DEFAULT_TOK;AY=A.state[_P];AZ=D.get('download_token')or AC;n=f"{I}{D[AP]}"if D.get(AP)else f"{I}/api/migration/export?_t={int(time.time()*1000)}&job_id={Z}&_download_token={AZ}";from core.network import set_socket_buffer_kb as Aa;Aa(_DOWNLOAD_BUF_KB);_flbl=_archive_fmt(A.state,I).upper();_cm_mb=int(A.state.get('dl_chunk_mb',0)or 0);_cm_b=(_cm_mb*1048576)if(_cm_mb>0 and H>_cm_mb*1048576)else 0;_cm_lbl=f'\u043a\u0443\u0441\u043a\u0430\u043c\u0438 \u043f\u043e {_cm_mb} \u041c\u0411'if A.state.get(_R,_S)=='uk'else f'{_cm_mb} MB chunks';_cm_tag=(f' ({_cm_lbl})'if _cm_b>0 else'');A.log(f'\u0417\u0430\u0432\u0430\u043d\u0442\u0430\u0436\u0435\u043d\u043d\u044f \u0430\u0440\u0445\u0456\u0432\u0443 {_flbl} \u0437 {C}{_cm_tag}...',_H);Al=time.time();_record_cloud_event(A,S,_M,stage=AQ);o=float(H)if H>0 else _C;N=7;AD=10,15,20,25,25,25;_saved_r=(D.get('sha256')or'').strip().lower();_dl_base=0
+	m=os.path.join(k,os.path.basename(M))if A9 else M;G=m+'.part';AC=A.state['client_token']or DEFAULT_TOK;AY=A.state[_P];AZ=D.get('download_token')or AC;n=f"{I}{D[AP]}"if D.get(AP)else f"{I}/api/migration/export?_t={int(time.time()*1000)}&job_id={Z}&_download_token={AZ}";from core.network import set_socket_buffer_kb as Aa;Aa(_DOWNLOAD_BUF_KB);_flbl=_archive_fmt(A.state,I).upper();_cm_mb=int(A.state.get('dl_chunk_mb',0)or 0);_cm_b=(_cm_mb*1048576)if(_cm_mb>0 and H>_cm_mb*1048576)else 0;_cm_lbl=f'\u043a\u0443\u0441\u043a\u0430\u043c\u0438 \u043f\u043e {_cm_mb} \u041c\u0411'if A.state.get(_R,_S)=='uk'else f'{_cm_mb} MB chunks';_cm_tag=(f' ({_cm_lbl})'if _cm_b>0 else'');_stage(A,'Завантаження архіву');A.log(f'\u0417\u0430\u0432\u0430\u043d\u0442\u0430\u0436\u0435\u043d\u043d\u044f \u0430\u0440\u0445\u0456\u0432\u0443 {_flbl} \u0437 {C}{_cm_tag}...',_H);Al=time.time();_record_cloud_event(A,S,_M,stage=AQ);o=float(H)if H>0 else _C;N=7;AD=10,15,20,25,25,25;_saved_r=(D.get('sha256')or'').strip().lower();_dl_base=0
 	for O in range(1,N+1):
 		_ex_sz=os.path.getsize(G)if os.path.exists(G)else 0
 		if H>0 and _ex_sz>=H:
@@ -740,7 +752,7 @@ def run_backup_task(engine,raw_url=_D,force_skip=_B,skip_cleanup=_B,auto_quiet=_
 	with A.lock:
 		if A.is_running:return
 		A.is_running=_A;A.progress=0;A.live_pack_mbs=_C;A.live_dl_mbs=_C;A.live_pack_pct=_C;A.live_dl_pct=_C
-	A.set_pill('Резервне копіювання...','work');F=time.time();i=datetime.now().strftime(AB);from core.cloud import new_operation_id as AJ;C=AJ();B='';D=_C;_dest_lp=_D;_record_cloud_event(A,C,'started',stage='server_connection',archive_sequence=max(0,int(A.state.get(f,0)))+1)
+	A.set_pill('Резервне копіювання...','work');F=time.time();i=datetime.now().strftime(AB);from core.cloud import new_operation_id as AJ;C=AJ();B='';D=_C;_dest_lp=_D;A._op_t0=time.monotonic();_stage(A,'Підготовка та підключення');_record_cloud_event(A,C,'started',stage='server_connection',archive_sequence=max(0,int(A.state.get(f,0)))+1)
 	try:
 		L=bool(A.state.get(_O,_A));R=bool(A.state.get(_T,_B))and bool((A.state.get(_K)or'').strip())
 		if not L and not R:raise RuntimeError('\u041d\u0435 \u0443\u0432\u0456\u043c\u043a\u043d\u0435\u043d\u043e \u0436\u043e\u0434\u043d\u043e\u0433\u043e \u0441\u0445\u043e\u0432\u0438\u0449\u0430 (\u041b\u043e\u043a\u0430\u043b\u044c\u043d\u0435 \u0442\u0430 \u041c\u0435\u0440\u0435\u0436\u0435\u0432\u0435 \u0432\u0438\u043c\u043a\u043d\u0435\u043d\u043e).')
@@ -762,6 +774,7 @@ def run_backup_task(engine,raw_url=_D,force_skip=_B,skip_cleanup=_B,auto_quiet=_
 				if _rb409>=2:raise RuntimeError(f'\u0421\u0435\u0440\u0432\u0435\u0440 {AN} \u043f\u0435\u0440\u0435\u0437\u0430\u043f\u0443\u0441\u0442\u0438\u0432\u0441\u044f \u0456 \u0441\u043a\u0438\u043d\u0443\u0432 \u0430\u0440\u0445\u0456\u0432 3 \u0440\u0430\u0437\u0438 \u043f\u0456\u0434\u0440\u044f\u0434 (HTTP 409).')
 				A.log(f'\u0421\u0435\u0440\u0432\u0435\u0440 {AN} \u043f\u0435\u0440\u0435\u0437\u0430\u043f\u0443\u0441\u0442\u0438\u0432\u0441\u044f \u0442\u0430 \u0441\u043a\u0438\u043d\u0443\u0432 \u0430\u0440\u0445\u0456\u0432 (HTTP 409). \u041f\u0435\u0440\u0435\u0437\u0430\u043f\u0443\u0441\u043a \u0437\u0431\u0456\u0440\u043a\u0438 ({_rb409+1}/2)...',_E)
 				k,AN,AO=_backup_stage1_prepare(A,raw_url,_A);AP=time.time()
+		_stage(A,'Перевірка цілісності (CRC32 + SHA-256)')
 		B=AQ;S=time.time();M=os.path.getsize(B);D=M/1048576.;_record_cloud_event(A,C,_M,stage=AD,archive=B);_record_cloud_event(A,C,_M,stage=AE,archive=B);m,AR=(1,97);_mv_elapsed=_C;A.set_progress(m,f"Перевірка CRC32 + SHA-256: 0.0 / {D:.1f} МБ");AS=0;n=time.time()
 		_vbuf=65536
 		with open(B,'rb',buffering=_vbuf)as AT:
@@ -805,14 +818,15 @@ def run_backup_task(engine,raw_url=_D,force_skip=_B,skip_cleanup=_B,auto_quiet=_
 		AX=y.upper();E=B+_W
 		with open(E,'w',encoding='utf-8')as AY:AY.write(f"{AX.lower()}  {os.path.basename(H)}\n")
 		if os.path.normcase(os.path.realpath(B))!=os.path.normcase(os.path.realpath(H)):
-			A.set_progress(99,'Перенесення перевіреного архіву у папку призначення...');os.makedirs(os.path.dirname(H),exist_ok=_A);z=H+_W;_mv_buf=_copy_buf_bytes(A.state,True);_mv_t=time.time();_move_to_dest(B,H,_mv_buf);_mv_elapsed=max(.1,time.time()-_mv_t);A.log(f"Перенесено у папку призначення за {_mv_elapsed:.1f} с (буфер {_mv_buf//1024} КБ)",_H)
+			_stage(A,'Перенесення у папку призначення');A.set_progress(99,'Перенесення перевіреного архіву у папку призначення...');os.makedirs(os.path.dirname(H),exist_ok=_A);z=H+_W;_mv_buf=_copy_buf_bytes(A.state,True);_mv_t=time.time();_move_to_dest(B,H,_mv_buf);_mv_elapsed=max(.1,time.time()-_mv_t);A.log(f"Перенесено у папку призначення за {_mv_elapsed:.1f} с (буфер {_mv_buf//1024} КБ)",_H)
 			if os.path.exists(E):shutil.move(E,z)
 			B=H;E=z;A.log(f"Архів та .sha256 перенесено у папку призначення: {os.path.dirname(B)}",_F)
 		A.log(f"Цілісність перевірено в 1 прохід ({G} файлів) за {AW} с. Збережено {os.path.basename(E)}",_F);_record_cloud_event(A,C,_J,stage=AE,archive=B,size_mb=D,duration_sec=v,files_count=G,size_bytes=M);V=bool(A.state.get(_r,_B))and bool((A.state.get(_s)or'').strip());W=_C
 		mirror_ok=_A;net_ok=_A;net_err=''
-		if V:AZ=time.time();_record_cloud_event(A,C,_M,stage=AF,archive=B);mirror_ok=bool(_copy_to_mirror(A,B,E));A0=max(.001,time.time()-AZ);W=round(max(.1,A0),1);_record_cloud_event(A,C,_J,stage=AF,archive=B,duration_sec=A0,result=g if mirror_ok else'failed')
+		if V:_stage(A,'Дзеркальна копія');AZ=time.time();_record_cloud_event(A,C,_M,stage=AF,archive=B);mirror_ok=bool(_copy_to_mirror(A,B,E));A0=max(.001,time.time()-AZ);W=round(max(.1,A0),1);_record_cloud_event(A,C,_J,stage=AF,archive=B,duration_sec=A0,result=g if mirror_ok else'failed')
 		A1=bool(R);Aa=time.time()
 		if A1:
+			_stage(A,'Копіювання у мережу')
 			net_ok,net_err=_copy_to_network(A,B,E)
 			if not net_ok and not L:
 				raise RuntimeError(f'\u041c\u0435\u0440\u0435\u0436\u0435\u0432\u0443 \u043a\u043e\u043f\u0456\u044e \u043d\u0435 \u0437\u0430\u043f\u0438\u0441\u0430\u043d\u043e ({net_err}). \u041f\u0435\u0440\u0435\u0432\u0456\u0440\u0435\u043d\u0438\u0439 \u0430\u0440\u0445\u0456\u0432 \u0437\u0431\u0435\u0440\u0435\u0436\u0435\u043d\u043e \u0443: {B}')
@@ -827,10 +841,11 @@ def run_backup_task(engine,raw_url=_D,force_skip=_B,skip_cleanup=_B,auto_quiet=_
 				except OSError:0
 			A.log('\u0422\u0438\u043c\u0447\u0430\u0441\u043e\u0432\u0438\u0439 \u043b\u043e\u043a\u0430\u043b\u044c\u043d\u0438\u0439 \u0430\u0440\u0445\u0456\u0432 \u0432\u0438\u0434\u0430\u043b\u0435\u043d\u043e (\u043b\u043e\u043a\u0430\u043b\u044c\u043d\u0435 \u0441\u0445\u043e\u0432\u0438\u0449\u0435 \u0432\u0438\u043c\u043a\u043d\u0435\u043d\u043e).',_H)
 		if A.state[_Z]:commit_state(A.state);A.log('Налаштування та ключі захищено збережено.',_F)
+		_stage(A,'Ротація архівів')
 		from core.gfs import apply_gfs_cleanup as Ac,compute_gfs_plan as Ad;A.set_progress(98,'\u0420\u043e\u0442\u0430\u0446\u0456\u044f \u0430\u0440\u0445\u0456\u0432\u0456\u0432 \u0437\u0430 \u043e\u0431\u0440\u0430\u043d\u043e\u044e \u0441\u0442\u0440\u0430\u0442\u0435\u0433\u0456\u0454\u044e...');Ae=time.time();_record_cloud_event(A,C,_M,stage=AG,archive=B);Y,Y,A2=Ad(A.state);A3=len(A2);A4=_B
 		_size_ok=_check_archive_size(A,B,os.path.getsize(B))if B and os.path.exists(B)else _A
 		if _size_ok and not skip_cleanup and not NO_CLEAN and(h or bool(A.state.get('silent_cleanup',_B))):Af,Y,Y=Ac(A,skip_prompt=_A,sync_cloud=_B);A4=Af==len(A2)
-		_record_cloud_event(A,C,_J,stage=AG,archive=B,duration_sec=time.time()-Ae);Ag=time.time()
+		_record_cloud_event(A,C,_J,stage=AG,archive=B,duration_sec=time.time()-Ae);_stage(A,'Синхронізація pCloud');Ag=time.time()
 		def Ah(cpct,cinfo):B=73+int((cpct or 0)/1e2*26);A.set_progress(min(99,B),f"pCloud: {cinfo}")
 		Ai=_sync_cloud_backups(A,prune=A4,progress_cb=Ah);_record_cloud_event(A,C,_J,stage='cloud_archive_sync',archive=B,duration_sec=time.time()-Ag,result=g if Ai else'disabled'if not A.state.get(_N)else'failed');N=time.time();A5=datetime.now().strftime(AB);I=getattr(A,_z,{});Aj=I.get(_j,AP);O=round(max(.1,I.get(_j,S-Aj)),1);Z=round(I.get(_h,_C),1);adb=round(I.get('db',_C),1);a=round(I.get(_x,_C),1);ah=round(I.get('history',_C),1);b=round(I.get(_i,_C),1);c=round(I.get(_b,_C),1);d=round(I.get(_c,_C),1);P=round(max(.1,N-F),1);A6=round(adb+Z+a+ah+c+b+d,1);e=round(D/max(.1,O),1);_rmb=float(I.get('raw_mb')or 0)or D;_pk_t=float(I.get(_i)or 0)or A6;_sspd=round(_rmb/max(.1,_pk_t),1)if _pk_t>0 else _C;A.live_pack_mbs=_sspd;A.live_dl_mbs=e;Q=os.path.basename(B);_part_ok=((A1 and not net_ok)or(V and not mirror_ok));_fpill=(f'\u0427\u0410\u0421\u0422\u041a\u041e\u0412\u041e | {D:.1f} \u041c\u0411'if _part_ok else f'\u0413\u041e\u0422\u041e\u0412\u041e | {D:.1f} \u041c\u0411');_fpt=(_E if _part_ok else _F);A.set_progress(100,f'\u0413\u043e\u0442\u043e\u0432\u043e! \u0410\u0440\u0445\u0456\u0432 \u0437\u0431\u0435\u0440\u0435\u0436\u0435\u043d\u043e ({D:.2f} \u041c\u0411)');A.set_pill(_fpill,_fpt);Ak=format_duration(P,A.state.get(_R,_S)).partition(' (').__getitem__(0);A.log((f'\u0427\u0410\u0421\u0422\u041a\u041e\u0412\u0418\u0419 \u0423\u0421\u041f\u0406\u0425: \u043b\u043e\u043a\u0430\u043b\u044c\u043d\u0443 \u043a\u043e\u043f\u0456\u044e \u0437\u0431\u0435\u0440\u0435\u0436\u0435\u043d\u043e \u0443 {B}, \u0430\u043b\u0435 \u0432\u0438\u043d\u0438\u043a\u043b\u0430 \u043f\u043e\u043c\u0438\u043b\u043a\u0430 \u0434\u043e\u0434\u0430\u0442\u043a\u043e\u0432\u043e\u0433\u043e \u0441\u0445\u043e\u0432\u0438\u0449\u0430.'if _part_ok else f'\u0423\u0421\u041f\u0406\u0425! \u0420\u0435\u0437\u0435\u0440\u0432\u043d\u0435 \u043a\u043e\u043f\u0456\u044e\u0432\u0430\u043d\u043d\u044f \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043d\u043e \u0437\u0430 {Ak} ({i} \u2192 {A5}).'),_fpt);A7=get_fast_sysinfo();ni=detect_network_adapter(k);ni_s=f" | {ni['scope']} {ni['label']} ({ni['desc'] or ni['name']})"if ni.get('label')else'';A8=f"v{SCRIPT_VER} | {A7}{ni_s} | download {e} MB/s ({O} s) | server {A6} s | total {P} s | files {G}";A.log(f"[SUMMARY] {A8}",_H);from core.i18n import tr as Al;Am=A.state.get(_R,_S);_desktop_notify(_n,Al(f"Резервну копію створено: {Q} ({D:.1f} МБ)",Am))
 		if D>=A._stats_threshold_mb():A.state[f]=max(int(A.state.get(f,0)),0)+1;A.state[AH]=round(max(float(A.state.get(AH,_C)),_C)+D,1)
@@ -844,6 +859,7 @@ def run_backup_task(engine,raw_url=_D,force_skip=_B,skip_cleanup=_B,auto_quiet=_
 		_record_cloud_event(A,C,_X,archive=B,size_mb=D,duration_sec=time.time()-F,result=_X,error_type=type(J).__name__);_sync_cloud_reports(A);A.set_progress(0,f"Помилка: {J}")
 		if not SILENT_MODE:A.ask_modal('alert','Помилка резервного копіювання',str(J))
 	finally:
+		_stage_end(A)
 		_release_dest_lock(_dest_lp)
 		if hasattr(A,'flush_logs'):A.flush_logs()
 		try:
