@@ -138,7 +138,7 @@ def record_operation_event(engine,operation_id,event,stage='',archive='',size_mb
 	if B is not _D:B=max(_A,float(B));A[_S]=round(B,3);A['duration_ms']=round(B*1000)
 	_srv_t=float(A.get(_Y)or A.get('server_packing_sec')or 0)
 	if float(A.get('srv_speed_mbps')or 0)<=0 and _srv_t>0 and float(A.get(_R)or 0)>0:A['srv_speed_mbps']=round(float(A[_R])/_srv_t,2)
-	T={_X,'archive_sequence','srv_speed_mbps','srv_raw_mb',_d,_U,_T,_Y,'server_preparing_sec','server_copying_sec','server_processing_sec','server_packing_sec','server_checking_sec',_Z,_a,'mirror_enabled',_b,'net_enabled',_e,_f,'gfs_removed_count','system_info','net_scope','srv_conn_est','net_adapter_name','net_adapter_type','net_link_mbps','net_adapter_label','srv_host','os_bit','buf_kb',_c,'result','error_type'}
+	T={_X,'archive_sequence','srv_speed_mbps','srv_raw_mb',_d,_U,_T,_Y,'server_preparing_sec','server_copying_sec','server_processing_sec','server_packing_sec','server_checking_sec',_Z,_a,'mirror_enabled',_b,'net_enabled',_e,_f,'gfs_removed_count','system_info','net_scope','srv_conn_est','net_adapter_name','net_adapter_type','net_link_mbps','net_adapter_label','srv_host','os_bit','buf_kb','download_duration_sec','total_sec','verify_sec','copy_to_network_sec','copy_buf_kb','archive_format',_c,'result','error_type'}
 	for N in T.intersection(C):
 		O=C[N]
 		if O is not _D:A[N]=O
@@ -163,7 +163,7 @@ def record_operation_event(engine,operation_id,event,stage='',archive='',size_mb
 				if _spd_v <= 0 and float(A.get(_R) or 0) > 0 and float(A.get(_S) or 0) > 0:
 					_spd_v = round(float(A[_R]) / float(A[_S]), 2)
 				_os_v = ('%s %s' % (A.get(_L, ''), str(A.get(_M, '')).partition('-').__getitem__(0))).strip()
-				push_backup_speed(F.state, _os_v, A.get('net_adapter_label') or A.get('net_adapter_type') or 'Backup', A.get('net_scope') or 'LAN', A.get(_R, 0), A.get(_S, 0), _spd_v, SCRIPT_VER, float(A.get('srv_speed_mbps') or 0), int(A.get('net_link_mbps') or 0), str(A.get('srv_host') or ''), int(A.get('buf_kb') or 64))
+				push_backup_speed(F.state, _os_v, A.get('net_adapter_label') or A.get('net_adapter_type') or 'Backup', A.get('net_scope') or 'LAN', A.get(_R, 0), A.get(_S, 0), _spd_v, SCRIPT_VER, float(A.get('srv_speed_mbps') or 0), int(A.get('net_link_mbps') or 0), str(A.get('srv_host') or ''), int(A.get('buf_kb') or 64), size_bytes=int(A.get('size_bytes') or 0), download_duration_sec=float(A.get('download_duration_sec') or 0.0), total_sec=float(A.get('total_sec') or A.get(_S) or 0.0), verify_sec=float(A.get('verify_sec') or 0.0), copy_to_network_sec=float(A.get('copy_to_network_sec') or 0.0), copy_buf_kb=int(A.get('copy_buf_kb') or 0), archive_format=str(A.get('archive_format') or ''), result=str(A.get('result') or 'ok'))
 		except Exception:
 			pass
 		if len(P)>50:

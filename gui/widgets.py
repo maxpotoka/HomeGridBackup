@@ -41,7 +41,7 @@ _D='card'
 _C='panel'
 _B='hand2'
 _A=None
-import sys,tkinter as tk
+import math,sys,time,tkinter as tk
 from core.i18n import tr
 from gui.styles import THEMES
 PBAR_FROM='#2563eb'
@@ -175,54 +175,239 @@ class RoundedPanel(tk.Frame):
 	def _redraw(A):
 		A._cv.delete('rr');w=A._cv.winfo_width();h=A._cv.winfo_height()
 		if w>=4 and h>=4:_draw_rrect(A._cv,0,0,w-1,h-1,0 if A._lite else A._rad,fill=A._bg,outline=A._brd,width=A._bw,tags='rr')
-class RoundedButton(tk.Canvas):
-	def __init__(A,parent,text='',command=None,font=(_U,10),padx=12,pady=4,radius=9,bg='#1e2b45',fg='#f1f5f9',**kw):
+def _draw_pill(cv,x1,y1,x2,y2,fill='',outline='',width=1,tags='rb'):
+	w=max(1.0,x2-x1);h=max(1.0,y2-y1);r=max(1.0,min(w/2.0,h/2.0));n=max(12,min(48,int(r*2.0)))
+	pts=[];cxr=x2-r;cxl=x1+r;cy=y1+r
+	for i in range(n+1):
+		a=-math.pi/2.0+math.pi*i/n;pts.extend((cxr+r*math.cos(a),cy+r*math.sin(a)))
+	for i in range(n+1):
+		a=math.pi/2.0+math.pi*i/n;pts.extend((cxl+r*math.cos(a),cy+r*math.sin(a)))
+	return cv.create_polygon(pts,fill=fill,outline=outline,width=width,tags=tags)
+def _color_rgb(widget, color):
+	try:
+		c=str(color or'').strip()
+		if c.startswith('#'):
+			h=c[1:]
+			if len(h)==3:h=''.join(ch*2 for ch in h)
+			if len(h)>=6:return int(h[0:2],16),int(h[2:4],16),int(h[4:6],16)
+		r,g,b=widget.winfo_rgb(c)
+		return r//256,g//256,b//256
+	except Exception:return _A
+def _color_mix(widget,c1,c2,alpha):
+	a=_color_rgb(widget,c1);b=_color_rgb(widget,c2)
+	if a is _A or b is _A:return c1
+	return '#%02x%02x%02x'%tuple(int(round(x*(1.0-alpha)+y*alpha))for x,y in zip(a,b))
+def _color_dark(widget,color):
+	a=_color_rgb(widget,color)
+	if a is _A:return True
+	return(0.299*a[0]+0.587*a[1]+0.114*a[2])<140.0
+class AppleButton(tk.Canvas):
+	_apple_button=True
+	def __init__(A,parent,text='',command=_A,font=(_U,10),padx=12,pady=4,radius=9,bg=_A,fg=_A,**kw):
 		super().__init__(parent,bd=0,highlightthickness=0,cursor=_B)
-		A._txt=text;A._cmd=command;A._font=font;A._px=padx;A._py=pady;A._rad=radius
-		A._bg=bg;A._fg=fg;A._abg=kw.get('activebackground',bg);A._afg=kw.get('activeforeground',fg)
-		A._dfg=kw.get('disabledforeground',_N);A._brd=kw.get('highlightbackground','');A._bw=int(kw.get('bd',0)or 0)
-		A._state=kw.get('state',_K);A._hov=False;A._pbg='';A._fit_size();A._redraw()
-		A.bind('<Configure>',lambda _e:A._redraw());A.bind('<Enter>',A._on_in);A.bind('<Leave>',A._on_out);A.bind(_O,A._on_click)
-	def _fit_size(A):
-		text=str(A._txt or'');padx=int(A._px);pady=int(A._py);key=(text,repr(A._font),padx,pady);cached=_BUTTON_FIT_CACHE.get(key)
-		if cached is not _A:super().configure(width=cached[0],height=cached[1]);return
+		A._text_opt=''if text is _A else str(text);A._txt=A._text_opt;A._var=_A;A._var_trace=_A
+		A._cmd=command;A._font=font or(_U,10);A._px=max(0,int(padx or 0));A._py=max(0,int(pady or 0));A._radius=radius
+		try:_pbg=str(parent.cget('bg'))
+		except Exception:_pbg=_F
+		A._pbg=_pbg
+		_dk=_color_dark(A,_pbg)
+		A._bg=str(bg)if bg is not _A else('#1e2b45'if _dk else'#ffffff')
+		A._fg=str(fg)if fg is not _A else('#f1f5f9'if _dk else'#0f172a')
+		_has_abg=kw.get('activebackground',_A)not in(_A,'')
+		A._abg_explicit=bool(_has_abg);A._abg=str(kw.pop('activebackground','')or'');A._afg=str(kw.pop('activeforeground','')or'')
+		A._dfg=kw.pop('disabledforeground',_A);A._dfg=str(A._dfg)if A._dfg not in(_A,'')else''
+		A._brd=str(kw.pop('highlightbackground','')or'');A._bw=int(kw.pop('bd',0)or 0)
+		A._state=str(kw.pop('state',_K)or _K);A._cursor=kw.pop('cursor',_B)or _B
+		A._width_chars=kw.pop('width',_A);A._height_chars=kw.pop('height',_A)
+		A._scale=1.0;A._down=_G;A._hov=_G;A._anim_after=_A;A._anim_start=1.0;A._anim_t0=0.0;A._anim_kind='';A._fit_w=0;A._fit_h=0;A._margin=2.0
+		var=kw.pop('textvariable',_A)
+		if var is not _A:A._set_variable(var)
+		for _ig in('relief','highlightthickness','highlightcolor','takefocus','anchor','justify','wraplength','repeatdelay','repeatinterval','default','underline','overrelief','offvalue','onvalue','image','compound','bitmap','foreground','background'):
+			kw.pop(_ig,_A)
+		if kw:
+			try:super().configure(**kw)
+			except Exception:0
+		A._fit_size();A._redraw()
+		A.bind('<Configure>',lambda _e:A._redraw());A.bind('<Enter>',A._on_in);A.bind('<Leave>',A._on_out)
+		A.bind('<ButtonPress-1>',A._on_press);A.bind('<ButtonRelease-1>',A._on_release);A.bind('<Destroy>',lambda _e:A._cancel_anim())
+	@staticmethod
+	def _font_measure(font,text):
 		import tkinter.font as _tf
 		try:
-			f=_tf.Font(font=A._font)if isinstance(A._font,tuple)else A._font;tw=f.measure(text);th=f.metrics('linespace')
-		except Exception:tw=max(24,len(text)*8);th=18
-		result=(max(28,tw+padx*2+4),max(22,th+pady*2+2))
-		if len(_BUTTON_FIT_CACHE)>512:_BUTTON_FIT_CACHE.clear()
-		_BUTTON_FIT_CACHE[key]=result;super().configure(width=result[0],height=result[1])
-
+			f=_tf.Font(font=font)if isinstance(font,tuple)else font
+			return f.measure(text),f.metrics('linespace'),f.measure('0')
+		except Exception:return max(24,len(text)*8),18,8
+	def _fit_size(A):
+		text=str(A._display_text()or'');padx=int(A._px);pady=int(A._py);key=(text,repr(A._font),padx,pady,repr(A._width_chars),repr(A._height_chars));cached=_BUTTON_FIT_CACHE.get(key)
+		if cached is not _A:A._fit_w,A._fit_h=cached
+		else:
+			tw,th,cw=A._font_measure(A._font,text);w=max(32,int(tw+padx*2+8));h=max(26,int(th+pady*2+6))
+			try:
+				if A._width_chars not in(_A,''):w=max(w,int(float(A._width_chars))*max(6,cw)+padx*2+8)
+				if A._height_chars not in(_A,''):h=max(h,int(float(A._height_chars))*max(10,th)+pady*2+6)
+			except Exception:0
+			if len(_BUTTON_FIT_CACHE)>512:_BUTTON_FIT_CACHE.clear()
+			_BUTTON_FIT_CACHE[key]=(w,h);A._fit_w,A._fit_h=w,h
+		super().configure(width=A._fit_w,height=A._fit_h)
+	def _display_text(A):
+		if A._var is not _A:
+			try:return str(A._var.get())
+			except Exception:return A._txt
+		return A._txt
+	def _set_variable(A,var):
+		if A._var_trace is not _A and A._var is not _A:
+			try:A._var.trace_remove('write',A._var_trace)
+			except Exception:0
+		A._var=var;A._var_trace=_A
+		if var is not _A:
+			try:A._var_trace=var.trace_add('write',lambda *_a:A._var_changed())
+			except Exception:
+				try:A._var_trace=var.trace('w',lambda *_a:A._var_changed())
+				except Exception:A._var_trace=_A
+		A._var_changed()
+	def _var_changed(A):
+		if A._var is not _A:
+			try:A._txt=str(A._var.get())
+			except Exception:0
+		else:A._txt=A._text_opt
+		try:
+			if A.winfo_exists():A._fit_size();A._redraw()
+		except Exception:0
 	def configure(A,**kw):
-		fit=any(k in kw for k in('text','font','padx','pady'))
-		for k,attr in(('text','_txt'),('font','_font'),('bg','_bg'),('fg','_fg'),('activebackground','_abg'),('activeforeground','_afg'),('disabledforeground','_dfg'),('highlightbackground','_brd'),('state','_state'),('command','_cmd')):
-			if k in kw:setattr(A,attr,kw.pop(k))
-		if 'padx' in kw:A._px=int(kw.pop('padx'))
-		if 'pady' in kw:A._py=int(kw.pop('pady'))
-		if 'bd' in kw:A._bw=int(kw.pop('bd')or 0)
-		for _ig in('relief','cursor','highlightthickness','width'):kw.pop(_ig,None)
-		if kw:super().configure(**kw)
+		if not kw:return _A
+		fit=_G;redraw=_G
+		for k,v in list(kw.items()):
+			if k=='text':
+				A._text_opt=''if v is _A else str(v)
+				if A._var is _A:A._txt=A._text_opt
+				fit=_D;redraw=_D;kw.pop(k)
+			elif k=='font':
+				if v is not _A:A._font=v
+				fit=_D;redraw=_D;kw.pop(k)
+			elif k=='padx':A._px=max(0,int(v or 0));fit=_D;kw.pop(k)
+			elif k=='pady':A._py=max(0,int(v or 0));fit=_D;kw.pop(k)
+			elif k=='radius':A._radius=v;kw.pop(k)
+			elif k in('bg','background'):A._bg=str(v);redraw=_D;kw.pop(k)
+			elif k in('fg','foreground'):A._fg=str(v);redraw=_D;kw.pop(k)
+			elif k=='activebackground':A._abg=str(v or'');A._abg_explicit=bool(v);redraw=_D;kw.pop(k)
+			elif k=='activeforeground':A._afg=str(v or'');redraw=_D;kw.pop(k)
+			elif k=='disabledforeground':A._dfg=str(v)if v not in(_A,'')else'';redraw=_D;kw.pop(k)
+			elif k=='highlightbackground':A._brd=str(v or'');redraw=_D;kw.pop(k)
+			elif k in('bd','borderwidth'):A._bw=int(v or 0);redraw=_D;kw.pop(k)
+			elif k=='state':
+				nv=str(v or _K)
+				if nv!=A._state:
+					A._state=nv
+					if nv==_S:A._down=_G;A._cancel_anim();A._scale=1.0
+					redraw=_D
+				kw.pop(k)
+			elif k=='command':A._cmd=v;kw.pop(k)
+			elif k=='textvariable':A._set_variable(v);fit=_D;redraw=_D;kw.pop(k)
+			elif k=='width':A._width_chars=v;fit=_D;kw.pop(k)
+			elif k=='height':A._height_chars=v;fit=_D;kw.pop(k)
+			elif k=='cursor':A._cursor=v or _B;redraw=_D;kw.pop(k)
+			elif k in('relief','highlightthickness','highlightcolor','takefocus','anchor','justify','wraplength','repeatdelay','repeatinterval','default','underline','overrelief','offvalue','onvalue','image','compound','bitmap'):kw.pop(k)
+		if kw:
+			try:super().configure(**kw);redraw=_D
+			except Exception:0
 		if fit:A._fit_size()
-		A._redraw()
+		if redraw or fit:A._redraw()
 	config=configure
-	def cget(A,key):return{'state':A._state,'text':A._txt,'bg':A._bg,'fg':A._fg}.get(key)if key in('state','text','bg','fg')else super().cget(key)
-	def _on_in(A,_e=None):
-		if A._state!=_S:A._hov=True;A._redraw()
-	def _on_out(A,_e=None):A._hov=False;A._redraw()
-	def _on_click(A,_e=None):
+	def keys(A):
+		try:return list(super().keys())+['text','state','bg','fg','activebackground','activeforeground','disabledforeground','highlightbackground','bd','command','font','padx','pady','width','height','cursor','textvariable']
+		except Exception:return ['text','state','bg','fg']
+	def cget(A,key):
+		k=str(key)
+		if k=='text':return A._txt
+		if k=='state':return A._state
+		if k in('bg','background'):return A._bg
+		if k in('fg','foreground'):return A._fg
+		if k=='activebackground':return A._abg
+		if k=='activeforeground':return A._afg
+		if k=='disabledforeground':return A._dfg
+		if k=='highlightbackground':return A._brd
+		if k in('bd','borderwidth'):return A._bw
+		if k=='command':return A._cmd
+		if k=='font':return A._font
+		if k=='padx':return A._px
+		if k=='pady':return A._py
+		if k=='width':return A._fit_w
+		if k=='height':return A._fit_h
+		if k=='cursor':return A._cursor
+		return super().cget(key)
+	def _on_in(A,_e=_A):
+		if A._state!=_S and not A._hov:A._hov=_D;A._redraw()
+	def _on_out(A,_e=_A):
+		if A._hov:A._hov=_G;A._redraw()
+	def _on_press(A,e=_A):
+		if A._state==_S:return
+		A._down=_D;A._start_anim(0.955,'press')
+	def _on_release(A,e=_A):
+		if not A._down:return
+		A._down=_G;inside=_D
+		if e is not _A:
+			try:inside=(0<=e.x<max(1,A.winfo_width())and 0<=e.y<max(1,A.winfo_height()))
+			except Exception:inside=_D
+		A._start_anim(1.0,'release')
+		if inside and A._state!=_S and callable(A._cmd):A._cmd()
+	def _on_click(A,_e=_A):
 		if A._state!=_S and callable(A._cmd):A._cmd()
+	def _cancel_anim(A):
+		if A._anim_after is not _A:
+			try:A.after_cancel(A._anim_after)
+			except Exception:0
+			A._anim_after=_A
+	def _start_anim(A,target,kind):
+		A._cancel_anim();A._anim_start=A._scale;A._anim_t0=time.monotonic();A._anim_kind=kind;A._anim_target=target;A._anim_step()
+	def _anim_step(A):
+		A._anim_after=_A
+		try:
+			if not A.winfo_exists():return
+			t=max(0.0,time.monotonic()-A._anim_t0)
+			if A._anim_kind=='press':
+				dur=0.085;p=min(1.0,t/dur);e=1.0-(1.0-p)**3;A._scale=A._anim_start+(A._anim_target-A._anim_start)*e;A._redraw()
+				if p<1.0:A._anim_after=A.after(15,A._anim_step)
+				return
+			delta=A._anim_start-1.0;decay=8.0;omega=30.0
+			osc=math.exp(-decay*t)*(math.cos(omega*t)+(decay/omega)*math.sin(omega*t))
+			A._scale=1.0+delta*osc
+			if t<0.045 or(t<0.55 and abs(delta*osc)>0.00045):
+				A._redraw();A._anim_after=A.after(15,A._anim_step)
+			else:A._scale=1.0;A._redraw()
+		except Exception:
+			A._anim_after=_A;A._scale=1.0
 	def _redraw(A):
-		try:pbg=A.master.cget('bg')
+		try:pbg=str(A.master.cget('bg'))
 		except Exception:pbg=_F
-		if pbg!=A._pbg:A._pbg=pbg;super().configure(bg=pbg)
-		super().configure(cursor=''if A._state==_S else _B);A.delete('rb')
-		w=max(int(A.cget('width')),A.winfo_width());h=max(int(A.cget('height')),A.winfo_height())
+		A._pbg=pbg
+		try:super().configure(bg=pbg,cursor=''if A._state==_S else A._cursor)
+		except Exception:0
+		try:A.delete('rb')
+		except Exception:return
+		w=max(int(A._fit_w or 0),A.winfo_width());h=max(int(A._fit_h or 0),A.winfo_height())
 		if w<4 or h<4:return
-		dis=(A._state==_S);fill=A._bg if dis else(A._abg if A._hov else A._bg);fg=A._dfg if dis else(A._afg if A._hov else A._fg)
-		out=A._brd if(A._bw>0 and A._brd)else''
-		_draw_rrect(A,0,0,w-1,h-1,A._rad,fill=fill,outline=out,width=max(1,A._bw)if out else 0,tags='rb')
-		A.create_text(w//2,h//2,text=str(A._txt or''),fill=fg,font=A._font,tags='rb')
+		dis=(A._state==_S);base=A._bg
+		if A._abg_explicit and A._abg:act=A._abg
+		else:act=_color_mix(A,base,'#ffffff',0.10)if _color_dark(A,base)else _color_mix(A,base,'#000000',0.06)
+		if dis:fill=_color_mix(A,base,pbg,0.58);border=_color_mix(A,A._brd or(_color_mix(A,base,'#ffffff',0.14)if _color_dark(A,base)else _color_mix(A,base,'#000000',0.12)),pbg,0.45);fg=A._dfg or _color_mix(A,A._fg,fill,0.48)
+		else:
+			fill=act if(A._down or A._hov)else base;border=A._brd or(_color_mix(A,base,'#ffffff',0.14)if _color_dark(A,base)else _color_mix(A,base,'#000000',0.12))
+			if A._down and not A._abg_explicit:fill=_color_mix(A,act,'#000000',0.10)
+			fg=A._afg if(A._hov or A._down)and A._afg else A._fg
+		hl=_color_mix(A,fill,'#ffffff',0.62 if _color_dark(A,fill)else 0.92)
+		cx=w/2.0;cy=h/2.0;aw=max(1.0,w-2.0*A._margin);ah=max(1.0,h-2.0*A._margin);sw=max(2.0,aw*A._scale);sh=max(2.0,ah*A._scale)
+		x1=cx-sw/2.0;y1=cy-sh/2.0;x2=cx+sw/2.0;y2=cy+sh/2.0;rad=max(1.0,min(sh/2.0,sw/2.0))
+		_draw_pill(A,x1,y1,x2,y2,fill=fill,outline=border,width=1,tags='rb')
+		_ins=1.0;_r=max(1.0,rad-_ins)
+		try:
+			A.create_arc(x1+_ins,y1+_ins,x1+_ins+2*_r,y1+_ins+2*_r,start=90,extent=90,style='arc',outline=hl,width=1,tags='rb')
+			A.create_arc(x2-_ins-2*_r,y1+_ins,x2-_ins,y1+_ins+2*_r,start=0,extent=90,style='arc',outline=hl,width=1,tags='rb')
+			_lx1=x1+_ins+_r;_lx2=x2-_ins-_r
+			if _lx2>_lx1+0.5:A.create_line(_lx1,y1+_ins,_lx2,y1+_ins,fill=hl,width=1,tags='rb')
+		except Exception:0
+		txt=str(A._display_text()or'')
+		if txt:A.create_text(cx,cy,text=txt,fill=fg,font=A._font,tags='rb')
+RoundedButton=AppleButton
 class ArcGauge(tk.Canvas):
 	def __init__(A,parent,title='',max_val=15.0,size=140,font_fam=_U,accent='#10b981',command=None,**kw):
 		super().__init__(parent,bd=0,highlightthickness=0,**kw)

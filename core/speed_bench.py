@@ -14,12 +14,13 @@
 import hashlib, json, os, platform, ssl, struct, tempfile, threading, time, urllib.request, zlib
 import tkinter as tk
 from core.config import SCRIPT_VER, SECURE_DIR
+from gui.widgets import AppleButton
 
 _LAST_D1_ERR = ''
 _LAST_D1_CNT = 0
 _LAST_D1_SRC = 'none'
 # patch-id: live-d1-sync-3.47
-D1_API_BASE = 'https://solitary-dream-3517.anyk0995.workers.dev'
+D1_API_BASE = 'https://homegrid-speed.anyk0995.workers.dev'
 _SYNCED_IDS_FILE = os.path.join(SECURE_DIR, 'd1_synced_ids.json')
 _CACHE_FILE = os.path.join(SECURE_DIR, 'd1_speed_cache.json')
 _LOCAL_BENCH_FILE = os.path.join(SECURE_DIR, 'local_bench_history.jsonl')
@@ -156,14 +157,14 @@ def load_local_benchmarks():
             pass
     return out[-100:]
 
-def push_backup_speed(state, os_label, adapter, scope, size_mb, dur_sec, spd_mbs, app_ver=SCRIPT_VER, srv_mbs=0.0, link_mbps=0, srv_host='', buf_kb=64):
+def push_backup_speed(state, os_label, adapter, scope, size_mb, dur_sec, spd_mbs, app_ver=SCRIPT_VER, srv_mbs=0.0, link_mbps=0, srv_host='', buf_kb=64, size_bytes=0, download_duration_sec=0.0, total_sec=0.0, verify_sec=0.0, copy_to_network_sec=0.0, copy_buf_kb=0, archive_format='', result='ok'):
     if not state.get('global_speed_optin'):
         return False
     _dedup_k = f"bkp:{round(float(size_mb or 0), 2)}:{round(float(dur_sec or 0), 1)}:{round(float(spd_mbs or 0), 2)}"
     _sent_mem = getattr(push_backup_speed, '_sent_mem', set())
     if _dedup_k in _sent_mem:
         return True
-    p = {'anon_id': _anon_id(state), 'owner_id': _owner_id(state), 'os_label': str(os_label or _os_tag()).strip()[:64], 'hw_tag': _hw_tag(), 'adapter': str(adapter or 'Backup').strip()[:48], 'kind': 'backup', 'srv_host': '', 'buf_kb': int(buf_kb or 64), 'link_mbps': int(link_mbps or 0), 'size_mb': round(float(size_mb or 0), 2), 'scope': 'Internet' if str(scope).lower() == 'internet' else 'LAN', 'spd_mbs': round(float(spd_mbs or 0), 2), 'srv_mbs': round(float(srv_mbs or 0), 2), 'cpu_mbs': 0.0, 'disk_w_mbs': 0.0, 'disk_r_mbs': 0.0, 'app_ver': str(app_ver)[:16]}
+    p = {'anon_id': _anon_id(state), 'owner_id': _owner_id(state), 'os_label': str(os_label or _os_tag()).strip()[:64], 'hw_tag': _hw_tag(), 'adapter': str(adapter or 'Backup').strip()[:48], 'kind': 'backup', 'srv_host': '', 'buf_kb': int(buf_kb or 64), 'link_mbps': int(link_mbps or 0), 'size_mb': round(float(size_mb or 0), 2), 'size_bytes': max(0, int(size_bytes or 0)), 'scope': 'Internet' if str(scope).lower() == 'internet' else 'LAN', 'spd_mbs': round(float(spd_mbs or 0), 2), 'download_duration_sec': round(float(download_duration_sec or 0.0), 3), 'total_sec': round(float(total_sec or dur_sec or 0.0), 3), 'verify_sec': round(float(verify_sec or 0.0), 3), 'copy_to_network_sec': round(float(copy_to_network_sec or 0.0), 3), 'copy_buf_kb': int(copy_buf_kb or 0), 'archive_format': str(archive_format or '')[:16], 'result': str(result or 'ok')[:32], 'srv_mbs': round(float(srv_mbs or 0), 2), 'cpu_mbs': 0.0, 'disk_w_mbs': 0.0, 'disk_r_mbs': 0.0, 'app_ver': str(app_ver)[:16]}
     try:
         global _LAST_D1_ERR
         code, data = _cf_http('/submit', method='POST', payload=p)
@@ -284,7 +285,15 @@ def sync_local_history_to_d1(state, ops=None, log_fn=None, force=False, on_done=
                     o.get('mb_f') or o.get('size_mb') or 0, o.get('dur_f') or o.get('duration_sec') or 0,
                     sp, str(o.get('app_version') or SCRIPT_VER),
                     float(o.get('srv_speed_mbps') or 0), int(o.get('net_link_mbps') or 0),
-                    str(o.get('srv_host') or o.get('srv_norm') or ''), int(o.get('buf_kb') or 64))
+                    str(o.get('srv_host') or o.get('srv_norm') or ''), int(o.get('buf_kb') or 64),
+                    size_bytes=int(o.get('size_bytes') or 0),
+                    download_duration_sec=float(o.get('download_duration_sec') or o.get('dl_sec') or 0.0),
+                    total_sec=float(o.get('total_sec') or o.get('duration_sec') or o.get('dur_f') or 0.0),
+                    verify_sec=float(o.get('verify_sec') or ((o.get('crc_duration_sec') or 0.0) + (o.get('sha256_duration_sec') or 0.0))),
+                    copy_to_network_sec=float(o.get('copy_to_network_sec') or o.get('network_copy_sec') or o.get('net_duration_sec') or 0.0),
+                    copy_buf_kb=int(o.get('copy_buf_kb') or 0),
+                    archive_format=str(o.get('archive_format') or ''),
+                    result=str(o.get('result') or 'ok'))
                 if ok_p:
                     seen.add(f"o_{oid}"); sent_cnt += 1
             if sent_cnt > 0:
@@ -318,7 +327,7 @@ def open_compact_bench_popup(parent, state, palette, fs, fam, get_dir_cb, on_don
     lbl.pack(pady=(24, 12), padx=16)
     res_lbl = tk.Label(win, text='', bg=palette['panel'], fg=palette['text'], font=(fam, fs))
     res_lbl.pack(pady=6, padx=16)
-    btn_ok = tk.Button(win, text='OK', state='disabled', command=lambda: (win.destroy(), on_done() if callable(on_done) else None), bg=palette['green'], fg=palette['green_txt'], font=(fam, fs, 'bold'), padx=18, pady=4)
+    btn_ok = AppleButton(win, text='OK', state='disabled', command=lambda: (win.destroy(), on_done() if callable(on_done) else None), bg=palette['green'], fg=palette['green_txt'], font=(fam, fs, 'bold'), padx=18, pady=4)
     btn_ok.pack(side='bottom', pady=14)
     def _work():
         r = run_local_benchmark(get_dir_cb() if callable(get_dir_cb) else '')
@@ -354,7 +363,7 @@ def open_buffer_ab_popup(parent, state, palette, fs, fam):
     lbl.pack(pady=(22, 12), padx=16)
     res_lbl = tk.Label(win, text='', bg=palette['panel'], fg=palette['text'], font=(fam, fs))
     res_lbl.pack(pady=6, padx=16)
-    btn_ok = tk.Button(win, text='OK', state='disabled', command=win.destroy, bg=palette['green'], fg=palette['green_txt'], font=(fam, fs, 'bold'), padx=18, pady=4)
+    btn_ok = AppleButton(win, text='OK', state='disabled', command=win.destroy, bg=palette['green'], fg=palette['green_txt'], font=(fam, fs, 'bold'), padx=18, pady=4)
     btn_ok.pack(side='bottom', pady=14)
     def _run_ab():
         if not srv:

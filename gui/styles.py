@@ -122,7 +122,7 @@ def fix_mac_buttons(root_widget,palette=_A):
 	B=palette or{};G=B.get(_F,_X);H=B.get(_E,'#2b7fff');D=B.get(_H,_Z);I=B.get(_G,_Y);J=B.get(_I,'#38bdf8')
 	def E(w):
 		try:
-			if isinstance(w,tk.Button):
+			if isinstance(w,tk.Button)or getattr(w,'_apple_button',False):
 				C=str(w.cget('bg')).lower();F=str(w.cget('fg')).lower()
 				if C==str(G).lower():A='#065f46'
 				elif C==str(H).lower():A='#1d4ed8'

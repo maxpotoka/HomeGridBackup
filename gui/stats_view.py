@@ -23,6 +23,7 @@
 # patch-id: ubuntu-stats-repaint-3.61
 import threading, queue, tkinter as tk
 from tkinter import ttk
+from gui.widgets import AppleButton
 
 def show_three_tab_stats(dlg, root, engine, p, k, fs, fam, lang, _w, _p):
     sec_var = tk.StringVar(value='server')
@@ -37,7 +38,7 @@ def show_three_tab_stats(dlg, root, engine, p, k, fs, fam, lang, _w, _p):
 
     bf = tk.Frame(dlg, bg=p['bg'])
     bf.pack(side='bottom', fill='x', padx=14, pady=(4, 10))
-    tk.Button(bf, text=_w if lang == 'uk' else 'Close', command=dlg.destroy, bg=p['panel'], fg=p['text'], font=(fam, fs, 'bold'), padx=18, pady=5, cursor='hand2').pack(side='right')
+    AppleButton(bf, text=_w if lang == 'uk' else 'Close', command=dlg.destroy, bg=p['panel'], fg=p['text'], font=(fam, fs, 'bold'), padx=18, pady=5, cursor='hand2').pack(side='right')
     leg = tk.Frame(bf, bg=p['bg'])
     leg.pack(side='left')
     for ltxt, lcol in (('\u041c\u043e\u0457 (\u043c\u0435\u0434\u0456\u0430\u043d\u0430)' if lang == 'uk' else 'Mine (median)', '#38bdf8'), ('\u0427\u0443\u0436\u0456 D1 (\u043c\u0435\u0434\u0456\u0430\u043d\u0430)' if lang == 'uk' else 'Others D1 (median)', '#f59e0b')):
@@ -99,7 +100,7 @@ def show_three_tab_stats(dlg, root, engine, p, k, fs, fam, lang, _w, _p):
     st_tv.configure('HGB3.Treeview', background=p['log_bg'], foreground=p['text'], fieldbackground=p['log_bg'], rowheight=max(26, int((fs + 16) * k)), font=(fam, fs))
     st_tv.configure('HGB3.Treeview.Heading', background=p['panel'], foreground=p['cyan'], font=(fam, max(8, fs - 1), 'bold'))
     tv = ttk.Treeview(tbl_f, columns=('c1', 'delta', 'my', 'd1', 'n'), show='headings', height=6, style='HGB3.Treeview')
-    for cid, ht, wc, anc in (('c1', '\u041f\u0430\u0440\u0430\u043c\u0435\u0442\u0440', 400, 'w'), ('delta', '\u0394 D1', 88, 'center'), ('my', '\u041c\u043e\u0457 (\u043c\u0435\u0434\u0456\u0430\u043d\u0430)' if lang == 'uk' else 'Mine (median)', 160, 'center'), ('d1', '\u0427\u0443\u0436\u0456 D1 (\u043c\u0435\u0434\u0456\u0430\u043d\u0430)' if lang == 'uk' else 'Others D1 (median)', 160, 'center'), ('n', 'n (\u043c\u043e\u0457 / D1)' if lang == 'uk' else 'n (mine / D1)', 92, 'center')):
+    for cid, ht, wc, anc in (('c1', '\u041f\u0430\u0440\u0430\u043c\u0435\u0442\u0440' if lang == 'uk' else 'Parameter', 400, 'w'), ('delta', '\u0394 D1', 88, 'center'), ('my', '\u041c\u043e\u0457 (\u043c\u0435\u0434\u0456\u0430\u043d\u0430)' if lang == 'uk' else 'Mine (median)', 160, 'center'), ('d1', '\u0427\u0443\u0436\u0456 D1 (\u043c\u0435\u0434\u0456\u0430\u043d\u0430)' if lang == 'uk' else 'Others D1 (median)', 160, 'center'), ('n', 'n (\u043c\u043e\u0457 / D1)' if lang == 'uk' else 'n (mine / D1)', 92, 'center')):
         tv.heading(cid, text=ht)
         tv.column(cid, width=int(wc * k), minwidth=60, anchor=anc, stretch=(cid == 'c1'))
     tv.tag_configure('own', background='#132a3a', foreground='#38bdf8')
@@ -418,7 +419,7 @@ def show_three_tab_stats(dlg, root, engine, p, k, fs, fam, lang, _w, _p):
             b_w.configure(bg=p['green'] if key_w == wk else p['panel'], fg='#0f172a' if key_w == wk else p['text'])
         _render_sec()
     for sk, suk, sen in (('server', '\U0001f5a5 1. \u0421\u0435\u0440\u0432\u0435\u0440', '\U0001f5a5 1. Server'), ('network', '\U0001f310 2. \u041c\u0435\u0440\u0435\u0436\u0430', '\U0001f310 2. Network'), ('hardware', '\u26a1 3. \u0417\u0430\u043b\u0456\u0437\u043e', '\u26a1 3. Hardware')):
-        b_t = tk.Button(top_bar, text=suk if lang == 'uk' else sen, command=lambda m=sk: _set_sec(m), bg=p['cyan'] if sk == 'server' else p['panel'], fg='#0f172a' if sk == 'server' else p['text'], font=(fam, fs, 'bold'), padx=10, pady=3, cursor='hand2')
+        b_t = AppleButton(top_bar, text=suk if lang == 'uk' else sen, command=lambda m=sk: _set_sec(m), bg=p['cyan'] if sk == 'server' else p['panel'], fg='#0f172a' if sk == 'server' else p['text'], font=(fam, fs, 'bold'), padx=10, pady=3, cursor='hand2')
         b_t.pack(side='left', padx=(0, 6))
         tab_btns[sk] = b_t
 
@@ -483,10 +484,10 @@ def show_three_tab_stats(dlg, root, engine, p, k, fs, fam, lang, _w, _p):
         threading.Thread(target=_w_fn, daemon=True).start()
     root.after(80, _poll_res)
 
-    tk.Button(act_bar, text='\U0001f504 \u041e\u043d\u043e\u0432\u0438\u0442\u0438' if lang == 'uk' else '\U0001f504 Refresh', command=lambda: _load(True), bg=p['panel'], fg=p['cyan'], font=(fam, fs), padx=10, pady=2, cursor='hand2').pack(side='left', padx=(0, 8))
-    tk.Button(act_bar, text='\u26a1 \u0422\u0435\u0441\u0442 \u041f\u041a/\u0414\u0438\u0441\u043a\u0430' if lang == 'uk' else '\u26a1 PC/Disk Test', command=lambda: __import__('core.speed_bench', fromlist=['open_compact_bench_popup']).open_compact_bench_popup(dlg, engine.state, p, fs, fam, lambda: engine.state.get(_p, ''), on_done=lambda: _load(True)), bg=p['panel'], fg=p['green'], font=(fam, fs, 'bold'), padx=10, pady=2, cursor='hand2').pack(side='left', padx=(0, 8))
+    AppleButton(act_bar, text='\U0001f504 \u041e\u043d\u043e\u0432\u0438\u0442\u0438' if lang == 'uk' else '\U0001f504 Refresh', command=lambda: _load(True), bg=p['panel'], fg=p['cyan'], font=(fam, fs), padx=10, pady=2, cursor='hand2').pack(side='left', padx=(0, 8))
+    AppleButton(act_bar, text='\u26a1 \u0422\u0435\u0441\u0442 \u041f\u041a/\u0414\u0438\u0441\u043a\u0430' if lang == 'uk' else '\u26a1 PC/Disk Test', command=lambda: __import__('core.speed_bench', fromlist=['open_compact_bench_popup']).open_compact_bench_popup(dlg, engine.state, p, fs, fam, lambda: engine.state.get(_p, ''), on_done=lambda: _load(True)), bg=p['panel'], fg=p['green'], font=(fam, fs, 'bold'), padx=10, pady=2, cursor='hand2').pack(side='left', padx=(0, 8))
     for wk, wuk, wen in (('ALL', '\u0423\u0441\u0456', 'All'), ('MY', '\u041c\u043e\u0457', 'Mine'), ('D1', '\u0427\u0443\u0436\u0456 D1', 'Others D1')):
-        bw_btn = tk.Button(act_bar, text=wuk if lang == 'uk' else wen, command=lambda m=wk: _set_who(m), bg=p['green'] if wk == 'ALL' else p['panel'], fg='#0f172a' if wk == 'ALL' else p['text'], font=(fam, max(8, fs - 1), 'bold'), padx=9, pady=2, cursor='hand2')
+        bw_btn = AppleButton(act_bar, text=wuk if lang == 'uk' else wen, command=lambda m=wk: _set_who(m), bg=p['green'] if wk == 'ALL' else p['panel'], fg='#0f172a' if wk == 'ALL' else p['text'], font=(fam, max(8, fs - 1), 'bold'), padx=9, pady=2, cursor='hand2')
         bw_btn.pack(side='left', padx=(0, 4))
         who_btns[wk] = bw_btn
 

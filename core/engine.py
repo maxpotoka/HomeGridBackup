@@ -270,11 +270,49 @@ class BackupEngine:
 						ts_v=_fn_ts(m1.group(5),ts_v)
 						pts.append((ts_v,lbl,_mb_l,m1.group(5),ts_f))
 			except Exception:0
+		try:
+			import json as _json
+			_ledger_p=os.path.join(get_logs_dir(A.state),'archive_ledger.jsonl')
+			if os.path.isfile(_ledger_p):
+				_ledger_sig=(os.path.getmtime(_ledger_p),os.path.getsize(_ledger_p))
+				_ledger_cache=getattr(A,'_ledger_cache',_A)
+				if not isinstance(_ledger_cache,dict)or _ledger_cache.get('sig')!=_ledger_sig:
+					_ledger_rows=[]
+					with open(_ledger_p,'r',encoding='utf-8',errors='ignore')as _lf:
+						for _ln in _lf:
+							try:_evt=_json.loads(_ln)
+							except Exception:continue
+							if isinstance(_evt,dict):_ledger_rows.append(_evt)
+					_ledger_cache={'sig':_ledger_sig,'rows':_ledger_rows};A._ledger_cache=_ledger_cache
+				_disk_names={str(_it.get('name')or'')for _it in A.get_archive_snapshot()}
+				_best={}
+				for _evt in _ledger_cache.get('rows')or[]:
+					_ev_name=str(_evt.get('name')or'').strip();_ev_kind=str(_evt.get('event')or'')
+					if not _ev_name or _ev_kind not in('archive_created','archive_removed'):continue
+					_ev_mb=float(_evt.get('size_mb')or 0.0)
+					if _ev_mb<=0 and float(_evt.get('size_bytes')or 0)>0:_ev_mb=float(_evt.get('size_bytes'))/1048576.
+					_ev_mb=round(_ev_mb,1)
+					if _ev_mb<=0:continue
+					_cur=_best.get(_ev_name)
+					if _cur is _A or(_ev_kind=='archive_created' and _cur[0]!='archive_created'):_best[_ev_name]=(_ev_kind,_evt,_ev_mb)
+				_ledger_uk=A.state.get(_E,_H)=='uk'
+				for _ev_name,(_ev_kind,_evt,_ev_mb)in _best.items():
+					if _ev_name in seen or _ev_name in skipped:continue
+					if _ev_mb<thr:skipped.add(_ev_name);continue
+					_ev_ts=str(_evt.get('created_at')or'').strip();_ev_tsv=0.0
+					if _ev_ts:
+						try:_ev_tsv=datetime.fromisoformat(_ev_ts.replace('Z','+00:00')).timestamp()
+						except Exception:_ev_tsv=0.0
+					_ev_tsv=_fn_ts(_ev_name,_ev_tsv)
+					if _ev_tsv<=0:continue
+					_ev_dt=datetime.fromtimestamp(_ev_tsv);_ev_tsf=_ev_dt.strftime(_W)
+					if _ev_name not in _disk_names:_ev_tsf+=(' • вид.'if _ledger_uk else' • del')
+					seen.add(_ev_name);pts.append((_ev_tsv,_ev_dt.strftime('%d.%m'),_ev_mb,_ev_name,_ev_tsf))
+		except Exception:0
 		pts.sort(key=lambda x:(x[0],x[4],x[3]))
 		if days and int(days)>0:
 			_cut=time.time()-int(days)*86400.0
-			_flt=[x for x in pts if x[0]>=_cut]
-			if _flt:pts=_flt
+			pts=[x for x in pts if x[0]>=_cut]
 		if len(pts)>90:
 			_by_d={}
 			for _pt in pts:
