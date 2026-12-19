@@ -71,6 +71,7 @@ __pycache__/
 !/tests/test_smart_history_phase.py
 !/tests/test_tray_platforms.py
 !/tests/test_local_log_storage.py
+!/tests/test_tunnel_url.py
 
 !/packaging/windows_user_setup.iss
 !/requirements.txt

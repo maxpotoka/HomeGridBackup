@@ -100,7 +100,7 @@ def invoke_http(url,state,method='GET',body=_C,origin='',ref='',timeout=1e1,send
 			if ref:J['Referer']=ref
 			Y=body.encode(_K)if body is not _C else _C
 			if Y is not _C:J['Content-Type']='application/json'
-			c=urllib.request.Request(I,data=Y,headers=J,method=method)
+			c=urllib.request.Request(tunnel_url(I),data=Y,headers=J,method=method)
 			with b.open(c,timeout=timeout)as L:
 				M=L.read().decode(_K,errors=_H);N=round((time.time()-W)*1000,1);E=G=''
 				for C in B:
@@ -483,7 +483,7 @@ def fetch_server_inverter_image(engine, srv_url, wait_timeout=0.0):
 					if no_px:
 						hds.append(urllib.request.ProxyHandler({}))
 					op = urllib.request.build_opener(*hds)
-					req = urllib.request.Request(img_url, headers={'User-Agent': BROWSER_UA, 'Accept': 'image/png,image/webp,image/jpeg,image/gif,*/*'})
+					req = urllib.request.Request(tunnel_url(img_url), headers={'User-Agent': BROWSER_UA, 'Accept': 'image/png,image/webp,image/jpeg,image/gif,*/*'})
 					with op.open(req, timeout=8.0) as resp:
 						ctype = (resp.headers.get('Content-Type') or '').lower()
 						data = resp.read(2097152)
@@ -621,3 +621,20 @@ def run_scan_task(engine):
 				A.state[_G]=D;apply_server_auth(A.state,D)
 				if I in('save',J):commit_state(A.state);A.log(f"Сервер {D} збережено у «Історія».",_I)
 				if I==J:K(A,D,_B)
+
+
+_SERVEO_SKIP_PARAM='serveo-skip-browser-warning=true'
+def tunnel_url(url):
+	"""Add serveo-skip-browser-warning=true to Serveo tunnel URLs (serveo.net, *.serveousercontent.com).
+
+	Serveo otherwise answers with its 'Browser Warning' HTML page instead of the API.
+	Other URLs are returned unchanged.
+	"""
+	try:host=(urlparse(str(url)).hostname or '').lower()
+	except Exception:return url
+	if not(host=='serveo.net' or host.endswith('.serveousercontent.com')):return url
+	if _SERVEO_SKIP_PARAM in str(url):return url
+	base,hash_,frag=str(url).partition('#')
+	sep='&'if '?'in base else '?'
+	return base+sep+_SERVEO_SKIP_PARAM+(hash_+frag if hash_ else '')
+
