@@ -135,7 +135,7 @@ from datetime import datetime
 from urllib.parse import urlparse
 from core.config import DEFAULT_TOK,NO_CLEAN,SCRIPT_VER,SILENT_MODE,apply_server_auth,commit_state,get_fast_sysinfo,save_server_auth
 from core.files import append_archive_created,format_backup_dt,format_duration,pretty_phase
-from core.network import BROWSER_UA,_seed_cookie,detect_network_adapter,invoke_http,normalize_server_url,scan_lan_servers,verify_host_and_hgm
+from core.network import BROWSER_UA,_seed_cookie,detect_network_adapter,invoke_http,normalize_server_url,scan_lan_servers,tunnel_url,verify_host_and_hgm
 def _stage(engine,name):
 	try:
 		fn=getattr(engine,'begin_stage',None)
@@ -586,7 +586,7 @@ def _download_backup_zip(engine,srv,srv_label,job_id,bdir,operation_id):
 						_end_b=min(_real_h-1,Y+_cm_b-1);_hdrs['Range']=f'bytes={Y}-{_end_b}';_cur_part=min(_tot_parts,Y//_cm_b+1)
 					elif Y>0:_cur_part=1;_hdrs['Range']=f'bytes={Y}-'
 					else:_cur_part=1
-					Ad=urllib.request.Request(n,headers=_hdrs)
+					Ad=urllib.request.Request(tunnel_url(n),headers=_hdrs)
 					with Ac.open(Ad,timeout=300)as AF:
 						_st_code=getattr(AF,'status',200)or AF.getcode()or 200
 						_new_et=(AF.headers.get('ETag')or'').strip()
