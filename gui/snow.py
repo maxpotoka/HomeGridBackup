@@ -102,7 +102,7 @@ class SnowDrift:
 				flake['previous_y'] = flake['y']
 				flake['previous_x'] = flake['x']
 
-	def melt_step(self, amount=0.0004):
+	def melt_step(self, amount=0.00003):
 		changed = False
 		for index, height in enumerate(self.heights):
 			if height > 0:
@@ -120,7 +120,7 @@ class SnowDrift:
 		if not self._dirty:
 			return
 		self._dirty = False
-		if not self.heights or max(self.heights, default=0.0) < 0.3:
+		if not self.heights or max(self.heights, default=0.0) < 0.1:
 			if self.poly_id is not None:
 				self.canvas.delete(self.poly_id)
 				self.poly_id = None
