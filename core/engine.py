@@ -9,6 +9,7 @@
 # patch-id: fix-net-drive-status-and-build-retry-2.78
 # [ФАЙЛ: core/engine.py (v2.16 | 29.11.2026 12:00) — ЯДРО ДВИЖКА BACKUPENGINE]
 _b='.sha256'
+_Z='cloud'
 _a='_dest_stats_started'
 _Y='size_mb'
 _X='detail'
