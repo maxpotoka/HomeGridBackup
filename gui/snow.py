@@ -239,7 +239,7 @@ class SnowEffect:
 		size = random.choice(self.FLAKE_SIZES)
 		margin = float(size)
 		x = random.uniform(margin, max(margin, width - margin))
-		y = random.uniform(margin, max(margin, height - margin))
+		y = random.uniform(margin, margin + max(1.0, height * 0.08))
 		return {
 			'id': self.canvas.create_text(
 				x, y, text='✻', anchor='center', fill=self._color_for_size(size),
