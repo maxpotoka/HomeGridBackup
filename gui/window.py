@@ -87,7 +87,7 @@ from core.i18n import apply_widget_i18n,tr
 from core.network import fetch_server_inverter_image,normalize_server_url,run_connect_task,run_scan_task
 from gui.dialogs import DialogsMixin
 from gui.styles import THEMES,UI_SCALE_LABELS,ToolTip,_calc_screen_metrics,apply_rounded_window,fix_mac_buttons
-from gui.snow import SnowEffect,SnowEffectGroup,WindowsSnowOverlay
+from gui.snow import SnowEffect,SnowEffectGroup
 from gui.widgets import AppleButton,ArcGauge,DiskHalfArc,HomeGridToggle,RoundedButton,RoundedPanel,StyledProgressBar
 class HomeGridApp(DialogsMixin):
 	def __init__(A,root,engine):
@@ -110,11 +110,7 @@ class HomeGridApp(DialogsMixin):
 		A.snow_canvas=tk.Canvas(A.top_split,highlightthickness=0,bd=0);A.snow_canvas.place(relx=0,rely=0,relwidth=1,relheight=1);tk.Misc.lower(A.snow_canvas)
 		A.body_snow_canvas=tk.Canvas(A.body,bg=A.root.cget('bg'),highlightthickness=0,bd=0);A.body_snow_canvas.place(relx=0,rely=0,relwidth=1,relheight=1);tk.Misc.lower(A.body_snow_canvas)
 		A.root_snow_canvas=tk.Canvas(A.root,bg=A.root.cget('bg'),highlightthickness=0,bd=0);A.root_snow_canvas.place(relx=0,rely=0,relwidth=1,relheight=1);tk.Misc.lower(A.root_snow_canvas)
-		fallback=SnowEffectGroup(SnowEffect(A.snow_canvas),SnowEffect(A.body_snow_canvas,count=14),SnowEffect(A.root_snow_canvas,count=14))
-		if sys.platform=='win32':
-			A.snow=WindowsSnowOverlay(A.root,fallback)
-			if A.snow.error:A.engine.log(f"Windows snow overlay unavailable; using background snow: {A.snow.error}",'warn')
-		else:A.snow=fallback
+		A.snow=SnowEffectGroup(SnowEffect(A.snow_canvas),SnowEffect(A.body_snow_canvas,count=14),SnowEffect(A.root_snow_canvas,count=14))
 		A.snow.set_enabled(bool(A.engine.state.get('snow_enabled',True)))
 	def _setup_native_menubar(A):
 		import sys
