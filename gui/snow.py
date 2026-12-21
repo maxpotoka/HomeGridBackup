@@ -12,6 +12,7 @@ class SnowEffect:
 		self.canvas = canvas
 		self.count = max(0, int(count))
 		self.color = color
+		self.colors = (color,)
 		self.interval_ms = max(1, int(interval_ms))
 		self.font_family = (
 			'Segoe UI Symbol' if sys.platform == 'win32'
@@ -61,8 +62,27 @@ class SnowEffect:
 
 	def set_color(self, color):
 		self.color = color
+		self.colors = (color,)
 		for flake in self.flakes:
 			self.canvas.itemconfigure(flake['id'], fill=color)
+
+	def set_palette(self, colors):
+		colors = tuple(colors)
+		if not colors:
+			raise ValueError('Snow palette cannot be empty')
+		self.colors = colors
+		self.color = colors[-1]
+		for flake in self.flakes:
+			self.canvas.itemconfigure(
+				flake['id'], fill=self._color_for_size(flake['size'])
+			)
+
+	def _color_for_size(self, size):
+		if len(self.colors) == 1:
+			return self.colors[0]
+		position = (size - self.FLAKE_SIZES[0]) / (self.FLAKE_SIZES[-1] - self.FLAKE_SIZES[0])
+		index = min(len(self.colors) - 1, int(position * (len(self.colors) - 1) + 0.5))
+		return self.colors[index]
 
 	def _on_destroy(self, event):
 		if event.widget is self.canvas:
@@ -77,7 +97,7 @@ class SnowEffect:
 		y = random.uniform(margin, max(margin, height - margin))
 		return {
 			'id': self.canvas.create_text(
-				x, y, text='✻', anchor='center', fill=self.color,
+				x, y, text='✻', anchor='center', fill=self._color_for_size(size),
 				font=(self.font_family, -size), tags='snowflake'
 			),
 			'x': x,
@@ -253,6 +273,10 @@ class SnowEffectGroup:
 	def set_color(self, color):
 		for effect in self.effects:
 			effect.set_color(color)
+
+	def set_palette(self, colors):
+		for effect in self.effects:
+			effect.set_palette(colors)
 
 
 class WindowsSnowOverlay:

@@ -613,6 +613,7 @@ class DialogsMixin:
 		def _toggle_snow():
 			enabled=bool(v_snow.get());st['snow_enabled']=enabled;commit_state(st)
 			if hasattr(self,'snow'):self.snow.set_enabled(enabled)
+			if hasattr(self,'_set_winter_snowcaps'):self._set_winter_snowcaps(enabled)
 		c_snow=tk.Frame(ug,bg=p[_A]);c_snow.pack(fill=_C,pady=4);tk.Label(c_snow,text='Падаючий сніг у вікні:'if lng_cur==_B else'Falling snow in the window:',anchor=_L,bg=p[_A],fg=p[_D],font=(self._ui_fam(),fs)).pack(side=_J)
 		HomeGridToggle(c_snow,variable=v_snow,command=_toggle_snow,compact=True,palette=p,font_fam=self._ui_fam(),font_sz=fs).pack(side=_K)
 		def _commit_settings(close_after):

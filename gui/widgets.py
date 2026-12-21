@@ -172,6 +172,7 @@ class RoundedPanel(tk.Frame):
 		for _k in('bd','highlightthickness','relief'):kw.pop(_k,None)
 		super().__init__(parent,bd=0,highlightthickness=0,**kw)
 		A._rad=radius;A._px=padx;A._py=pady;A._bg='#11192b';A._brd='#334463';A._outer='#090e1a';A._bw=1;A._lite=False
+		A._snowcap=False;A._snowcap_color='#cce6ff'
 		A._cv=tk.Canvas(A,bd=0,highlightthickness=0);A._cv.place(x=0,y=0,relwidth=1,relheight=1)
 		A.body=tk.Frame(A,bd=0,highlightthickness=0);A.body.pack(fill='both',expand=True,padx=padx+2,pady=pady+2)
 		A._cv.bind('<Configure>',lambda _e:A._redraw())
@@ -188,9 +189,20 @@ class RoundedPanel(tk.Frame):
 			A.body.pack_configure(padx=A._px+2,pady=A._py+2);A._redraw()
 		if kw:super().configure(**kw)
 	config=configure
+	def set_snowcap(A,enabled,color='#cce6ff'):
+		A._snowcap=bool(enabled);A._snowcap_color=color;A._redraw()
 	def _redraw(A):
-		A._cv.delete('rr');w=A._cv.winfo_width();h=A._cv.winfo_height()
-		if w>=4 and h>=4:_draw_rrect(A._cv,0,0,w-1,h-1,0 if A._lite else A._rad,fill=A._bg,outline=A._brd,width=A._bw,tags='rr')
+		A._cv.delete('rr');A._cv.delete('snowcap');w=A._cv.winfo_width();h=A._cv.winfo_height()
+		if w>=4 and h>=4:
+			_draw_rrect(A._cv,0,0,w-1,h-1,0 if A._lite else A._rad,fill=A._bg,outline=A._brd,width=A._bw,tags='rr')
+			start_x=min(A._rad+2,w//2);end_x=max(start_x,w-A._rad-2)
+			if A._snowcap and end_x-start_x>=12:
+				segments=max(6,int((end_x-start_x)//8));points=[]
+				for index in range(segments+1):
+					x=start_x+(end_x-start_x)*index/segments
+					y=3+math.sin(index/segments*math.pi*6)*0.8
+					points.extend((x,y))
+				A._cv.create_line(*points,fill=A._snowcap_color,width=2,smooth=True,tags='snowcap')
 def _draw_pill(cv,x1,y1,x2,y2,fill='',outline='',width=1,tags='rb'):
 	w=max(1.0,x2-x1);h=max(1.0,y2-y1);r=max(1.0,min(w/2.0,h/2.0));n=max(12,min(48,int(r*2.0)))
 	pts=[];cxr=x2-r;cxl=x1+r;cy=y1+r

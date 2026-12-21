@@ -111,6 +111,16 @@ class SnowEffectTests(unittest.TestCase):
 		))
 		snow.stop()
 
+	def test_palette_selects_colors_by_flake_depth(self):
+		canvas = FakeCanvas()
+		snow = SnowEffect(canvas, count=0)
+		colors = ('#8fb8de', '#cce6ff', '#ffffff')
+		snow.set_palette(colors)
+
+		self.assertEqual(snow._color_for_size(2), '#8fb8de')
+		self.assertEqual(snow._color_for_size(4), '#cce6ff')
+		self.assertEqual(snow._color_for_size(6), '#ffffff')
+
 	def test_group_controls_multiple_background_canvases(self):
 		canvases = [FakeCanvas(), FakeCanvas()]
 		group = SnowEffectGroup(*(SnowEffect(canvas, count=2) for canvas in canvases))
@@ -129,6 +139,15 @@ class SnowEffectTests(unittest.TestCase):
 
 		group.set_enabled(False)
 		self.assertTrue(all(not canvas.items for canvas in canvases))
+
+	def test_group_applies_theme_palette_to_every_canvas(self):
+		canvases = [FakeCanvas(), FakeCanvas()]
+		group = SnowEffectGroup(*(SnowEffect(canvas) for canvas in canvases))
+		palette = ('#9ecbf7', '#7ab8f5')
+
+		group.set_palette(palette)
+
+		self.assertTrue(all(effect.colors == palette for effect in group.effects))
 
 	def test_group_density_is_clamped_and_adjustable(self):
 		canvas = FakeCanvas()
