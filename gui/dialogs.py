@@ -609,8 +609,16 @@ class DialogsMixin:
 		def _sf(v,d=0.0):
 			try:return float(v.get())
 			except Exception:return d
+		v_snow=tk.BooleanVar(value=bool(st.get('snow_enabled',True)))
+		def _toggle_snow():
+			enabled=bool(v_snow.get());st['snow_enabled']=enabled;commit_state(st)
+			if hasattr(self,'snow'):self.snow.set_enabled(enabled)
+			if hasattr(self,'_set_winter_snowcaps'):self._set_winter_snowcaps(enabled)
+		c_snow=tk.Frame(ug,bg=p[_A]);c_snow.pack(fill=_C,pady=4);tk.Label(c_snow,text='Падаючий сніг у вікні:'if lng_cur==_B else'Falling snow in the window:',anchor=_L,bg=p[_A],fg=p[_D],font=(self._ui_fam(),fs)).pack(side=_J)
+		HomeGridToggle(c_snow,variable=v_snow,command=_toggle_snow,compact=True,palette=p,font_fam=self._ui_fam(),font_sz=fs).pack(side=_K)
 		def _commit_settings(close_after):
 			selected_tab=_cur_tab[C]
+			st['snow_enabled']=bool(v_snow.get())
 			raw_ld=v_logs_dir.get().strip();st[E]=os.path.normpath(os.path.expanduser(raw_ld))if raw_ld else''
 			if st[E]:os.makedirs(st[E],exist_ok=_H)
 			st[N]=max(1,_si(v_keep_n,5));st[Y]=max(0,_si(v_net_cnt,0));st[Z]=max(_T,round(_sf(v_net_gb,_T),2));st[a]=bool(v_net_free.get());st[_F]=lang_map.get(cb_lang.get(),_E);st[U]=thm_map.get(cb_theme.get(),D);st[_AK]=_A1 if v_trash.get()else'direct';st[W]=bool(v_tray_min.get());st[X]=_tray_rev.get(cb_tray_mode.get(),A);st[T]=bool(v_sclean.get());

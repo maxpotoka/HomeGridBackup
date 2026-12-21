@@ -729,6 +729,7 @@ def _dir_usable(path):
 	except OSError:return False
 def load_state():
 	A={};O='trash';J='auto';B={_E:'',_F:[],_T:[],'server_pins_json':'',_U:[],_L:0,_M:.0,_x:'',_y:'',_z:'',_A0:'',_D:DEFAULT_BACKUP_DIR,_K:'',_V:_A,_G:0,_N:'',_W:_B,_O:'',_X:_B,_Y:0,_Z:.0,_a:_A,_b:'',_c:_B,_d:'',_A2:_B,_A3:_B,_A4:0,_P:.0,_A5:_A,_e:_A1,_Q:uuid.uuid4().hex,_A6:5,_A7:7,_A8:2,_A9:4,_AA:12,_AB:3,_f:O,_g:'en',_R:'dark',_h:_J,_H:0,'ui_font_family':'',_i:_A,'confirm_exit_prompt':_A,_AC:_A,_j:_J,_s:_B,_k:_B,'hw_auto_notice':'','global_speed_optin':_B,'d1_use_cache':_A,'show_bottleneck':_A,'copy_buf_kb':0,'stats_min_archive_mb':0.0,'stats_min_ratio':0.0,'min_archive_size_ratio':0.0,'dl_chunk_mb':0,'chart_fixed_y':_B,_l:'v8','archive_format':'auto','srv_fmt':{},_AD:_A,_AE:_B,_t:'03:00',_m:_w,_AF:_A,_AG:_B,_n:6,_I:_B};K=os.path.join(DEFAULT_BACKUP_DIR,_AK);E=CFG_FILE if os.path.exists(CFG_FILE)else LEGACY_CFG_FILE if os.path.exists(LEGACY_CFG_FILE)else K if os.path.exists(K)else''
+	B['snow_enabled']=True
 	if E:
 		try:
 			with open(E,'r',encoding=_C)as P:raw_config=json.load(P)
@@ -762,6 +763,7 @@ def load_state():
 			if isinstance(A.get('ui_font_family'),str):B['ui_font_family']=A['ui_font_family'].strip()[:64]
 			if isinstance(A.get(_i),bool):B[_i]=A[_i]
 			if isinstance(A.get('confirm_exit_prompt'),bool):B['confirm_exit_prompt']=A['confirm_exit_prompt']
+			if isinstance(A.get('snow_enabled'),bool):B['snow_enabled']=A['snow_enabled']
 			if A.get(_l)in VALID_PBAR_STYLES:B[_l]=A[_l]
 			B['archive_format']=A.get('archive_format')if A.get('archive_format')in('auto','zip','tar.zst')else'auto'
 			if isinstance(A.get('srv_fmt'),dict):B['srv_fmt']={str(k):str(v)for(k,v)in A['srv_fmt'].items()if v in('zip','tar.zst')}
@@ -814,6 +816,7 @@ def commit_state(state):
 	except PermissionError:A[_D]=os.path.join(os.path.expanduser('~'),_q);os.makedirs(A[_D],exist_ok=_A)
 	if A.get(_E):record_server_history(A,A[_E])
 	F=_E,_F,_T,_U,_L,_M,_D,_V,_G,_K,_Y,_Z,_a,_A4,_P,_A5,_Q,_A6,_A7,_A8,_A9,_AA,_AB,_f,_g,_R,_h,_H,'ui_font_family',_i,'confirm_exit_prompt',_AC,_j,_s,_k,_l,'archive_format','srv_fmt',_AD,_AE,_t,_m,_AF,_AG,_n,'global_speed_optin','d1_use_cache','show_bottleneck','copy_buf_kb','stats_min_archive_mb','stats_min_ratio','min_archive_size_ratio','dl_chunk_mb','chart_fixed_y';G={B:A[B]for B in F}
+	G['snow_enabled']=bool(A.get('snow_enabled',True))
 	if A.get('_backup_dir_cfg')and A[_D]==DEFAULT_BACKUP_DIR:G[_D]=A['_backup_dir_cfg']
 	_env_sig=tuple((k,str(A.get(k,'')))for k in SECRET_KEYS)
 	if getattr(commit_state,'_last_env_sig',None)!=_env_sig or not os.path.exists(ENV_FILE):

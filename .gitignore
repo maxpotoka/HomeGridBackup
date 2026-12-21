@@ -63,6 +63,7 @@ __pycache__/
 !/gui/tray.py
 !/gui/widgets.py
 !/gui/window.py
+!/gui/snow.py
 
 !/tests/test_linux_tray.py
 !/tests/test_app_icon.py
@@ -73,6 +74,8 @@ __pycache__/
 !/tests/test_local_log_storage.py
 !/tests/test_tunnel_url.py
 !/tests/test_button_activation.py
+!/tests/test_dialogs_scope.py
+!/tests/test_snow.py
 
 !/packaging/windows_user_setup.iss
 !/requirements.txt
