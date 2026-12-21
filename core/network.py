@@ -603,6 +603,7 @@ def run_connect_task(engine,raw_url,force_skip=_B):
 def run_scan_task(engine):
 	J='backup';A=engine;from core.backup import run_backup_task as K
 	if A.is_running:return
+	A.discovered_servers=[]
 	A.is_running=_A;A.set_pill('Пошук в LAN...',_S);C=[];A._op_t0=time.monotonic();_nstage(A,'Пошук серверів у LAN')
 	try:
 		B=scan_lan_servers(A)
@@ -637,4 +638,3 @@ def tunnel_url(url):
 	base,hash_,frag=str(url).partition('#')
 	sep='&'if '?'in base else '?'
 	return base+sep+_SERVEO_SKIP_PARAM+(hash_+frag if hash_ else '')
-

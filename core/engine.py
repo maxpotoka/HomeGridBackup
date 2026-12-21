@@ -146,6 +146,11 @@ class BackupEngine:
 		A.modal_event.clear();A.modal_result=_A
 		with A.lock:A.modal={'id':int(time.time()*1000),'type':C,'title':B,'text':D,'default':default_val}
 		A.modal_event.wait();return A.modal_result
+	def show_modal(A,mtype,title,text,default_val=''):
+		E=A.state.get(_E,_H)
+		title,text=tr(title,E),tr(text,E)
+		with A.lock:
+			A.modal={'id':int(time.time()*1000),'type':mtype,'title':title,'text':text,'default':default_val}
 	def submit_modal(A,val):
 		with A.lock:A.modal=_A
 		A.modal_result=val;A.modal_event.set()

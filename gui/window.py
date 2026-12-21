@@ -427,11 +427,9 @@ class HomeGridApp(DialogsMixin):
 			except Exception:0
 		A.root.after(20,_reflow_now)
 	def on_scan_btn_click(A):
-		D=getattr(A.engine,_AR,[])or[]
-		if not D:A.do_scan();return
-		E=A.engine.state.get(_U,_V);C=A._get_palette();G=A.metrics[_L];B=tk.Menu(A.root,tearoff=0,bg=C[_A],fg=C[_H],activebackground=C[_f],activeforeground=_q,font=(A._base_fam,G))
-		for(F,H,I)in D:B.add_command(label=tr(f"{F}   (TCP: {H} мс, API: {I} мс)",E),command=lambda u=F:A._select_discovered_server(u))
-		B.add_separator();B.add_command(label=tr(_A8,E),command=A.do_scan);B.tk_popup(A.btn_scan.winfo_rootx(),A.btn_scan.winfo_rooty()+A.btn_scan.winfo_height())
+		# Always rescan; using a stale discovered_servers cache as a menu prevented
+		# the button from performing a new LAN search.
+		A.do_scan()
 	def _select_discovered_server(A,url):save_server_auth(A.engine.state,A.engine.state.get(_v));B=url;A.var_srv.set(B);A.engine.state[_v]=B;apply_server_auth(A.engine.state,B);A._last_synced_srv=B;commit_state(A.engine.state);A._render_fav_servers();A.engine.log(f"Обрано виявлений у мережі сервер: {B}",_Q)
 	def _add_current_to_favs(A):
 		A._apply_srv_autofill();B=A.var_srv.get().strip().rstrip('!').rstrip('/')
@@ -505,8 +503,18 @@ class HomeGridApp(DialogsMixin):
 		else:
 			A.engine.log('Не вдалося очистити backup.log: '+str(clear_err),_S);A._render_log_view();A._update_log_summary()
 	def do_connect(A):A._apply_srv_autofill();threading.Thread(target=run_connect_task,args=(A.engine,A.var_srv.get(),_F),daemon=_D).start()
-	def do_scan(A):threading.Thread(target=run_scan_task,args=(A.engine,),daemon=_D).start()
-	def do_backup(A):A._apply_srv_autofill();threading.Thread(target=run_backup_task,args=(A.engine,A.var_srv.get(),_F,_F,_F),daemon=_D).start()
+	def do_scan(A):
+		A.engine.discovered_servers=[]
+		threading.Thread(target=run_scan_task,args=(A.engine,),daemon=_D).start()
+	def do_backup(A):
+		A._apply_srv_autofill()
+		server=(A.var_srv.get() or '').strip()
+		if not server:
+			A.engine.show_modal('alert','Сервер не вказано','Введіть адресу сервера або натисніть «Автопошук LAN», щоб знайти сервер.')
+			A.engine.set_pill('Сервер не вказано','warn')
+			A.engine.log('Запуск скасовано: сервер не вказано. Натисніть «Автопошук LAN» або введіть адресу.', 'warn')
+			return
+		threading.Thread(target=run_backup_task,args=(A.engine,server,_F,_F,_F),daemon=_D).start()
 	def reset_pins(A):
 		if not A.engine.is_running:A.engine.state['session_token']=A.engine.state['login_pin']=A.engine.state['editor_pin']=A.engine.state['server_pins_json']='';commit_state(A.engine.state);A.engine.log('Збережені PIN-коди та токен сесії очищено (Keyring / .env).',_S)
 	def choose_dir(A):
