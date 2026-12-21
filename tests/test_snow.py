@@ -26,7 +26,7 @@ class FakeCanvas:
 	def winfo_height(self):
 		return self.height
 
-	def create_oval(self, *coords, **options):
+	def create_text(self, *coords, **options):
 		self._next_id += 1
 		self.items[self._next_id] = {'coords': coords, 'options': options}
 		return self._next_id
@@ -54,6 +54,18 @@ class FakeCanvas:
 
 
 class SnowEffectTests(unittest.TestCase):
+	def test_snowflakes_use_text_asterisks(self):
+		canvas = FakeCanvas()
+		snow = SnowEffect(canvas, count=1)
+
+		snow.start()
+
+		item = next(iter(canvas.items.values()))
+		self.assertEqual(item['options']['text'], '✻')
+		self.assertEqual(len(item['coords']), 2)
+		self.assertGreaterEqual(item['options']['font'][1], 6)
+		snow.stop()
+
 	def test_animation_waits_for_canvas_to_become_visible(self):
 		canvas = FakeCanvas(width=1, height=1)
 		snow = SnowEffect(canvas, count=3)

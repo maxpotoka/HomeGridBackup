@@ -10,6 +10,11 @@ class SnowEffect:
 		self.count = max(0, int(count))
 		self.color = color
 		self.interval_ms = max(1, int(interval_ms))
+		self.font_family = (
+			'Segoe UI Symbol' if sys.platform == 'win32'
+			else 'Apple Symbols' if sys.platform == 'darwin'
+			else 'DejaVu Sans'
+		)
 		self.flakes = []
 		self.running = False
 		self._after_id = None
@@ -59,13 +64,13 @@ class SnowEffect:
 			y = random.uniform(0, height)
 			radius = random.uniform(1.5, 3.5)
 			self.flakes.append({
-				'id': self.canvas.create_oval(
-					x - radius, y - radius, x + radius, y + radius,
-					fill=self.color, outline='', tags='snowflake'
+				'id': self.canvas.create_text(
+					x, y, text='✻', fill=self.color,
+					font=(self.font_family, int(radius * 4)),
+					tags='snowflake'
 				),
 				'x': x,
 				'y': y,
-				'r': radius,
 				'speed': random.uniform(0.8, 2.2),
 				'phase': random.uniform(0, math.tau),
 			})
@@ -90,11 +95,9 @@ class SnowEffect:
 					flake['x'] = width
 				elif flake['x'] > width:
 					flake['x'] = 0
-				radius = flake['r']
 				self.canvas.coords(
 					flake['id'],
-					flake['x'] - radius, flake['y'] - radius,
-					flake['x'] + radius, flake['y'] + radius,
+					flake['x'], flake['y'],
 				)
 
 		self._after_id = self.canvas.after(self.interval_ms, self._animate)
