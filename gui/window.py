@@ -249,7 +249,7 @@ class HomeGridApp(DialogsMixin):
 		A.lbl_period=tk.Label(A.period_bar,text='Period:',font=(A._base_fam,max(8,B-1)));A.lbl_period.pack(side=_E,padx=(0,8))
 		for _pd,_pl in((7,'7 days'),(30,'30 days'),(90,'90 days'),(0,'All')):
 			_pb=RoundedButton(A.period_bar,text=_pl,command=lambda d=_pd:A._set_chart_period(d),bd=1,relief=_A0,padx=6,pady=2,cursor=_G);_pb.pack(side=_E,expand=_D,fill=D,padx=2);A.period_btns[_pd]=_pb
-		A.spark_cv=tk.Canvas(A.card_stat.body,height=max(108,int(108*A.metrics.get('k',1.))),bd=0,highlightthickness=1);A.spark_cv.pack(fill=P,expand=_D,pady=(2,6));A.spark_cv.bind('<Configure>',lambda _e:setattr(A,'_last_spark_sig',_B));A._spark_nodes=[];A._spark_base_lbl='';A.spark_cv.bind('<Motion>',A._on_spark_hover);A.spark_cv.bind('<Button-1>',lambda _e:A.open_chart_modal());A.spark_cv.configure(cursor='hand2');A.spark_cv.bind('<Leave>',A._on_spark_leave)
+		A.spark_cv=tk.Canvas(A.card_stat.body,height=max(180,int(180*A.metrics.get('k',1.))),bd=0,highlightthickness=1);A.spark_cv.pack(fill=P,expand=_D,pady=(2,6));A.spark_cv.bind('<Configure>',lambda _e:setattr(A,'_last_spark_sig',_B));A._spark_nodes=[];A._spark_base_lbl='';A.spark_cv.bind('<Motion>',A._on_spark_hover);A.spark_cv.bind('<Button-1>',lambda _e:A.open_chart_modal());A.spark_cv.configure(cursor='hand2');A.spark_cv.bind('<Leave>',A._on_spark_leave)
 		A.dest_rows={}
 		A.stat_btns=tk.Frame(A.card_stat.body);A.stat_btns.pack(fill=D,pady=(4,0));[A.stat_btns.columnconfigure(_ci,weight=1,uniform='st_b4')for _ci in range(4)]
 		A.btn_stats=RoundedButton(A.stat_btns,text='\U0001f4ca Local Stats',command=A.open_stats_modal,pady=5,bd=1,relief=_A0,cursor=_G);A.btn_stats.grid(row=0,column=0,sticky=H,padx=(0,3),pady=1)
