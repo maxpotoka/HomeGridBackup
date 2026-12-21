@@ -110,7 +110,8 @@ class HomeGridApp(DialogsMixin):
 		A.snow_canvas=tk.Canvas(A.top_split,highlightthickness=0,bd=0);A.snow_canvas.place(relx=0,rely=0,relwidth=1,relheight=1);tk.Misc.lower(A.snow_canvas)
 		A.body_snow_canvas=tk.Canvas(A.body,bg=A.root.cget('bg'),highlightthickness=0,bd=0);A.body_snow_canvas.place(relx=0,rely=0,relwidth=1,relheight=1);tk.Misc.lower(A.body_snow_canvas)
 		A.root_snow_canvas=tk.Canvas(A.root,bg=A.root.cget('bg'),highlightthickness=0,bd=0);A.root_snow_canvas.place(relx=0,rely=0,relwidth=1,relheight=1);tk.Misc.lower(A.root_snow_canvas)
-		A.snow=SnowEffectGroup(SnowEffect(A.snow_canvas),SnowEffect(A.body_snow_canvas,count=14),SnowEffect(A.root_snow_canvas,count=14))
+		A.progress_snow_canvas=tk.Canvas(A.lbl_stage.master,bg=A.root.cget('bg'),highlightthickness=0,bd=0);A.progress_snow_canvas.place(relx=0,rely=0,relwidth=1,relheight=1);tk.Misc.lower(A.progress_snow_canvas)
+		A.snow=SnowEffectGroup(SnowEffect(A.snow_canvas),SnowEffect(A.body_snow_canvas,count=14),SnowEffect(A.root_snow_canvas,count=14),SnowEffect(A.progress_snow_canvas,count=14))
 		A.snow.set_enabled(bool(A.engine.state.get('snow_enabled',True)))
 	def _setup_native_menubar(A):
 		import sys
@@ -377,7 +378,7 @@ class HomeGridApp(DialogsMixin):
 		except Exception:0
 		A.root.configure(bg=B['bg']);A.body.configure(bg=B['bg'],padx=R,pady=S)
 		if hasattr(A,'snow_canvas'):
-			for snow_canvas in(A.snow_canvas,getattr(A,'body_snow_canvas',_B),getattr(A,'root_snow_canvas',_B)):
+			for snow_canvas in(A.snow_canvas,getattr(A,'body_snow_canvas',_B),getattr(A,'root_snow_canvas',_B),getattr(A,'progress_snow_canvas',_B)):
 				if snow_canvas is not _B:snow_canvas.configure(bg=B['bg'])
 			A.snow.set_color('#ffffff'if K or Z==_Z else'#a8d5ff')
 		if hasattr(A,'snow'):A.snow.set_enabled(bool(A.engine.state.get('snow_enabled',True)))
