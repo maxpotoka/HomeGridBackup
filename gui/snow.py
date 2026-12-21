@@ -1,10 +1,13 @@
 import math
 import random
 import sys
+import time
 import tkinter as tk
 
 
 class SnowEffect:
+	FLAKE_SIZES = (2, 3, 4, 5, 6)
+
 	def __init__(self, canvas, count=45, color='#ffffff', interval_ms=33):
 		self.canvas = canvas
 		self.count = max(0, int(count))
@@ -18,22 +21,19 @@ class SnowEffect:
 		self.flakes = []
 		self.running = False
 		self._after_id = None
+		self._last_frame = time.monotonic()
 		self.canvas.bind('<Destroy>', self._on_destroy, add='+')
 
 	def start(self):
 		if self.running:
 			return
 		self.running = True
+		self._last_frame = time.monotonic()
 		self._animate()
 
 	def stop(self):
 		self.running = False
-		if self._after_id is not None:
-			try:
-				self.canvas.after_cancel(self._after_id)
-			except tk.TclError:
-				pass
-			self._after_id = None
+		self._cancel_after()
 		for flake in self.flakes:
 			try:
 				self.canvas.delete(flake['id'])
@@ -41,11 +41,23 @@ class SnowEffect:
 				break
 		self.flakes.clear()
 
+	def _cancel_after(self):
+		if self._after_id is not None:
+			try:
+				self.canvas.after_cancel(self._after_id)
+			except tk.TclError:
+				pass
+			self._after_id = None
+
 	def set_enabled(self, enabled):
 		if enabled:
 			self.start()
 		else:
 			self.stop()
+
+	def set_count(self, count):
+		self.count = max(0, int(count))
+		self._sync_flake_count(self.canvas.winfo_width(), self.canvas.winfo_height())
 
 	def set_color(self, color):
 		self.color = color
@@ -58,58 +70,185 @@ class SnowEffect:
 			self._after_id = None
 			self.flakes.clear()
 
-	def _init_flakes(self, width, height):
-		for _ in range(self.count):
-			x = random.uniform(0, width)
-			y = random.uniform(0, height)
-			radius = random.uniform(1.5, 3.5)
-			self.flakes.append({
-				'id': self.canvas.create_text(
-					x, y, text='✻', fill=self.color,
-					font=(self.font_family, int(radius * 4)),
-					tags='snowflake'
-				),
-				'x': x,
-				'y': y,
-				'speed': random.uniform(0.8, 2.2),
-				'phase': random.uniform(0, math.tau),
-			})
+	def _new_flake(self, width, height):
+		size = random.choice(self.FLAKE_SIZES)
+		margin = float(size)
+		x = random.uniform(margin, max(margin, width - margin))
+		y = random.uniform(margin, max(margin, height - margin))
+		return {
+			'id': self.canvas.create_text(
+				x, y, text='✻', anchor='center', fill=self.color,
+				font=(self.font_family, -size), tags='snowflake'
+			),
+			'x': x,
+			'y': y,
+			'size': size,
+			'speed': random.uniform(0.45, 1.25) + size * 0.16,
+			'phase': random.uniform(0, math.tau),
+			'phase_speed': random.uniform(0.025, 0.075),
+			'sway': random.uniform(0.15, 0.65),
+			'wind_factor': random.uniform(0.25, 0.8),
+		}
+
+	def _sync_flake_count(self, width, height):
+		while len(self.flakes) > self.count:
+			flake = self.flakes.pop()
+			try:
+				self.canvas.delete(flake['id'])
+			except tk.TclError:
+				break
+		if width <= 10 or height <= 10:
+			return
+		while len(self.flakes) < self.count:
+			self.flakes.append(self._new_flake(width, height))
+
+	def _advance(self, width, height, elapsed_frames=1.0, wind=0.0):
+		if not self.running or width <= 10 or height <= 10:
+			return
+		self._sync_flake_count(width, height)
+		for flake in self.flakes:
+			margin = float(flake['size'])
+			min_x, max_x = margin, max(margin, width - margin)
+			min_y, max_y = margin, max(margin, height - margin)
+			flake['phase'] += flake['phase_speed'] * elapsed_frames
+			flake['x'] += (
+				math.sin(flake['phase']) * flake['sway']
+				+ wind * flake['wind_factor']
+			) * elapsed_frames
+			flake['y'] += flake['speed'] * elapsed_frames
+			if flake['y'] > max_y:
+				flake['y'] = min_y
+				flake['x'] = random.uniform(min_x, max_x)
+			flake['x'] = min(max(flake['x'], min_x), max_x)
+			flake['y'] = min(max(flake['y'], min_y), max_y)
+			self.canvas.coords(flake['id'], flake['x'], flake['y'])
 
 	def _animate(self):
 		if not self.running:
 			return
 
-		width = self.canvas.winfo_width()
-		height = self.canvas.winfo_height()
-		if width > 10 and height > 10:
-			if not self.flakes:
-				self._init_flakes(width, height)
-			for flake in self.flakes:
-				flake['phase'] += 0.04
-				flake['y'] += flake['speed']
-				flake['x'] += math.sin(flake['phase']) * 0.6
-				if flake['y'] > height:
-					flake['y'] = -5
-					flake['x'] = random.uniform(0, width)
-				elif flake['x'] < 0:
-					flake['x'] = width
-				elif flake['x'] > width:
-					flake['x'] = 0
-				self.canvas.coords(
-					flake['id'],
-					flake['x'], flake['y'],
-				)
-
-		self._after_id = self.canvas.after(self.interval_ms, self._animate)
+		now = time.monotonic()
+		elapsed_frames = min(3.0, max(0.25, (now - self._last_frame) * 1000 / self.interval_ms))
+		self._last_frame = now
+		try:
+			self._advance(self.canvas.winfo_width(), self.canvas.winfo_height(), elapsed_frames)
+			self._after_id = self.canvas.after(self.interval_ms, self._animate)
+		except tk.TclError:
+			self.running = False
+			self._after_id = None
 
 
 class SnowEffectGroup:
-	def __init__(self, *effects):
+	MIN_COUNT = 50
+	MAX_COUNT = 400
+
+	def __init__(self, *effects, count=200, interval_ms=33):
 		self.effects = effects
+		self.count = self._clamp_count(count)
+		self.interval_ms = max(1, int(interval_ms))
+		self.running = False
+		self._after_id = None
+		self._last_sizes = None
+		self._last_frame = time.monotonic()
+		self._wind_phase = 0.0
+		self._scheduler = effects[0].canvas if effects else None
+		if self._scheduler is not None:
+			self._scheduler.bind('<Destroy>', self._on_destroy, add='+')
+
+	@classmethod
+	def _clamp_count(cls, count):
+		return min(cls.MAX_COUNT, max(cls.MIN_COUNT, int(count)))
+
+	def set_count(self, count):
+		self.count = self._clamp_count(count)
+		self._last_sizes = None
+		if self.running:
+			self._allocate_flakes(self._canvas_sizes())
 
 	def set_enabled(self, enabled):
+		if enabled:
+			if self.running or self._scheduler is None:
+				return
+			self.running = True
+			self._last_frame = time.monotonic()
+			for effect in self.effects:
+				effect._cancel_after()
+				effect.running = True
+			self._animate()
+		else:
+			self.stop()
+
+	def stop(self):
+		self.running = False
+		if self._after_id is not None and self._scheduler is not None:
+			try:
+				self._scheduler.after_cancel(self._after_id)
+			except tk.TclError:
+				pass
+			self._after_id = None
 		for effect in self.effects:
-			effect.set_enabled(enabled)
+			effect.stop()
+
+	def _canvas_sizes(self):
+		return tuple(
+			(effect.canvas.winfo_width(), effect.canvas.winfo_height())
+			for effect in self.effects
+		)
+
+	def _allocate_flakes(self, sizes):
+		areas = [
+			width * height if width > 10 and height > 10 else 0
+			for width, height in sizes
+		]
+		total_area = sum(areas)
+		if not total_area:
+			counts = [0] * len(self.effects)
+		else:
+			exact = [self.count * area / total_area for area in areas]
+			counts = [int(value) for value in exact]
+			remainder = self.count - sum(counts)
+			order = sorted(
+				range(len(exact)),
+				key=lambda index: exact[index] - counts[index],
+				reverse=True,
+			)
+			for index in order[:remainder]:
+				counts[index] += 1
+		for effect, count, (width, height) in zip(self.effects, counts, sizes):
+			effect.set_count(count)
+			if width > 10 and height > 10:
+				effect._sync_flake_count(width, height)
+		self._last_sizes = sizes
+
+	def _on_destroy(self, event):
+		if event.widget is self._scheduler:
+			self.running = False
+			self._after_id = None
+			for effect in self.effects:
+				effect.running = False
+				effect._after_id = None
+				effect.flakes.clear()
+
+	def _animate(self):
+		if not self.running or self._scheduler is None:
+			return
+		try:
+			sizes = self._canvas_sizes()
+			if sizes != self._last_sizes:
+				self._allocate_flakes(sizes)
+			now = time.monotonic()
+			elapsed_frames = min(3.0, max(0.25, (now - self._last_frame) * 1000 / self.interval_ms))
+			self._last_frame = now
+			self._wind_phase += 0.009 * elapsed_frames
+			wind = (
+				math.sin(self._wind_phase)
+				+ 0.35 * math.sin(self._wind_phase * 0.47)
+			) * 0.18
+			for effect, (width, height) in zip(self.effects, sizes):
+				effect._advance(width, height, elapsed_frames, wind)
+			self._after_id = self._scheduler.after(self.interval_ms, self._animate)
+		except tk.TclError:
+			self.stop()
 
 	def set_color(self, color):
 		for effect in self.effects:

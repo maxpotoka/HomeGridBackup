@@ -63,7 +63,8 @@ class SnowEffectTests(unittest.TestCase):
 		item = next(iter(canvas.items.values()))
 		self.assertEqual(item['options']['text'], '✻')
 		self.assertEqual(len(item['coords']), 2)
-		self.assertGreaterEqual(item['options']['font'][1], 6)
+		self.assertIn(abs(item['options']['font'][1]), SnowEffect.FLAKE_SIZES)
+		self.assertLess(item['options']['font'][1], 0)
 		snow.stop()
 
 	def test_animation_waits_for_canvas_to_become_visible(self):
@@ -115,6 +116,8 @@ class SnowEffectTests(unittest.TestCase):
 		group = SnowEffectGroup(*(SnowEffect(canvas, count=2) for canvas in canvases))
 
 		group.set_enabled(True)
+		self.assertEqual(sum(len(effect.flakes) for effect in group.effects), 200)
+		self.assertEqual(sum(len(canvas.callbacks) for canvas in canvases), 1)
 		group.set_color('#a8d5ff')
 
 		self.assertTrue(all(canvas.items for canvas in canvases))
@@ -126,6 +129,43 @@ class SnowEffectTests(unittest.TestCase):
 
 		group.set_enabled(False)
 		self.assertTrue(all(not canvas.items for canvas in canvases))
+
+	def test_group_density_is_clamped_and_adjustable(self):
+		canvas = FakeCanvas()
+		group = SnowEffectGroup(SnowEffect(canvas), count=10)
+
+		self.assertEqual(group.count, 50)
+		group.set_enabled(True)
+		self.assertEqual(len(group.effects[0].flakes), 50)
+
+		group.set_count(999)
+
+		self.assertEqual(group.count, 400)
+		self.assertEqual(len(group.effects[0].flakes), 400)
+		group.set_enabled(False)
+
+	def test_group_resizes_and_keeps_flakes_inside_canvas(self):
+		canvases = [FakeCanvas(), FakeCanvas()]
+		group = SnowEffectGroup(*(SnowEffect(canvas) for canvas in canvases))
+		group.set_enabled(True)
+
+		canvases[0].width, canvases[0].height = 48, 24
+		canvases[1].width, canvases[1].height = 75, 38
+		callback_id, callback = next(iter(canvases[0].callbacks.items()))
+		canvases[0].callbacks.pop(callback_id)
+		callback()
+
+		self.assertEqual(sum(len(effect.flakes) for effect in group.effects), 200)
+		for effect in group.effects:
+			canvas = effect.canvas
+			for flake in effect.flakes:
+				x, y = canvas.items[flake['id']]['coords']
+				margin = flake['size']
+				self.assertGreaterEqual(x, margin)
+				self.assertLessEqual(x, canvas.width - margin)
+				self.assertGreaterEqual(y, margin)
+				self.assertLessEqual(y, canvas.height - margin)
+		group.set_enabled(False)
 
 
 class WindowsSnowOverlayTests(unittest.TestCase):
