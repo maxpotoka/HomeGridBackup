@@ -2,10 +2,12 @@ import time
 import unittest
 from types import SimpleNamespace
 from unittest import mock
+import threading
 
 from gui.widgets import AppleButton
 from core import engine as engine_module
 from core import network as network_module
+from core import backup as backup_module
 
 
 class AppleButtonActivationTests(unittest.TestCase):
@@ -73,6 +75,42 @@ class LanAndModalTests(unittest.TestCase):
 		with mock.patch.object(network_module, 'scan_lan_servers', return_value=[]):
 			network_module.run_scan_task(engine)
 		self.assertEqual(engine.discovered_servers, [])
+
+	def test_backup_start_logs_and_resets_after_missing_storage_error(self):
+		engine = SimpleNamespace(
+			is_running=False,
+			progress=0,
+			indeterminate=False,
+			live_pack_mbs=0.0,
+			live_dl_mbs=0.0,
+			live_pack_pct=0.0,
+			live_dl_pct=0.0,
+			exit_code=0,
+			state={
+				'lang': 'en',
+				'local_enabled': False,
+				'cloud_enabled': False,
+				'net_enabled': False,
+				'backup_dir': '',
+				'server': 'http://192.168.1.10:18899',
+			},
+			lock=threading.Lock(),
+			_op_t0=0,
+			set_pill=mock.Mock(),
+			set_progress=mock.Mock(),
+			begin_stage=mock.Mock(),
+			end_stage=mock.Mock(),
+			log=mock.Mock(),
+			flush_logs=mock.Mock(),
+			ask_modal=mock.Mock(return_value=''),
+			record_op_event=mock.Mock(),
+		)
+		backup_module.run_backup_task(engine, engine.state['server'])
+		self.assertFalse(engine.is_running)
+		self.assertTrue(any(
+			call.args and 'Запуск резервного копіювання' in str(call.args[0])
+			for call in engine.log.call_args_list
+		))
 
 
 if __name__ == '__main__':

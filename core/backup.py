@@ -709,6 +709,10 @@ def run_backup_task(engine,raw_url=_D,force_skip=_B,skip_cleanup=_B,auto_quiet=_
 		if A.is_running:return
 		A.is_running=_A;A.progress=0;A.live_pack_mbs=_C;A.live_dl_mbs=_C;A.live_pack_pct=_C;A.live_dl_pct=_C
 	A.set_pill('Резервне копіювання...','work');F=time.time();i=datetime.now().strftime(AB);from core.cloud import new_operation_id as AJ;C=AJ();B='';D=_C;_dest_lp=_D;A._op_t0=time.monotonic();_stage(A,'Підготовка та підключення');_record_cloud_event(A,C,'started',stage='server_connection',archive_sequence=max(0,int(A.state.get(f,0)))+1)
+	A.set_progress(0,'Підготовка та підключення...')
+	A.log(f"Запуск резервного копіювання: {raw_url or A.state.get('server','')}",'info')
+	try:A.flush_logs()
+	except Exception:0
 	try:
 		L=bool(A.state.get(_O,_A));R=bool(A.state.get(_T,_B))and bool((A.state.get(_K)or'').strip())
 		if not L and not R:raise RuntimeError('\u041d\u0435 \u0443\u0432\u0456\u043c\u043a\u043d\u0435\u043d\u043e \u0436\u043e\u0434\u043d\u043e\u0433\u043e \u0441\u0445\u043e\u0432\u0438\u0449\u0430 (\u041b\u043e\u043a\u0430\u043b\u044c\u043d\u0435 \u0442\u0430 \u041c\u0435\u0440\u0435\u0436\u0435\u0432\u0435 \u0432\u0438\u043c\u043a\u043d\u0435\u043d\u043e).')

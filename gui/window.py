@@ -514,6 +514,11 @@ class HomeGridApp(DialogsMixin):
 			A.engine.set_pill('Сервер не вказано','warn')
 			A.engine.log('Запуск скасовано: сервер не вказано. Натисніть «Автопошук LAN» або введіть адресу.', 'warn')
 			return
+		A.engine.set_progress(0,'Підготовка резервного копіювання...')
+		A.engine.set_pill('Запуск резервного копіювання...','work')
+		A.engine.log(f"Запуск резервного копіювання з сервера: {server}",'info')
+		try:A.engine.flush_logs()
+		except Exception:0
 		threading.Thread(target=run_backup_task,args=(A.engine,server,_F,_F,_F),daemon=_D).start()
 	def reset_pins(A):
 		if not A.engine.is_running:A.engine.state['session_token']=A.engine.state['login_pin']=A.engine.state['editor_pin']=A.engine.state['server_pins_json']='';commit_state(A.engine.state);A.engine.log('Збережені PIN-коди та токен сесії очищено (Keyring / .env).',_S)
