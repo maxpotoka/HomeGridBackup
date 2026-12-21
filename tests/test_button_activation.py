@@ -44,6 +44,27 @@ class AppleButtonActivationTests(unittest.TestCase):
 
 
 class LanAndModalTests(unittest.TestCase):
+	def test_log_notifies_gui_for_immediate_render(self):
+		root = mock.Mock()
+		root.after.side_effect=lambda delay, callback: callback()
+		app = SimpleNamespace(
+			root=root,
+			_render_log_view=mock.Mock(),
+			_update_log_summary=mock.Mock(),
+		)
+		engine = SimpleNamespace(
+			state={'lang': 'en'},
+			lock=threading.Lock(),
+			logs=[],
+			progress=0,
+			_file_log_buf=[],
+			_file_log_last_flush=0.0,
+			app_ref=app,
+		)
+		engine_module.BackupEngine.log(engine, 'Backup started', 'info')
+		app._render_log_view.assert_called_once()
+		app._update_log_summary.assert_called_once()
+
 	def test_show_modal_registers_alert_for_gui_poll_loop(self):
 		engine = SimpleNamespace(
 			state={'lang': 'en'},

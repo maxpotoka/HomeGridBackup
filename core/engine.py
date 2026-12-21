@@ -116,6 +116,20 @@ class BackupEngine:
 		with A.lock:
 			A.logs.append({_O:E,'msg':B,'level':C})
 			if len(A.logs)>400:A.logs=A.logs[-400:]
+		try:
+			app=getattr(A,'app_ref',None)
+			root=getattr(app,'root',None) if app is not None else None
+			if root is not None and callable(getattr(root,'after',None)):
+				logs=list(A.logs)
+				def _refresh_log_view():
+					try:
+						app._render_log_view(logs)
+						app._update_log_summary(logs)
+					except Exception:
+						pass
+				root.after(0,_refresh_log_view)
+		except Exception:
+			pass
 	def set_progress(A,pct,stage_text=_A):
 		C=stage_text
 		with A.lock:

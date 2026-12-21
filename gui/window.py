@@ -519,6 +519,11 @@ class HomeGridApp(DialogsMixin):
 		A.engine.log(f"Запуск резервного копіювання з сервера: {server}",'info')
 		try:A.engine.flush_logs()
 		except Exception:0
+		try:
+			A._update_log_summary()
+			A._render_log_view()
+			A.root.update_idletasks()
+		except Exception:0
 		threading.Thread(target=run_backup_task,args=(A.engine,server,_F,_F,_F),daemon=_D).start()
 	def reset_pins(A):
 		if not A.engine.is_running:A.engine.state['session_token']=A.engine.state['login_pin']=A.engine.state['editor_pin']=A.engine.state['server_pins_json']='';commit_state(A.engine.state);A.engine.log('Збережені PIN-коди та токен сесії очищено (Keyring / .env).',_S)
