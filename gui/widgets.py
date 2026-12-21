@@ -49,6 +49,22 @@ PBAR_TO='#10b981'
 STRIPS=60
 LITE_CHARS=36
 _BUTTON_FIT_CACHE={}
+_MAC_BUTTON_FONT_CACHE={}
+def _button_render_font(font):
+	if sys.platform!='darwin':return font
+	try:
+		if isinstance(font,(tuple,list))and len(font)>=2:
+			if not isinstance(font[1],(int,float))or font[1]<10:return font
+			return(font[0],int(font[1])-1,*font[2:])
+		import tkinter.font as _tf
+		if not isinstance(font,_tf.Font):return font
+		actual=font.actual();size=int(actual['size'])
+		if size<10:return font
+		key=(font.name,size,actual['family'],actual['weight'],actual['slant'],actual['underline'],actual['overstrike'])
+		if key not in _MAC_BUTTON_FONT_CACHE:
+			_MAC_BUTTON_FONT_CACHE[key]=font.copy();_MAC_BUTTON_FONT_CACHE[key].configure(size=size-1)
+		return _MAC_BUTTON_FONT_CACHE[key]
+	except Exception:return font
 MONO='Menlo'if sys.platform=='darwin'else'DejaVu Sans Mono'if sys.platform.startswith('linux')else'Consolas'
 class HomeGridToggle(tk.Frame):
 	def __init__(A,parent,variable,command=_A,compact=_G,on_text='Увімкнено',off_text='Вимкнено',palette=_A,font_fam=_U,font_sz=10):
@@ -419,7 +435,7 @@ class AppleButton(tk.Canvas):
 			if _lx2>_lx1+0.5:A.create_line(_lx1,y1+_ins,_lx2,y1+_ins,fill=hl,width=1,tags='rb')
 		except Exception:0
 		txt=str(A._display_text()or'')
-		if txt:A.create_text(cx,cy,text=txt,fill=fg,font=A._font,tags='rb')
+		if txt:A.create_text(cx,cy,text=txt,fill=fg,font=_button_render_font(A._font),tags='rb')
 RoundedButton=AppleButton
 class ArcGauge(tk.Canvas):
 	def __init__(A,parent,title='',max_val=15.0,size=140,font_fam=_U,accent='#10b981',command=None,**kw):

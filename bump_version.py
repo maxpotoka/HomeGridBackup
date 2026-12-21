@@ -11,7 +11,7 @@ def bump_config_version():
     if not m:
         raise RuntimeError('SCRIPT_VER not found in core/config.py')
     parts = m.group(1).split('.')
-    parts[-1] = str(int(parts[-1]) + 1)
+    parts[-1] = str(int(parts[-1]) + 1).zfill(len(parts[-1]))
     new_ver = '.'.join(parts)
     now_str = datetime.now().strftime('%d.%m.%Y %H:%M')
     src = re.sub(r"^(SCRIPT_VER\s*=\s*)'[^']+'", f"\\g<1>'{new_ver}'", src, count=1, flags=re.M)

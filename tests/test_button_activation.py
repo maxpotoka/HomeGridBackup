@@ -4,7 +4,9 @@ from types import SimpleNamespace
 from unittest import mock
 import threading
 
-from gui.widgets import AppleButton
+from gui import styles
+from gui.widgets import AppleButton, _button_render_font
+from core.i18n import tr
 from core import engine as engine_module
 from core import network as network_module
 from core import backup as backup_module
@@ -223,6 +225,71 @@ class LanAndModalTests(unittest.TestCase):
 			call.args and 'Запуск резервного копіювання' in str(call.args[0])
 			for call in engine.log.call_args_list
 		))
+
+
+class MacGuiAppearanceTests(unittest.TestCase):
+	def test_mac_entry_palette_uses_explicit_colors_without_focus_ring(self):
+		class FakeEntry:
+			def __init__(self):self.options={}
+			def configure(self,**options):self.options.update(options)
+			def winfo_children(self):return []
+
+		entry=FakeEntry()
+		class FakeRoot:
+			def winfo_children(self):return[entry]
+
+		style=mock.Mock()
+		with mock.patch('sys.platform','darwin'),mock.patch.object(styles.tk,'Entry',FakeEntry),mock.patch.object(styles.ttk,'Style',return_value=style):
+			styles.fix_mac_buttons(FakeRoot(),styles.THEMES['dark'])
+
+		self.assertEqual(entry.options['bg'],styles.THEMES['dark']['inp_bg'])
+		self.assertEqual(entry.options['fg'],styles.THEMES['dark']['text'])
+		self.assertEqual(entry.options['highlightcolor'],styles.THEMES['dark']['border'])
+		self.assertEqual(entry.options['highlightthickness'],0)
+		self.assertEqual(entry.options['bd'],0)
+		style.theme_use.assert_called_once_with('clam')
+		style.configure.assert_any_call('TCombobox',fieldbackground=styles.THEMES['dark']['inp_bg'],background=styles.THEMES['dark']['panel'],foreground=styles.THEMES['dark']['text'],bordercolor=styles.THEMES['dark']['border'],lightcolor=styles.THEMES['dark']['border'],darkcolor=styles.THEMES['dark']['border'],arrowcolor=styles.THEMES['dark']['text'])
+
+	def test_mac_fix_does_not_override_custom_button_contrast(self):
+		class FakeAppleButton:
+			_apple_button=True
+			def __init__(self):self.options={}
+			def cget(self,key):return{'bg':'#1d6ef2','fg':'#ffffff'}[key]
+			def configure(self,**options):self.options.update(options)
+			def winfo_children(self):return []
+
+		button=FakeAppleButton()
+		class FakeRoot:
+			def winfo_children(self):return[button]
+
+		with mock.patch('sys.platform','darwin'),mock.patch.object(styles.ttk,'Style'):
+			styles.fix_mac_buttons(FakeRoot(),styles.THEMES['dark'])
+		self.assertEqual(button.options,{})
+
+	def test_mac_live_metrics_respect_screen_and_actual_window_size(self):
+		root=SimpleNamespace(winfo_screenwidth=lambda:1280,winfo_screenheight=lambda:800,tk=SimpleNamespace(call=lambda *_args:4/3))
+		with mock.patch('sys.platform','darwin'):
+			metrics=styles._calc_screen_metrics(root,live_outer_wh=(700,460))
+		self.assertEqual((metrics['outer_w'],metrics['outer_h']),(700,460))
+		self.assertEqual((metrics['win_w'],metrics['win_h']),(692,426))
+		with mock.patch('sys.platform','darwin'):
+			screen_limited=styles._calc_screen_metrics(root,live_outer_wh=(1400,900))
+		self.assertEqual((screen_limited['outer_w'],screen_limited['outer_h']),(1280,744))
+		with mock.patch('sys.platform','linux'):
+			linux_metrics=styles._calc_screen_metrics(root,live_outer_wh=(700,460))
+		self.assertEqual((linux_metrics['outer_w'],linux_metrics['outer_h']),(700,480))
+
+	def test_button_font_adjustment_is_macos_only(self):
+		font=('Helvetica Neue',12,'bold')
+		with mock.patch('sys.platform','darwin'):
+			self.assertEqual(_button_render_font(font),('Helvetica Neue',11,'bold'))
+			self.assertEqual(_button_render_font(('Helvetica Neue',9)),('Helvetica Neue',9))
+		with mock.patch('sys.platform','linux'):
+			self.assertEqual(_button_render_font(font),font)
+
+	def test_translation_preserves_exception_class_names(self):
+		self.assertEqual(tr('NameError: _g','uk'),'NameError: _g')
+		self.assertEqual(tr('Помилка:','en'),'Error:')
 
 
 if __name__ == '__main__':

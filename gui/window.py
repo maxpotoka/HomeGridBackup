@@ -33,6 +33,7 @@ _w='HomeGridBackup'
 _v='server'
 _u='favorite_servers'
 _t='network'
+_g='cloud'
 _s='center'
 _r='theme'
 _q='#ffffff'
@@ -289,9 +290,8 @@ class HomeGridApp(DialogsMixin):
 		if hasattr(A,'btn_open_log'):A.btn_open_log.configure(text='Open log'if en else'Відкрити лог')
 		if hasattr(A,'btn_copy_err'):A.btn_copy_err.configure(text='Copy error'if en else'Копіювати помилку')
 		if hasattr(A,'btn_log_filter'):
-			A.btn_log_filter.configure(text='Filter WARN + ERR'if en else'Фільтр WARN + ERR')
-			try:A.btn_log_filter.configure(relief='solid'if getattr(A,'log_filter_problems',_F)else'flat')
-			except Exception:0
+			active=getattr(A,'log_filter_problems',_F);pal=A._get_palette()
+			A.btn_log_filter.configure(text='Filter WARN + ERR'if en else'Фільтр WARN + ERR',bg=pal[_f]if active else pal[_N],fg=_q if active else pal[_H],activebackground=pal[_P]if active else pal[_O],activeforeground=_q if active else pal[_H])
 		if hasattr(A,'log_result_label'):
 			try:
 				pal=A._get_palette();color=pal[_T]if result_key=='error'else pal[_b]if result_key=='partial'else pal[_K]if result_key=='success'else pal[_I];A.log_result_label.configure(fg=color)
@@ -399,7 +399,9 @@ class HomeGridApp(DialogsMixin):
 		if hasattr(A,'lbl_pct'):A.lbl_pct.configure(bg=B[_N],fg=B[_K],highlightbackground=B[_O],font=F)
 		A.pbar.configure(height=max(22,C*2+2));A.txt_log.configure(bg=B['log_bg'],fg=B[_H],font=(D,C));A.txt_log.tag_configure('dim',foreground=B[_I]);A.txt_log.tag_configure(_Q,foreground=B[_H]);A.txt_log.tag_configure(_S,foreground=B[_b]);A.txt_log.tag_configure(_z,foreground=B[_T]);A.txt_log.tag_configure(_e,foreground=B[_H]);A.txt_log.tag_configure('b_ok',background='#dcfce7',foreground='#15803d',font=(D,max(8,C-1),_C));A.txt_log.tag_configure('b_info',background=B[_N],foreground=B[_I],font=(D,max(8,C-1)));A.txt_log.tag_configure('b_warn',background='#fef3c7',foreground='#b45309',font=(D,max(8,C-1),_C));A.txt_log.tag_configure('b_err',background='#fee2e2',foreground='#b91c1c',font=(D,max(8,C-1),_C));H=B[_I]
 		for O in(A.btn_scan,A.btn_hist,A.btn_dir,A.btn_open_dir,A.btn_about):O.configure(highlightbackground=B[_O],relief=_A0,bd=1);O.configure(bg=B[_N],fg=B[_H],disabledforeground=H,activebackground=B[_O],activeforeground=B[_H],font=G,padx=max(6,I-2),pady=max(0,J-1))
-		A.btn_clear_log.configure(bg=B[_N],fg=B[_I],disabledforeground=H,activebackground=B[_O],activeforeground=B[_H],font=G,padx=max(6,I-2),pady=1);A.btn_conn.configure(bg=B[_f],fg=_q,activebackground=B[_P],activeforeground=_q,disabledforeground=H,font=F,padx=I+8,pady=max(1,J-1));_fy=max(10,J+8);_ff=(D,C+1,_C);A.btn_start.configure(bg=B[_K],fg=B[_AM],activebackground='#34d399',activeforeground=B[_AM],disabledforeground=H,font=_ff,padx=I+20,pady=_fy)
+		A.btn_clear_log.configure(bg=B[_N],fg=B[_I],disabledforeground=H,activebackground=B[_O],activeforeground=B[_H],font=G,padx=max(6,I-2),pady=1)
+		for O in(A.btn_copy_err,A.btn_log_filter,A.btn_log_tgl):O.configure(bg=B[_N],fg=B[_I],disabledforeground=H,activebackground=B[_O],activeforeground=B[_H],font=G,padx=max(6,I-2),pady=1)
+		A.btn_conn.configure(bg=B[_f],fg=_q,activebackground=B[_P],activeforeground=_q,disabledforeground=H,font=F,padx=I+8,pady=max(1,J-1));_fy=max(10,J+8);_ff=(D,C+1,_C);A.btn_start.configure(bg=B[_K],fg=B[_AM],activebackground='#34d399',activeforeground=B[_AM],disabledforeground=H,font=_ff,padx=I+20,pady=_fy)
 		A._style_period_btns(B,G)
 		for O in(A.btn_analyze,A.btn_ops_hist,A.btn_stats,A.btn_cstats):O.configure(bg=B[_N],fg=B[_H],activebackground=B[_O],activeforeground=B[_H],highlightbackground=B[_O],relief=_A0,bd=1,disabledforeground=H,font=G,padx=max(4,I-4),pady=max(5,J+1))
 		for O in(A.btn_strat,A.btn_about):O.configure(bg=B[_N],fg=B[_I],activebackground=B[_O],activeforeground=B[_H],highlightbackground=B[_O],relief=_A0,bd=1,disabledforeground=H,font=(D,C+1),padx=I+14,pady=_fy)
@@ -410,7 +412,7 @@ class HomeGridApp(DialogsMixin):
 		Y=f"{E['outer_w']}×{E['outer_h']}";i=f"LITE ({Y}) ▾"if K else f"Графіка ({Y}) ▾";A.btn_mode.configure(text=i,bg=B[_A],fg=B[_I],relief='flat',bd=0,disabledforeground=H,font=G,padx=6,pady=2);A.btn_scan.configure(bg=B[_N],fg=B[_H],activebackground=B[_O],activeforeground=B[_H],highlightbackground=B[_O],relief=_A0,bd=1,font=G,padx=8,pady=0);A._render_fav_servers();A._update_mirror_btn()
 		try:
 			if Q:A._ignore_resize_until=time.time()+.5
-			A.root.update_idletasks();A.root.minsize(620,420)
+			A.root.update_idletasks();A.root.minsize(min(620,E[_n]),min(420,E[_o]))
 		except Exception:0
 		L=A.engine.state.get(_U,_V);A.root._cur_lang=L;A.root.title(tr(f"HomeGrid Backup v{SCRIPT_VER} (від {BUILD_DATE})",L));apply_widget_i18n(A.root,L);A.btn_stats.configure(text='\U0001f4ca \u041b\u043e\u043a\u0430\u043b\u044c\u043d\u043e'if L=='uk'else'\U0001f4ca Local Stats');A.btn_cstats.configure(text='\u26a1 \u0428\u0432\u0438\u0434\u043a\u0456\u0441\u0442\u044c'if L=='uk'else'\u26a1 Work Speed');A.btn_ops_hist.configure(text='\U0001f4cb \u0416\u0443\u0440\u043d\u0430\u043b'if L=='uk'else'\U0001f4cb Journal');A.btn_analyze.configure(text='\u2714 \u041f\u0435\u0440\u0435\u0432\u0456\u0440\u043a\u0430 SHA'if L=='uk'else'\u2714 Verify SHA');A.l_dir.configure(text='\u041b\u043e\u043a\u0430\u043b\u044c\u043d\u0430 \u043f\u0430\u043f\u043a\u0430:'if L=='uk'else'Local Folder:');A.btn_conn.configure(text='Підключити'if L=='uk'else'Connect');A.btn_hist.configure(text='Історія'if L=='uk'else'History');A.btn_dir.configure(text='📂 Обрати'if L=='uk'else'📂 Choose');A.btn_strat.configure(text='⚙ Налаштування'if L=='uk'else'⚙ Settings');A.btn_about.configure(text='ℹ Про програму'if L=='uk'else'ℹ About');A.btn_exit.configure(text='✖ Вихід'if L=='uk'else'✖ Exit');A.lbl_c1.configure(text='\u041f\u0456\u0434\u043a\u043b\u044e\u0447\u0435\u043d\u043d\u044f'if L=='uk'else'Connection');A.lbl_c4.configure(text='Системний лог'if L=='uk'else'System log');fix_mac_buttons(A.root,B)
 		if hasattr(A,'_setup_native_menubar'):A._setup_native_menubar()
@@ -420,6 +422,9 @@ class HomeGridApp(DialogsMixin):
 			try:
 				if not A.root.winfo_exists():return
 				A._ignore_resize_until=time.time()+.5;A.root.update_idletasks()
+				if sys.platform==_X:
+					M=A.metrics;A.root.minsize(min(620,M[_n]),min(420,M[_o]));_mw,_mh=A.root.winfo_width(),A.root.winfo_height()
+					if _mw>M[_n]or _mh>M[_o]:A.root.geometry(f"{min(_mw,M[_n])}x{min(_mh,M[_o])}+{A.root.winfo_x()}+{A.root.winfo_y()}")
 				if not Q and A.root.state()==_Y:
 					_rw,_rh=A.root.winfo_width(),A.root.winfo_height();_rx,_ry=A.root.winfo_x(),A.root.winfo_y()
 					if _rw>=500 and _rh>=350:A.root.geometry(f'{_rw+1}x{_rh}+{_rx}+{_ry}');A.root.update_idletasks();A.root.geometry(f'{_rw}x{_rh}+{_rx}+{_ry}')
@@ -918,7 +923,7 @@ class HomeGridApp(DialogsMixin):
 					A.spark_cv.create_text(pad_l-8,bot_y,text=mn_s,anchor='e',fill=B_p[_I],font=ax_f)
 				else:
 					A.spark_cv.create_text(sw//2,(top_y+bot_y)//2,text=('\u041d\u0435\u043c\u0430\u0454 \u0437\u0430\u043f\u0438\u0441\u0456\u0432'if C=='uk'else'No records'),fill=B_p[_I],font=ax_f)
-			if hasattr(A,_AQ):
+			if getattr(A,_AQ,{}):
 				with A.engine.lock:A8=dict(getattr(A.engine,_A2,{})or{})
 				A9={_t:_F,_g:_F};B=A._get_palette()
 				for K in(_t,_g):

@@ -97,7 +97,9 @@ def _tr_cached(raw_s,lang):
 def tr(text,lang='en'):
 	A=text
 	if not A:return A
-	return _tr_cached(str(A),lang)
+	B=[];C=re.sub(r'\b[A-Za-z_]\w*(?:Error|Exception|Warning)\b',lambda m:(B.append(m.group(0))or f'\x00EXC{len(B)-1}\x00'),str(A));C=_tr_cached(C,lang)
+	for D,E in enumerate(B):C=C.replace(f'\x00EXC{D}\x00',E)
+	return C
 def apply_widget_i18n(widget,lang='en'):
 	H='text';C=lang;B=widget
 	try:
