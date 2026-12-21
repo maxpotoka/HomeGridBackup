@@ -98,7 +98,7 @@ class HomeGridApp(DialogsMixin):
 				if e.keycode in A:e.widget.event_generate(A[e.keycode]);return F
 				if e.keycode==38:e.widget.select_range(0,_M);return F
 			A.root.bind_class(E,'<KeyPress>',K,add='+')
-		A._setup_native_menubar();A._build_ui();A.apply_theme_and_mode();A.root.deiconify();apply_rounded_window(A.root);A.root.resizable(_D,_D);A.root.minsize(620,420);A.root.update_idletasks();A._last_live_wh=A.root.winfo_width(),A.root.winfo_height();A.engine.log(f"\u0412\u0435\u0440\u0441\u0456\u044f \u043f\u0440\u043e\u0433\u0440\u0430\u043c\u0438: v{SCRIPT_VER} (\u0432\u0456\u0434 {BUILD_DATE})",_e);A.root.after(60,A._apply_window_icon);A.root.bind('<Configure>', A._queue_resize, add='+');A.root.after(300,A._poll_ui);A.root.after(220,A._run_gauge_sweep);A.root.after(30,A._pump_chart_results)
+		A._setup_native_menubar();A._build_ui();A.apply_theme_and_mode();A.root.deiconify();apply_rounded_window(A.root);A.root.resizable(_D,_D);A.root.minsize(620,420);A.root.update_idletasks();A._last_live_wh=A.root.winfo_width(),A.root.winfo_height();A.engine.log(f"\u0412\u0435\u0440\u0441\u0456\u044f \u043f\u0440\u043e\u0433\u0440\u0430\u043c\u0438: v{SCRIPT_VER} (\u0432\u0456\u0434 {BUILD_DATE})",_e);A.root.after(60,A._apply_window_icon);A.root.bind('<Configure>', A._queue_resize, add='+');A.root.after(300,A._poll_ui);A.root.after(300,A._poll_backup_ui);A.root.after(220,A._run_gauge_sweep);A.root.after(30,A._pump_chart_results)
 		if hasattr(A.engine,'start_dest_stats_worker'):A.root.after(150,A.engine.start_dest_stats_worker)
 		if A.engine.state.get(_v)and not A.engine.state.get(_a,_F):A.root.after(450,lambda:fetch_server_inverter_image(A.engine,A.engine.state.get(_v,'')))
 		if WINDOWS7_CLOUD_SYNC_PREVIEW and A.engine.state.get(_k):A.root.after(5000,A._retry_pending_cloud_sync)
@@ -778,6 +778,52 @@ class HomeGridApp(DialogsMixin):
 			A.gauge_box.configure(bg=_gp[_A]);(hasattr(A,'gauge_center_box')and A.gauge_center_box.configure(bg=_gp[_A]));A.gauge_pack.set_data(v,v,'Стиснення'if C=='uk'else'Packing',_gu,_gp,A._base_fam,_gsz,_st,_stx,'#10b981');A.gauge_main.set_data(v,v,'Загальний'if C=='uk'else'Overall','',_gp,A._base_fam,_gmsz,_st,('ЗАПУСТИТИ'if C=='uk'else'START')if v==0 else f'{int(v)}%','#10b981',val_text=('▶'if v==0 else f'{int(v)}%'),enabled=_D);A.gauge_dl.set_data(v,v,'Копіювання'if C=='uk'else'Copy/DL',_gu2,_gp,A._base_fam,_gsz,_st,_stx,'#3b82f6')
 			A.root.after(50,lambda:_step(idx+1))
 		_step(0)
+	def _poll_backup_ui(A):
+		try:
+			E=A.engine;D=E.state;C=D.get(_U,_V);H=D.get(_r,_Z);P=bool(D.get(_a,_F));G=bool(E.is_running);L=tr(E.stage,C)
+			S=_W if G else _Y
+			for B in(A.btn_scan,A.btn_hist,A.btn_conn,A.btn_open_dir,A.btn_start,A.btn_strat):
+				if str(B.cget('state'))!=S:B.configure(state=S)
+			if getattr(A,'_backup_stage_ui',None)!=L:A._backup_stage_ui=L;A.var_stage.set(L)
+			R=E.progress,E.indeterminate,C
+			if getattr(A,'_backup_pct_ui',None)!=R:
+				A._backup_pct_ui=R;A.var_pct.set(('збірка...'if C=='uk'else'working...')if E.indeterminate else f'{E.progress}%')
+			A.pbar.set_state(E.progress,E.indeterminate,D.get('progress_style','v8'),P,A._get_palette(),E.stage,C)
+			if hasattr(A,'gauge_box'):
+				if P:
+					if A.gauge_box.winfo_ismapped():A.gauge_box.grid_remove()
+					if A.gauge_center_box.winfo_ismapped():A.gauge_center_box.grid_remove()
+					if not A.pbar.winfo_ismapped():A.pbar.pack(fill='x',ipady=2)
+					if not A.btn_start.winfo_ismapped():A.btn_start.pack(side=_E,padx=(0,10),before=A.btn_strat)
+				else:
+					if A.pbar.winfo_ismapped():A.pbar.pack_forget()
+					if A.btn_start.winfo_ismapped():A.btn_start.pack_forget()
+					if not A.gauge_center_box.winfo_ismapped():A.gauge_center_box.grid(row=0,column=1,rowspan=5,padx=12)
+					if not A.gauge_box.winfo_ismapped():A.gauge_box.grid(row=0,column=2,rowspan=5,sticky='e',padx=(8,4))
+					PK=max(0.0,float(getattr(E,'live_pack_pct',0.0)or 0.0));DL=max(0.0,float(getattr(E,'live_dl_pct',0.0)or 0.0));PV=max(0.0,float(getattr(E,'live_pack_mbs',0.0)or 0.0));DV=max(0.0,float(getattr(E,'live_dl_mbs',0.0)or 0.0));TOT=100.0 if E.progress>=100 and not G else round((PK+DL)*0.5,1)
+					if G and not getattr(A,'_bkp_t0',0):A._bkp_t0=time.monotonic()
+					elif not G and getattr(A,'_bkp_t0',0):A._bkp_last_s=max(1,int(round(time.monotonic()-A._bkp_t0)));A._bkp_t0=0
+					EL=int(time.monotonic()-A._bkp_t0)if G else(getattr(A,'_bkp_last_s',0)if TOT>0 else 0);ET=(f'{EL} с'if C=='uk'else f'{EL} s')if EL else''
+					ST1='error'if E.pill_type==_z and PK<100 else('active'if G and 0<PK<100 else('done'if PK>=100 else'idle'));ST2='error'if E.pill_type==_z and PK>=100 and DL<100 else('active'if G and 0<=DL<100 else('done'if DL>=100 else'idle'));STM='error'if E.pill_type==_z else('active'if G else('done'if TOT>=100 else'idle'))
+					MAX=10.0 if C=='uk' else 2.5;DLS=(f'{DV*1024:.0f}'if 0<DV<1 else f'{DV:.2f}')if DV>0 else'';DLU=('КБ/с'if C=='uk'else'KB/s')if 0<DV<1 else('МБ/с'if C=='uk'else'MB/s');UNIT='МБ/с'if C=='uk'else'MB/s';PAL=A._get_palette();WS=max(960,A.root.winfo_width()or 1366);HS=max(620,A.root.winfo_height()or 768);SZ=max(122,min(210,int(136*max(A.metrics.get('k',1.),min(WS/1366.0,HS/768.0)))))
+					GSIG=(PV,PK,DV,DL,TOT,ET,ST1,ST2,STM,G,C,H,SZ,DLS)
+					if getattr(A,'_backup_gauge_sig',None)!=GSIG:
+						A._backup_gauge_sig=GSIG;A.gauge_box.configure(bg=PAL[_A]);A.gauge_center_box.configure(bg=PAL[_A]);A.gauge_pack.set_data(PV,PK,'Стиснення'if C=='uk'else'Packing',''if G and PK>0 and PV<=0 else UNIT,PAL,A._base_fam,SZ,ST1,'Помилка'if ST1=='error'else('Активно'if C=='uk'else'Active')if ST1=='active'else('Готово'if C=='uk'else'Done')if ST1=='done'else('Очікування'if C=='uk'else'Idle'),'#10b981',20.0,val_text='zstd...'if G and ST1=='active'and PV<=0 else'')
+						A.gauge_main.set_data(TOT,TOT,'Загальний'if C=='uk'else'Overall',ET,PAL,A._base_fam,SZ,STM,('ВИКОНУЄТЬСЯ...'if C=='uk'else'RUNNING...')if G else(('ПОВТОРИТИ БЕКАП'if C=='uk'else'RUN AGAIN')if TOT>=100 else('ЗАПУСТИТИ БЕКАП'if C=='uk'else'START BACKUP')),'#10b981',val_text=f'{int(round(TOT))}%'if G or TOT>0 else'▶',enabled=not G)
+						A.gauge_dl.set_data(DV,DL,'Копіювання'if C=='uk'else'Copy/DL',f'{DLS} {DLU}'.strip(),PAL,A._base_fam,SZ,ST2,'Помилка'if ST2=='error'else('Активно'if C=='uk'else'Active')if ST2=='active'else('Готово'if C=='uk'else'Done')if ST2=='done'else('Очікування'if C=='uk'else'Idle'),'#3b82f6',MAX,val_text=DLS)
+			if hasattr(A,'lbl_pill'):
+				PT=getattr(E,'pill_type',_K);TXT=getattr(E,'pill_text','')or''
+				if getattr(A,'_backup_pill_ui',None)!=(PT,TXT,C,H):
+					A._backup_pill_ui=PT,TXT,C,H;PAL=A._get_palette();FG={'ok':PAL.get('pill_ok_fg',PAL[_K]),'run':PAL[_P],'warn':PAL[_b],'error':PAL[_T]}.get(PT,PAL[_I]);BG=PAL.get('pill_ok_bg',PAL[_N])if PT in('ok','idle')else PAL[_N];A.lbl_pill.configure(text=tr(TXT,C),bg=BG,fg=FG,highlightbackground=PAL[_O])
+			A._backup_ui_error=None
+		except Exception as EX:
+			MSG=f'{type(EX).__name__}: {EX}'
+			if getattr(A,'_backup_ui_error',None)!=MSG:
+				A._backup_ui_error=MSG
+				try:A.engine.log(f'Backup progress UI failed: {MSG}','error')
+				except Exception:pass
+		try:A.root.after(450 if A.engine.is_running else 800,A._poll_backup_ui)
+		except Exception:pass
 	def _poll_ui(A):
 		A4='progress_style';A3='pending';A2='reason';e='pill_ok_bg';d='idle';O='id'
 		try:
