@@ -239,7 +239,7 @@ class SnowEffect:
 		size = random.choice(self.FLAKE_SIZES)
 		margin = float(size)
 		x = random.uniform(margin, max(margin, width - margin))
-		y = random.uniform(margin, margin + max(1.0, height * 0.08))
+		y = random.uniform(-40.0, -margin)
 		return {
 			'id': self.canvas.create_text(
 				x, y, text='✻', anchor='center', fill=self._color_for_size(size),
@@ -276,7 +276,7 @@ class SnowEffect:
 			flake['previous_y'] = flake['y']
 			margin = float(flake['size'])
 			min_x, max_x = margin, max(margin, width - margin)
-			min_y, max_y = margin, max(margin, height - margin)
+			min_y, max_y = -40.0, max(margin, height - margin)
 			flake['phase'] += flake['phase_speed'] * elapsed_frames
 			flake['x'] += (
 				math.sin(flake['phase']) * flake['sway']
@@ -284,7 +284,7 @@ class SnowEffect:
 			) * elapsed_frames
 			flake['y'] += flake['speed'] * elapsed_frames
 			if flake['y'] > max_y:
-				flake['y'] = min_y
+				flake['y'] = -random.uniform(margin, 40.0)
 				flake['x'] = random.uniform(min_x, max_x)
 			flake['x'] = min(max(flake['x'], min_x), max_x)
 			flake['y'] = min(max(flake['y'], min_y), max_y)
