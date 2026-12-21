@@ -621,7 +621,12 @@ def run_scan_task(engine):
 			if D:
 				A.state[_G]=D;apply_server_auth(A.state,D)
 				if I in('save',J):commit_state(A.state);A.log(f"Сервер {D} збережено у «Історія».",_I)
-				if I==J:K(A,D,_B)
+				if I==J:
+					app=getattr(A,'app_ref',None);root=getattr(app,'root',None)if app is not None else None
+					if root is not None and callable(getattr(root,'after',None)):
+						def _start_gui_backup():app._select_discovered_server(D);app.do_backup()
+						root.after(0,_start_gui_backup)
+					else:K(A,D,_B)
 
 
 _SERVEO_SKIP_PARAM='serveo-skip-browser-warning=true'

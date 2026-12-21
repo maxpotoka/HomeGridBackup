@@ -44,6 +44,41 @@ class AppleButtonActivationTests(unittest.TestCase):
 
 
 class LanAndModalTests(unittest.TestCase):
+	def test_lan_backup_selection_uses_gui_backup_flow(self):
+		root = mock.Mock()
+		app = SimpleNamespace(
+			root=root,
+			_select_discovered_server=mock.Mock(),
+			do_backup=mock.Mock(),
+		)
+		engine = SimpleNamespace(
+			state={},
+			lock=threading.Lock(),
+			app_ref=app,
+			is_running=False,
+			discovered_servers=[],
+			set_pill=mock.Mock(),
+			set_progress=mock.Mock(),
+			log=mock.Mock(),
+			ask_modal=mock.Mock(return_value={
+				'action': 'backup',
+				'url': 'http://192.168.1.10:18899',
+			}),
+		)
+		with mock.patch.object(network_module, 'scan_lan_servers', return_value=[
+			('192.168.1.10', 2, 3),
+		]), mock.patch.object(network_module, 'SILENT_MODE', False), mock.patch.object(
+			network_module, 'apply_server_auth'
+		), mock.patch.object(
+			network_module, 'commit_state'
+		), mock.patch.object(network_module, '_nstage'):
+			network_module.run_scan_task(engine)
+		root.after.assert_called_once()
+		callback = root.after.call_args.args[1]
+		callback()
+		app._select_discovered_server.assert_called_once_with('http://192.168.1.10:18899')
+		app.do_backup.assert_called_once_with()
+
 	def test_ask_modal_queues_gui_dialog_from_worker_thread(self):
 		root = mock.Mock()
 		app = SimpleNamespace(

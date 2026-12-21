@@ -514,6 +514,8 @@ class HomeGridApp(DialogsMixin):
 			A.engine.set_pill('Сервер не вказано','warn')
 			A.engine.log('Запуск скасовано: сервер не вказано. Натисніть «Автопошук LAN» або введіть адресу.', 'warn')
 			return
+		A._gauge_sweeping=False
+		for _sig in('_last_gsig','_last_stage_val','_last_pct_sig','_last_psig'):setattr(A,_sig,None)
 		A.engine.set_progress(0,'Підготовка резервного копіювання...')
 		A.engine.set_pill('Запуск резервного копіювання...','work')
 		A.engine.log(f"Запуск резервного копіювання з сервера: {server}",'info')
@@ -993,7 +995,13 @@ class HomeGridApp(DialogsMixin):
 				A.last_modal_id=A.engine.modal[O]
 				if A.root.state()in(_x,_y):A.show_window()
 				A._show_engine_modal(A.engine.modal)
-		except Exception:0
+			A._last_poll_error=None
+		except Exception as _poll_exc:
+			_poll_text=f"{type(_poll_exc).__name__}: {_poll_exc}"
+			if getattr(A,'_last_poll_error',None)!=_poll_text:
+				A._last_poll_error=_poll_text
+				try:A.engine.log(f"GUI update failed: {_poll_text}",'error')
+				except Exception:0
 		A0=bool(A.engine.state.get(_a,_F))
 		if A.engine.is_running:A1=650 if A0 else 450
 		else:A1=1200 if A0 else 800
