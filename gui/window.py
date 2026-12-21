@@ -386,7 +386,7 @@ class HomeGridApp(DialogsMixin):
 		A.lbl_stage.configure(bg=B[_A],fg=B[_H],font=(D,C+1,_C));A.lbl_sched_info.configure(bg=B[_N],fg=B[_I],highlightbackground=B[_O],font=G);A.lbl_pct.configure(bg=B[_N],fg=B[_K],highlightbackground=B[_O],font=F)
 		for P in(A.l_srv,A.l_fav):P.configure(bg=B[_A],fg=B[_I],font=M)
 		A.l_copies_hdr.configure(bg=B[_A],fg=B[_I],font=N)
-		for e in(A.ent_srv,A.ent_dir,A.ent_net,A.ent_cld):e.configure(bg=B[_A6],fg=B[_H],insertbackground=B[_H],highlightbackground=B[_O],highlightcolor=B[_f],font=M)
+		for e in(A.ent_srv,A.ent_dir):e.configure(bg=B[_A6],fg=B[_H],insertbackground=B[_H],highlightbackground=B[_O],highlightcolor=B[_f],font=M)
 		for(_ik,(_kf,_kv,_kl))in enumerate(getattr(A,'_kpi_w',[])):_kf.configure(bg=B[_A]);_kv.configure(bg=B[_A],fg=B[_P]if _ik==0 else B[_H]if _ik==1 else B[_K],font=F);_kl.configure(bg=B[_A],fg=B[_I],font=N)
 		for(j,f,g,k)in getattr(A,_AQ,{}).values():f.configure(bg=B[_A],fg=B[_I],font=N);g.configure(bg=B[_A],fg=B[_P],font=G)
 		if hasattr(A,'t3_cap'):A.t3_cap.configure(bg=B[_A],fg=B[_I],font=N);A.t3_val.configure(bg=B[_A],fg=B[_P],font=F)
