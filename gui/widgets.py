@@ -230,6 +230,10 @@ class AppleButton(tk.Canvas):
 		A._fit_size();A._redraw()
 		A.bind('<Configure>',lambda _e:A._redraw());A.bind('<Enter>',A._on_in);A.bind('<Leave>',A._on_out)
 		A.bind('<ButtonPress-1>',A._on_press);A.bind('<ButtonRelease-1>',A._on_release);A.bind('<Destroy>',lambda _e:A._cancel_anim())
+		A.bind('<Button-1>',A._on_click)
+		A.bind('<KeyPress-Return>',A._on_click);A.bind('<KeyPress-space>',A._on_click)
+		try:A.configure(takefocus=True)
+		except Exception:0
 	@staticmethod
 	def _font_measure(font,text):
 		import tkinter.font as _tf
@@ -351,7 +355,10 @@ class AppleButton(tk.Canvas):
 		A._start_anim(1.0,'release')
 		if inside and A._state!=_S and callable(A._cmd):A._cmd()
 	def _on_click(A,_e=_A):
-		if A._state!=_S and callable(A._cmd):A._cmd()
+		if A._state==_S or not callable(A._cmd):return
+		A._down=_G
+		A._start_anim(1.0,'release')
+		A._cmd()
 	def _cancel_anim(A):
 		if A._anim_after is not _A:
 			try:A.after_cancel(A._anim_after)
