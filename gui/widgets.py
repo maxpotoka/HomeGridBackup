@@ -220,6 +220,7 @@ class AppleButton(tk.Canvas):
 		A._state=str(kw.pop('state',_K)or _K);A._cursor=kw.pop('cursor',_B)or _B
 		A._width_chars=kw.pop('width',_A);A._height_chars=kw.pop('height',_A)
 		A._scale=1.0;A._down=_G;A._hov=_G;A._anim_after=_A;A._anim_start=1.0;A._anim_t0=0.0;A._anim_kind='';A._fit_w=0;A._fit_h=0;A._margin=2.0
+		A._last_activation=0.0
 		var=kw.pop('textvariable',_A)
 		if var is not _A:A._set_variable(var)
 		for _ig in('relief','highlightthickness','highlightcolor','takefocus','anchor','justify','wraplength','repeatdelay','repeatinterval','default','underline','overrelief','offvalue','onvalue','image','compound','bitmap','foreground','background'):
@@ -230,6 +231,7 @@ class AppleButton(tk.Canvas):
 		A._fit_size();A._redraw()
 		A.bind('<Configure>',lambda _e:A._redraw());A.bind('<Enter>',A._on_in);A.bind('<Leave>',A._on_out)
 		A.bind('<ButtonPress-1>',A._on_press);A.bind('<ButtonRelease-1>',A._on_release);A.bind('<Destroy>',lambda _e:A._cancel_anim())
+		A.bind('<Button-1>',A._on_click,add='+')
 		A.bind('<KeyPress-Return>',A._on_click);A.bind('<KeyPress-space>',A._on_click)
 		try:A.configure(takefocus=True)
 		except Exception:0
@@ -352,12 +354,17 @@ class AppleButton(tk.Canvas):
 			try:inside=(0<=e.x<max(1,A.winfo_width())and 0<=e.y<max(1,A.winfo_height()))
 			except Exception:inside=_D
 		A._start_anim(1.0,'release')
-		if inside and A._state!=_S and callable(A._cmd):A._cmd()
-	def _on_click(A,_e=_A):
+		if inside:A._activate()
+	def _activate(A):
 		if A._state==_S or not callable(A._cmd):return
+		now=time.monotonic()
+		if now-A._last_activation<0.22:return
+		A._last_activation=now
 		A._down=_G
 		A._start_anim(1.0,'release')
 		A._cmd()
+	def _on_click(A,_e=_A):
+		A._activate()
 	def _cancel_anim(A):
 		if A._anim_after is not _A:
 			try:A.after_cancel(A._anim_after)
@@ -420,10 +427,21 @@ class ArcGauge(tk.Canvas):
 		A._sz=int(size);A._base_max=max(0.1,float(max_val));A._max=A._base_max;A._pct=0.0;A._val=0.0;A._title=title;A._fam=font_fam
 		A._acc=accent;A._state='idle';A._st_txt='';A._vtxt=_A;A._cmd=command;A._hov=_B;A._en=_D
 		A._outer='#11192b';A._card='#0b1324';A._brd='#26344d';A._track='#24324a';A._fg='#f8fafc';A._sub='#cbd5e1';A._unit='MB/s'
+		A._last_activation=0.0
 		super().configure(width=A._sz+20,height=A._sz+42)
 		if command is not _A:
 			A.bind('<Enter>',lambda _e:(setattr(A,'_hov',_D),A._redraw()));A.bind('<Leave>',lambda _e:(setattr(A,'_hov',_B),A._redraw()))
-			A.bind(_O,lambda _e:(A._en and callable(A._cmd)and A._cmd()))
+			def _activate_gauge(_e=_A):
+				if not A._en or not callable(A._cmd):return
+				now=time.monotonic()
+				if now-A._last_activation<0.22:return
+				A._last_activation=now
+				A._cmd()
+			A._activate_gauge=_activate_gauge
+			A.bind('<Button-1>',_activate_gauge,add='+');A.bind('<ButtonRelease-1>',_activate_gauge,add='+')
+			A.bind('<KeyPress-Return>',_activate_gauge);A.bind('<KeyPress-space>',_activate_gauge)
+			try:A.configure(takefocus=True)
+			except Exception:0
 	def set_data(A,val,pct=0.0,title=None,unit=None,palette=None,font_fam=None,size=None,state=None,st_text=None,accent=None,base_max=None,val_text=None,enabled=None):
 		A._val=max(0.0,float(val or 0.0));A._pct=max(0.0,min(100.0,float(pct or 0.0)));A._vtxt=val_text
 		if enabled is not None:A._en=bool(enabled)
