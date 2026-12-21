@@ -414,7 +414,7 @@ class HomeGridApp(DialogsMixin):
 		if hasattr(A,'btn_refresh_cld'):A.btn_refresh_cld.configure(bg=B[_N],fg=B[_P],highlightbackground=B[_O],font=G)
 		if hasattr(A,'btn_pick_lan'):A.btn_pick_lan.configure(bg=B[_N],fg=B[_K],disabledforeground=H,font=F,padx=I,pady=J)
 		if hasattr(A,'btn_theme'):h=_AN if Z==_Z else'🌙 Темна тема';A.btn_theme.configure(text=h,bg=B[_N],fg=B[_H],activebackground=B[_O],activeforeground=B[_H],relief=_A0,bd=1,font=G,padx=8,pady=2)
-		Y=f"{E['outer_w']}×{E['outer_h']}";i=f"LITE ({Y}) ▾"if K else f"Графіка ({Y}) ▾";A.btn_mode.configure(text=i,bg=B[_A],fg=B[_I],relief='flat',bd=0,disabledforeground=H,font=G,padx=6,pady=2);A.btn_scan.configure(bg=B[_N],fg=B[_H],activebackground=B[_O],activeforeground=B[_H],highlightbackground=B[_O],relief=_A0,bd=1,font=G,padx=8,pady=0);A._render_fav_servers();A._update_mirror_btn()
+		Y=f"{E['outer_w']}×{E['outer_h']}";i=f"LITE ({Y}) ▾"if K else f"Графіка ({Y}) ▾";A.btn_mode.configure(text=i,bg=B[_N],fg=B[_I],relief='flat',bd=0,disabledforeground=H,font=G,padx=6,pady=2);A.btn_scan.configure(bg=B[_N],fg=B[_H],activebackground=B[_O],activeforeground=B[_H],highlightbackground=B[_O],relief=_A0,bd=1,font=G,padx=8,pady=0);A._render_fav_servers();A._update_mirror_btn()
 		try:
 			if Q:A._ignore_resize_until=time.time()+.5
 			A.root.update_idletasks();A.root.minsize(min(620,E[_n]),min(420,E[_o]))
