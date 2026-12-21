@@ -183,6 +183,8 @@ def _is_slow_or_cloud_path(path_str):
 	if B.startswith(chr(92)*2)or D.startswith('//'):return _A
 	# Provider-specific cloud paths are intentionally ignored. pCloud and other
 	# local synchronization folders are treated as ordinary local folders.
+	if sys.platform=='darwin' and D.startswith('/volumes/'):return _A
+	if sys.platform.startswith('linux') and any(D.startswith(p)for p in('/mnt/','/media/','/gvfs/')):return _A
 	if os.name=='nt':
 		try:
 			import ctypes as A;E=os.path.splitdrive(B)

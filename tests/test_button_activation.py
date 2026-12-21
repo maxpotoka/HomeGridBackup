@@ -76,6 +76,9 @@ class LanAndModalTests(unittest.TestCase):
 		self.assertFalse(backup_module._is_slow_or_cloud_path('/tmp/local-backup'))
 		self.assertTrue(backup_module._is_slow_or_cloud_path('//server/share'))
 		self.assertFalse(backup_module._is_slow_or_cloud_path('/home/user/pcloud'))
+		with mock.patch.object(backup_module.sys, 'platform', 'darwin'):
+			self.assertFalse(backup_module._is_slow_or_cloud_path('/Users/alice/pcloud'))
+			self.assertTrue(backup_module._is_slow_or_cloud_path('/Volumes/NetworkShare'))
 
 	def test_network_copy_preserves_local_archive_and_copies_sha(self):
 		import os
