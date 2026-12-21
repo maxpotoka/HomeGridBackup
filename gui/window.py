@@ -347,7 +347,7 @@ class HomeGridApp(DialogsMixin):
 			if hasattr(A,'log_summary'):
 				A.log_summary.pack(fill='x',expand=_D)
 				A._update_log_summary()
-			A.card_log.grid(sticky='nwe')
+			A.card_log.grid(sticky='we')
 			A.txt_log.configure(height=3)
 			A.btn_log_tgl.configure(text='▾')
 		A.root.after(30,A._center_log_vertically)
