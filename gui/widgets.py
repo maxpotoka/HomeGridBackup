@@ -197,7 +197,9 @@ class RoundedPanel(tk.Frame):
 		A._snowcap=enabled;A._snowcap_color=color;A._snowdrift.set_color(color);A._redraw()
 	def advance_snow(A,elapsed_frames):
 		if not A._snowcap:return
-		A._snowdrift.melt_step(0.00003*elapsed_frames);A._snowdrift.render()
+		A._snowdrift.melt_step(0.00003*elapsed_frames)
+		A._snow_tick=(getattr(A,"_snow_tick",0)+1)%5
+		if A._snow_tick==0:A._snowdrift.render()
 	def collect_flakes(A,source_canvas,flakes):
 		if A._snowcap:A._snowdrift.collect_flakes(source_canvas,flakes)
 	def _redraw(A):
