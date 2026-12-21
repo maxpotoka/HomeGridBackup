@@ -78,7 +78,7 @@ _D=True
 _C='bold'
 _B=None
 _A='panel'
-import os,queue,threading,time,tkinter as tk
+import os,queue,sys,threading,time,tkinter as tk
 from core.backup import run_backup_task
 from core.build_variant import WINDOWS7_CLOUD_SYNC_PREVIEW
 from core.config import BUILD_DATE,DEFAULT_BACKUP_DIR,NO_TRAY,SCRIPT_VER,apply_server_auth,clear_file_log,commit_state,export_log_snapshot,get_log_mirror_dir,get_logs_dir,remove_server_auth,save_server_auth
@@ -87,7 +87,7 @@ from core.i18n import apply_widget_i18n,tr
 from core.network import fetch_server_inverter_image,normalize_server_url,run_connect_task,run_scan_task
 from gui.dialogs import DialogsMixin
 from gui.styles import THEMES,UI_SCALE_LABELS,ToolTip,_calc_screen_metrics,apply_rounded_window,fix_mac_buttons
-from gui.snow import SnowEffect,SnowEffectGroup
+from gui.snow import SnowEffect,SnowEffectGroup,WindowsSnowOverlay
 from gui.widgets import AppleButton,ArcGauge,DiskHalfArc,HomeGridToggle,RoundedButton,RoundedPanel,StyledProgressBar
 class HomeGridApp(DialogsMixin):
 	def __init__(A,root,engine):
@@ -100,13 +100,22 @@ class HomeGridApp(DialogsMixin):
 				if e.keycode in A:e.widget.event_generate(A[e.keycode]);return F
 				if e.keycode==38:e.widget.select_range(0,_M);return F
 			A.root.bind_class(E,'<KeyPress>',K,add='+')
-		A._setup_native_menubar();A._build_ui();A.snow_canvas=tk.Canvas(A.top_split,highlightthickness=0,bd=0);A.snow_canvas.place(relx=0,rely=0,relwidth=1,relheight=1);tk.Misc.lower(A.snow_canvas);A.snow=SnowEffect(A.snow_canvas);A.snow.set_enabled(bool(A.engine.state.get('snow_enabled',True)));A.apply_theme_and_mode();A.root.deiconify();apply_rounded_window(A.root);A.root.resizable(_D,_D);A.root.minsize(620,420);A.root.update_idletasks();A._last_live_wh=A.root.winfo_width(),A.root.winfo_height();A.engine.log(f"\u0412\u0435\u0440\u0441\u0456\u044f \u043f\u0440\u043e\u0433\u0440\u0430\u043c\u0438: v{SCRIPT_VER} (\u0432\u0456\u0434 {BUILD_DATE})",_e);A.root.after(60,A._apply_window_icon);A.root.bind('<Configure>', A._queue_resize, add='+');A.root.after(300,A._poll_ui);A.root.after(300,A._poll_backup_ui);A.root.after(220,A._run_gauge_sweep);A.root.after(30,A._pump_chart_results)
-		A.body_snow_canvas=tk.Canvas(A.body,bg=A.root.cget('bg'),highlightthickness=0,bd=0);A.body_snow_canvas.place(relx=0,rely=0,relwidth=1,relheight=1);tk.Misc.lower(A.body_snow_canvas)
-		A.root_snow_canvas=tk.Canvas(A.root,bg=A.root.cget('bg'),highlightthickness=0,bd=0);A.root_snow_canvas.place(relx=0,rely=0,relwidth=1,relheight=1);tk.Misc.lower(A.root_snow_canvas)
-		A.snow=SnowEffectGroup(A.snow,SnowEffect(A.body_snow_canvas,count=14,color=A.snow.color),SnowEffect(A.root_snow_canvas,count=14,color=A.snow.color));A.snow.set_enabled(bool(A.engine.state.get('snow_enabled',True)))
+		A._setup_native_menubar();A._build_ui();A._setup_snow();A.apply_theme_and_mode();A.root.deiconify();apply_rounded_window(A.root);A.root.resizable(_D,_D);A.root.minsize(620,420);A.root.update_idletasks()
+		if hasattr(A.snow,'sync'):A.snow.sync()
+		A._last_live_wh=A.root.winfo_width(),A.root.winfo_height();A.engine.log(f"\u0412\u0435\u0440\u0441\u0456\u044f \u043f\u0440\u043e\u0433\u0440\u0430\u043c\u0438: v{SCRIPT_VER} (\u0432\u0456\u0434 {BUILD_DATE})",_e);A.root.after(60,A._apply_window_icon);A.root.bind('<Configure>', A._queue_resize, add='+');A.root.after(300,A._poll_ui);A.root.after(300,A._poll_backup_ui);A.root.after(220,A._run_gauge_sweep);A.root.after(30,A._pump_chart_results)
 		if hasattr(A.engine,'start_dest_stats_worker'):A.root.after(150,A.engine.start_dest_stats_worker)
 		if A.engine.state.get(_v)and not A.engine.state.get(_a,_F):A.root.after(450,lambda:fetch_server_inverter_image(A.engine,A.engine.state.get(_v,'')))
 		if WINDOWS7_CLOUD_SYNC_PREVIEW and A.engine.state.get(_k):A.root.after(5000,A._retry_pending_cloud_sync)
+	def _setup_snow(A):
+		A.snow_canvas=tk.Canvas(A.top_split,highlightthickness=0,bd=0);A.snow_canvas.place(relx=0,rely=0,relwidth=1,relheight=1);tk.Misc.lower(A.snow_canvas)
+		A.body_snow_canvas=tk.Canvas(A.body,bg=A.root.cget('bg'),highlightthickness=0,bd=0);A.body_snow_canvas.place(relx=0,rely=0,relwidth=1,relheight=1);tk.Misc.lower(A.body_snow_canvas)
+		A.root_snow_canvas=tk.Canvas(A.root,bg=A.root.cget('bg'),highlightthickness=0,bd=0);A.root_snow_canvas.place(relx=0,rely=0,relwidth=1,relheight=1);tk.Misc.lower(A.root_snow_canvas)
+		fallback=SnowEffectGroup(SnowEffect(A.snow_canvas),SnowEffect(A.body_snow_canvas,count=14),SnowEffect(A.root_snow_canvas,count=14))
+		if sys.platform=='win32':
+			A.snow=WindowsSnowOverlay(A.root,fallback)
+			if A.snow.error:A.engine.log(f"Windows snow overlay unavailable; using background snow: {A.snow.error}",'warn')
+		else:A.snow=fallback
+		A.snow.set_enabled(bool(A.engine.state.get('snow_enabled',True)))
 	def _setup_native_menubar(A):
 		import sys
 		if sys.platform!=_X:

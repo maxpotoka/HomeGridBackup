@@ -1,6 +1,11 @@
+import ctypes
+import tkinter as tk
 import unittest
+from types import SimpleNamespace
+from unittest import mock
 
-from gui.snow import SnowEffect, SnowEffectGroup
+from gui import snow
+from gui.snow import SnowEffect, SnowEffectGroup, WindowsSnowOverlay
 
 
 class FakeCanvas:
@@ -43,6 +48,10 @@ class FakeCanvas:
 	def after_cancel(self, callback_id):
 		self.cancelled.append(callback_id)
 		self.callbacks.pop(callback_id, None)
+
+	def pack(self, **_kwargs):
+		pass
+
 
 class SnowEffectTests(unittest.TestCase):
 	def test_animation_waits_for_canvas_to_become_visible(self):
@@ -105,6 +114,134 @@ class SnowEffectTests(unittest.TestCase):
 
 		group.set_enabled(False)
 		self.assertTrue(all(not canvas.items for canvas in canvases))
+
+
+class WindowsSnowOverlayTests(unittest.TestCase):
+	class Root:
+		def state(self):
+			return 'normal'
+
+		def winfo_width(self):
+			return 800
+
+		def winfo_height(self):
+			return 600
+
+		def winfo_rootx(self):
+			return 20
+
+		def winfo_rooty(self):
+			return 30
+
+		def bind(self, _sequence, _callback, add=None):
+			return 'binding-id' if add == '+' else None
+
+		def unbind(self, _sequence, _binding_id):
+			pass
+
+	class Overlay:
+		def __init__(self, _root):
+			self.current_state = 'withdrawn'
+			self.geometry_value = None
+			self.destroyed = False
+			self.attributes_calls = []
+
+		def withdraw(self):
+			self.current_state = 'withdrawn'
+
+		def overrideredirect(self, _value):
+			pass
+
+		def transient(self, _root):
+			pass
+
+		def configure(self, **_kwargs):
+			pass
+
+		def attributes(self, *args):
+			self.attributes_calls.append(args)
+
+		def update_idletasks(self):
+			pass
+
+		def winfo_id(self):
+			return 1
+
+		def destroy(self):
+			self.destroyed = True
+
+		def geometry(self, geometry):
+			self.geometry_value = geometry
+
+		def state(self):
+			return self.current_state
+
+		def deiconify(self):
+			self.current_state = 'normal'
+
+		def lift(self, _root):
+			pass
+
+	def test_windows_overlay_shows_clickthrough_snow_and_stops_cleanly(self):
+		root = self.Root()
+		window = self.Overlay(root)
+		canvas = FakeCanvas()
+		fallback = SnowEffectGroup(SnowEffect(FakeCanvas()))
+		with mock.patch.object(snow.sys, 'platform', 'win32'), \
+				mock.patch.object(snow.tk, 'Toplevel', return_value=window), \
+				mock.patch.object(snow.tk, 'Canvas', return_value=canvas), \
+				mock.patch.object(WindowsSnowOverlay, '_enable_clickthrough'):
+			layer = WindowsSnowOverlay(root, fallback, count=3)
+			layer.set_enabled(True)
+
+			self.assertEqual(window.geometry_value, '800x600+20+30')
+			self.assertEqual(len(layer.effect.flakes), 3)
+			self.assertIn(('-transparentcolor', WindowsSnowOverlay.TRANSPARENT_COLOR), window.attributes_calls)
+
+			layer.set_enabled(False)
+			layer.sync()
+
+		self.assertFalse(layer.effect.running)
+		self.assertEqual(window.state(), 'withdrawn')
+
+	def test_windows_overlay_failure_uses_background_effect(self):
+		root = self.Root()
+		window = self.Overlay(root)
+		fallback_canvas = FakeCanvas()
+		fallback = SnowEffectGroup(SnowEffect(fallback_canvas, count=2))
+		with mock.patch.object(snow.sys, 'platform', 'win32'), \
+				mock.patch.object(snow.tk, 'Toplevel', return_value=window), \
+				mock.patch.object(snow.tk, 'Canvas', return_value=FakeCanvas()), \
+				mock.patch.object(WindowsSnowOverlay, '_enable_clickthrough', side_effect=OSError('unsupported')):
+			layer = WindowsSnowOverlay(root, fallback)
+			layer.set_enabled(True)
+
+		self.assertEqual(layer.error, 'unsupported')
+		self.assertTrue(window.destroyed)
+		self.assertTrue(fallback_canvas.items)
+
+	def test_clickthrough_uses_32bit_window_style_functions(self):
+		style = {'value': 0}
+		get_style = mock.Mock(side_effect=lambda *_args: style['value'])
+
+		def set_style(_hwnd, _index, value):
+			previous = style['value']
+			style['value'] = value
+			return previous
+
+		user32 = SimpleNamespace(
+			GetWindowLongW=get_style,
+			SetWindowLongW=mock.Mock(side_effect=set_style),
+			SetWindowPos=mock.Mock(return_value=1),
+		)
+		with mock.patch.object(ctypes, 'windll', SimpleNamespace(user32=user32), create=True), \
+				mock.patch.object(ctypes, 'sizeof', return_value=4), \
+				mock.patch.object(ctypes, 'set_last_error', create=True), \
+				mock.patch.object(ctypes, 'get_last_error', return_value=0, create=True):
+			WindowsSnowOverlay._enable_clickthrough(self.Overlay(self.Root()))
+
+		self.assertEqual(style['value'] & 0x08080020, 0x08080020)
+		user32.SetWindowPos.assert_called_once()
 
 
 if __name__ == '__main__':
