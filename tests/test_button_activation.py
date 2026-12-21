@@ -44,6 +44,10 @@ class AppleButtonActivationTests(unittest.TestCase):
 
 
 class LanAndModalTests(unittest.TestCase):
+	def test_cloud_path_check_does_not_raise_name_error(self):
+		self.assertFalse(backup_module._is_slow_or_cloud_path('/tmp/local-backup'))
+		self.assertTrue(backup_module._is_slow_or_cloud_path('/mnt/network-share'))
+
 	def test_log_notifies_gui_for_immediate_render(self):
 		root = mock.Mock()
 		root.after.side_effect=lambda delay, callback: callback()

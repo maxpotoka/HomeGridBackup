@@ -78,6 +78,7 @@ _j='dl_t0'
 _i='packing'
 _h='preparing'
 _g=('.zip','.tar.zst')
+_d='/icloud/'
 def _archive_fmt(state,base=''):
 	cached=(state.get('srv_fmt')or{}).get(base)if base else None
 	if cached in('zip','tar.zst'):return cached
