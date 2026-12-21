@@ -224,8 +224,8 @@ class HomeGridApp(DialogsMixin):
 		A.btn_mode=AppleButton(M,text='\u0413\u0440\u0430\u0444\u0456\u043a\u0430 \u25be',command=A.open_mode_menu,padx=8,pady=3,bd=0,cursor=_G);A.btn_mode.pack(side=_E)
 		A.footer=RoundedPanel(A.root,padx=F,pady=max(6,E+1),radius=11);A.footer.pack(side=f,fill=D,pady=(gap,0))
 		A.body=tk.Frame(A.root,padx=F,pady=E);A.body.pack(side=Y,fill=P,expand=_D)
-		A.top_split=tk.Frame(A.body);A.top_split.pack(fill=P,expand=_D,pady=(0,gap//2));A.top_split.rowconfigure(0,weight=0);A.top_split.rowconfigure(1,weight=1);A.top_split.columnconfigure(0,weight=50,uniform='top2');A.top_split.columnconfigure(1,weight=50,uniform='top2')
-		A.card_conn=RoundedPanel(A.top_split,padx=F,pady=E,radius=12);A.card_conn.grid(row=0,column=0,sticky=I,padx=(0,gap//2),pady=(0,gap//2))
+		A.top_split=tk.Frame(A.body);A.top_split.pack(fill=P,expand=_D,pady=(0,gap//2));A.top_split.rowconfigure(0,weight=0);A.top_split.rowconfigure(1,weight=1);A.top_split.columnconfigure(0,weight=60);A.top_split.columnconfigure(1,weight=40)
+		A.card_conn=RoundedPanel(A.top_split,padx=F,pady=E,radius=12);A.card_conn.grid(row=0,column=0,sticky=I,padx=(0,gap),pady=(0,gap//2))
 		R=tk.Frame(A.card_conn.body,bd=0,highlightthickness=0);R.pack(fill=D,pady=(0,2))
 		A.lbl_c1=tk.Label(R,text='\u041f\u0456\u0434\u043a\u043b\u044e\u0447\u0435\u043d\u043d\u044f',font=(A._base_fam,B,_C));A.lbl_c1.pack(side=_E)
 		A.var_srv_badge=tk.StringVar(value='');A.lbl_srv_badge=tk.Label(R,textvariable=A.var_srv_badge,font=(A._base_fam,max(8,B-1),_C));A.lbl_srv_badge.pack(side='top',anchor='e')
@@ -242,14 +242,14 @@ class HomeGridApp(DialogsMixin):
 		A.l_copies_hdr=tk.Label(C,text='\u0421\u0445\u043e\u0432\u0438\u0449\u0430:',anchor=_J,font=(A._base_fam,max(8,B-1),_C))
 		A.engine.state[_AO]=_D
 		A.ent_srv.bind(g,lambda e:(A._apply_srv_autofill(),A.do_connect()));A.ent_srv.bind(Q,lambda e:(A._apply_srv_autofill(),A._render_fav_servers()));A.ent_srv.bind('<KeyRelease>',A._on_srv_key_release)
-		A.card_stat=RoundedPanel(A.top_split,padx=F,pady=E,radius=12);A.card_stat.grid(row=0,column=1,rowspan=2,sticky=I,padx=(gap//2,0))
+		A.card_stat=RoundedPanel(A.top_split,padx=F,pady=E,radius=12);A.card_stat.grid(row=0,column=1,rowspan=2,sticky=I,padx=(gap,0))
 		_st_hdr=tk.Frame(A.card_stat.body,bd=0,highlightthickness=0);_st_hdr.pack(fill=D,pady=(0,6));A.lbl_c2=tk.Label(_st_hdr,text='\u0421\u0445\u043e\u0432\u0438\u0449\u0435 \u0442\u0430 \u0430\u043d\u0430\u043b\u0456\u0442\u0438\u043a\u0430',font=(A._base_fam,B+1,_C),anchor=_J);A.lbl_c2.pack(side=_E);A.var_stat_kpi=tk.StringVar(value='');A.lbl_stat_kpi=tk.Label(_st_hdr,textvariable=A.var_stat_kpi,font=(A._base_fam,max(8,B-1),_C),anchor='e');A.lbl_stat_kpi.pack(side=G)
 		A.var_spark_lbl=tk.StringVar(value='');A.lbl_spark=tk.Label(A.card_stat.body,width=1,textvariable=A.var_spark_lbl,anchor=_J,font=(A._base_fam,max(7,B-2)));A._chart_period=30;A.period_btns={}
 		A.period_bar=tk.Frame(A.card_stat.body);A.period_bar.pack(fill=D,pady=(0,4))
 		A.lbl_period=tk.Label(A.period_bar,text='Period:',font=(A._base_fam,max(8,B-1)));A.lbl_period.pack(side=_E,padx=(0,8))
 		for _pd,_pl in((7,'7 days'),(30,'30 days'),(90,'90 days'),(0,'All')):
 			_pb=RoundedButton(A.period_bar,text=_pl,command=lambda d=_pd:A._set_chart_period(d),bd=1,relief=_A0,padx=6,pady=2,cursor=_G);_pb.pack(side=_E,expand=_D,fill=D,padx=2);A.period_btns[_pd]=_pb
-		A.spark_cv=tk.Canvas(A.card_stat.body,height=max(180,int(180*A.metrics.get('k',1.))),bd=0,highlightthickness=1);A.spark_cv.pack(fill=P,expand=_D,pady=(2,6));A.spark_cv.bind('<Configure>',lambda _e:setattr(A,'_last_spark_sig',_B));A._spark_nodes=[];A._spark_base_lbl='';A.spark_cv.bind('<Motion>',A._on_spark_hover);A.spark_cv.bind('<Button-1>',lambda _e:A.open_chart_modal());A.spark_cv.configure(cursor='hand2');A.spark_cv.bind('<Leave>',A._on_spark_leave)
+		A.spark_cv=tk.Canvas(A.card_stat.body,height=max(150,int(150*A.metrics.get('k',1.))),bd=0,highlightthickness=1);A.spark_cv.pack(fill=P,expand=_D,pady=(2,6));A.spark_cv.bind('<Configure>',lambda _e:setattr(A,'_last_spark_sig',_B));A._spark_nodes=[];A._spark_base_lbl='';A.spark_cv.bind('<Motion>',A._on_spark_hover);A.spark_cv.bind('<Button-1>',lambda _e:A.open_chart_modal());A.spark_cv.configure(cursor='hand2');A.spark_cv.bind('<Leave>',A._on_spark_leave)
 		A.dest_rows={}
 		A.stat_btns=tk.Frame(A.card_stat.body);A.stat_btns.pack(fill=D,pady=(4,0));[A.stat_btns.columnconfigure(_ci,weight=1,uniform='st_b4')for _ci in range(4)]
 		A.btn_stats=RoundedButton(A.stat_btns,text='\U0001f4ca Local Stats',command=A.open_stats_modal,pady=5,bd=1,relief=_A0,cursor=_G);A.btn_stats.grid(row=0,column=0,sticky=H,padx=(0,3),pady=1)
@@ -261,7 +261,7 @@ class HomeGridApp(DialogsMixin):
 	def _apply_visual_gutters(A):
 		gap_x=max(14,int(round(14*A.metrics.get('k',1.))));gap_y=max(12,int(round(12*A.metrics.get('k',1.))))
 		A.header.pack_configure(pady=(0,gap_y));A.footer.pack_configure(pady=(gap_y,0));A.top_split.pack_configure(pady=(0,gap_y//2))
-		A.card_conn.grid_configure(padx=(0,gap_x//2),pady=(0,gap_y//2));A.card_stat.grid_configure(padx=(gap_x//2,0))
+		A.card_conn.grid_configure(padx=(0,gap_x),pady=(0,gap_y//2));A.card_stat.grid_configure(padx=(gap_x,0))
 		A.card_prog.pack_configure(pady=(gap_y//2,0));A.card_log.grid_configure(padx=(0,gap_x//2),pady=(gap_y//2,0))
 	def _update_log_summary(A,logs=None):
 		if not hasattr(A,'log_summary_var'):return
