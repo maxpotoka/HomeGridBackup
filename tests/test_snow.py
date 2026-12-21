@@ -1,6 +1,6 @@
 import unittest
 
-from gui.snow import SnowEffect
+from gui.snow import SnowEffect, SnowEffectGroup
 
 
 class FakeCanvas:
@@ -88,6 +88,24 @@ class SnowEffectTests(unittest.TestCase):
 			for item in canvas.items.values()
 		))
 		snow.stop()
+
+	def test_group_controls_multiple_background_canvases(self):
+		canvases = [FakeCanvas(), FakeCanvas()]
+		group = SnowEffectGroup(*(SnowEffect(canvas, count=2) for canvas in canvases))
+
+		group.set_enabled(True)
+		group.set_color('#a8d5ff')
+
+		self.assertTrue(all(canvas.items for canvas in canvases))
+		self.assertTrue(all(
+			item['options']['fill'] == '#a8d5ff'
+			for canvas in canvases
+			for item in canvas.items.values()
+		))
+
+		group.set_enabled(False)
+		self.assertTrue(all(not canvas.items for canvas in canvases))
+
 
 if __name__ == '__main__':
 	unittest.main()

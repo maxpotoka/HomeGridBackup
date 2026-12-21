@@ -97,3 +97,16 @@ class SnowEffect:
 				)
 
 		self._after_id = self.canvas.after(self.interval_ms, self._animate)
+
+
+class SnowEffectGroup:
+	def __init__(self, *effects):
+		self.effects = effects
+
+	def set_enabled(self, enabled):
+		for effect in self.effects:
+			effect.set_enabled(enabled)
+
+	def set_color(self, color):
+		for effect in self.effects:
+			effect.set_color(color)
