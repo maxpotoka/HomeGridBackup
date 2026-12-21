@@ -54,6 +54,13 @@ class FakeCanvas:
 
 
 class SnowEffectTests(unittest.TestCase):
+	class SnowcapAccumulator:
+		def __init__(self):
+			self.elapsed = 0.0
+
+		def advance_snow(self, elapsed_frames):
+			self.elapsed += elapsed_frames
+
 	def test_snowflakes_use_text_asterisks(self):
 		canvas = FakeCanvas()
 		snow = SnowEffect(canvas, count=1)
@@ -124,10 +131,13 @@ class SnowEffectTests(unittest.TestCase):
 	def test_group_controls_multiple_background_canvases(self):
 		canvases = [FakeCanvas(), FakeCanvas()]
 		group = SnowEffectGroup(*(SnowEffect(canvas, count=2) for canvas in canvases))
+		snowcap = self.SnowcapAccumulator()
+		group.add_accumulator(snowcap)
 
 		group.set_enabled(True)
 		self.assertEqual(sum(len(effect.flakes) for effect in group.effects), 200)
 		self.assertEqual(sum(len(canvas.callbacks) for canvas in canvases), 1)
+		self.assertGreater(snowcap.elapsed, 0)
 		group.set_color('#a8d5ff')
 
 		self.assertTrue(all(canvas.items for canvas in canvases))

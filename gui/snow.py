@@ -164,6 +164,7 @@ class SnowEffectGroup:
 
 	def __init__(self, *effects, count=200, interval_ms=33):
 		self.effects = effects
+		self.accumulators = []
 		self.count = self._clamp_count(count)
 		self.interval_ms = max(1, int(interval_ms))
 		self.running = False
@@ -184,6 +185,9 @@ class SnowEffectGroup:
 		self._last_sizes = None
 		if self.running:
 			self._allocate_flakes(self._canvas_sizes())
+
+	def add_accumulator(self, accumulator):
+		self.accumulators.append(accumulator)
 
 	def set_enabled(self, enabled):
 		if enabled:
@@ -266,6 +270,8 @@ class SnowEffectGroup:
 			) * 0.18
 			for effect, (width, height) in zip(self.effects, sizes):
 				effect._advance(width, height, elapsed_frames, wind)
+			for accumulator in self.accumulators:
+				accumulator.advance_snow(elapsed_frames)
 			self._after_id = self._scheduler.after(self.interval_ms, self._animate)
 		except tk.TclError:
 			self.stop()
