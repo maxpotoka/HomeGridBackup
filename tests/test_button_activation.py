@@ -76,6 +76,26 @@ class LanAndModalTests(unittest.TestCase):
 		self.assertFalse(backup_module._is_slow_or_cloud_path('/tmp/local-backup'))
 		self.assertTrue(backup_module._is_slow_or_cloud_path('/mnt/network-share'))
 
+	def test_network_copy_preserves_local_archive_and_copies_sha(self):
+		import os
+		import tempfile
+		with tempfile.TemporaryDirectory() as local_dir, tempfile.TemporaryDirectory() as net_dir:
+			archive=os.path.join(local_dir,'backup.zip')
+			sha=archive+'.sha256'
+			with open(archive,'wb') as fh:fh.write(b'archive-content')
+			with open(sha,'w',encoding='utf-8') as fh:fh.write('0'*64+'  backup.zip\n')
+			engine=SimpleNamespace(state={
+				'net_enabled': True,
+				'net_dir': net_dir,
+				'copy_buf_kb': 64,
+			})
+			copied,elapsed=backup_module._copy_archive_to_network(engine,archive,sha)
+			self.assertTrue(copied)
+			self.assertGreater(elapsed,0)
+			self.assertTrue(os.path.isfile(archive))
+			self.assertTrue(os.path.isfile(os.path.join(net_dir,'backup.zip')))
+			self.assertTrue(os.path.isfile(os.path.join(net_dir,'backup.zip.sha256')))
+
 	def test_log_notifies_gui_for_immediate_render(self):
 		root = mock.Mock()
 		root.after.side_effect=lambda delay, callback: callback()

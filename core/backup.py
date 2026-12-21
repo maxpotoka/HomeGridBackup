@@ -207,8 +207,45 @@ def _copy_file_buffered(src,dst,buf_size):
 			block=fsrc.read(buf_size)
 			if not block:break
 			fdst.write(block)
+			try:fdst.flush()
+			except Exception:0
 	try:shutil.copystat(src,dst)
 	except OSError:0
+def _copy_file_to_network(src,dst,buf_size):
+	if not src or not os.path.isfile(src):raise OSError(f'Source file not found: {src}')
+	dst=os.path.abspath(os.path.expanduser(dst))
+	os.makedirs(os.path.dirname(dst),exist_ok=_A)
+	tmp=dst+'.part'
+	last=_D
+	for attempt in range(3):
+		try:
+			_copy_file_buffered(src,tmp,buf_size)
+			src_size=os.path.getsize(src)
+			tmp_size=os.path.getsize(tmp)
+			if tmp_size!=src_size:raise OSError(f'Network copy size mismatch: {tmp_size} != {src_size}')
+			os.replace(tmp,dst)
+			return
+		except Exception as exc:
+			last=exc
+			try:
+				if os.path.exists(tmp):os.remove(tmp)
+			except OSError:0
+			if attempt<2:time.sleep(.5*(attempt+1))
+	raise last
+def _copy_archive_to_network(engine,archive_path,sha_path):
+	if not bool(engine.state.get(_T,_B)):return _B,0.0
+	net_dir=os.path.expanduser((engine.state.get(_K)or'').strip())
+	if not net_dir:return _B,0.0
+	src_dir=os.path.dirname(os.path.abspath(archive_path))
+	net_dir_abs=os.path.abspath(net_dir)
+	if os.path.normcase(src_dir)==os.path.normcase(net_dir_abs):return _A,0.0
+	buf=_copy_buf_bytes(engine.state,_A)
+	start=time.time()
+	net_archive=os.path.join(net_dir_abs,os.path.basename(archive_path))
+	_copy_file_to_network(archive_path,net_archive,buf)
+	if sha_path and os.path.isfile(sha_path):
+		_copy_file_to_network(sha_path,net_archive+_W,buf)
+	return _A,max(.1,time.time()-start)
 def _move_to_dest(src,dst,buf_size):
 	try:
 		os.replace(src,dst)
@@ -784,6 +821,14 @@ def run_backup_task(engine,raw_url=_D,force_skip=_B,skip_cleanup=_B,auto_quiet=_
 		A.log(f"Цілісність перевірено в 1 прохід ({G} файлів) за {AW} с. Збережено {os.path.basename(E)}",_F);_record_cloud_event(A,C,_J,stage=AE,archive=B,size_mb=D,duration_sec=v,files_count=G,size_bytes=M);V=_B;W=_C
 		mirror_ok=_A;net_ok=_A
 		A1=_B;Ab=_C
+		try:
+			A1,Ab=_copy_archive_to_network(A,B,E)
+			if A1:
+				net_dir=os.path.expanduser((A.state.get(_K)or'').strip())
+				A.log(f"Архів і контрольна сума скопійовано у мережеву папку: {net_dir} за {Ab:.1f} с",_F)
+		except Exception as net_exc:
+			A1=_B;Ab=0.0;net_ok=_B
+			A.log(f"Не вдалося скопіювати архів у мережеву папку: {net_exc}",_I)
 		with A.lock:
 			if hasattr(A,'_dest_stats'):A._dest_stats[_m]=_D
 		if hasattr(A,'request_dest_stats_refresh'):A.request_dest_stats_refresh()
