@@ -230,6 +230,7 @@ class WindowsSnowOverlayTests(unittest.TestCase):
 			return previous
 
 		user32 = SimpleNamespace(
+			GetAncestor=mock.Mock(return_value=2),
 			GetWindowLongW=get_style,
 			SetWindowLongW=mock.Mock(side_effect=set_style),
 			SetWindowPos=mock.Mock(return_value=1),
@@ -241,6 +242,7 @@ class WindowsSnowOverlayTests(unittest.TestCase):
 			WindowsSnowOverlay._enable_clickthrough(self.Overlay(self.Root()))
 
 		self.assertEqual(style['value'] & 0x08080020, 0x08080020)
+		self.assertEqual(get_style.call_args_list[0].args[0].value, 2)
 		user32.SetWindowPos.assert_called_once()
 
 

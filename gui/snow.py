@@ -182,6 +182,13 @@ class WindowsSnowOverlay:
 
 		user32 = ctypes.windll.user32
 		hwnd = ctypes.c_void_p(window.winfo_id())
+		get_ancestor = user32.GetAncestor
+		get_ancestor.argtypes = (ctypes.c_void_p, ctypes.c_uint)
+		get_ancestor.restype = ctypes.c_void_p
+		top_level_hwnd = get_ancestor(hwnd, 2)
+		if not top_level_hwnd:
+			raise OSError('Could not resolve overlay top-level window')
+		hwnd = ctypes.c_void_p(top_level_hwnd)
 		gwl_exstyle = -20
 		if ctypes.sizeof(ctypes.c_void_p) == 8:
 			get_style = user32.GetWindowLongPtrW
