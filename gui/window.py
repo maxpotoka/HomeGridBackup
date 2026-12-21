@@ -87,7 +87,7 @@ from core.i18n import apply_widget_i18n,tr
 from core.network import fetch_server_inverter_image,normalize_server_url,run_connect_task,run_scan_task
 from gui.dialogs import DialogsMixin
 from gui.styles import THEMES,UI_SCALE_LABELS,ToolTip,_calc_screen_metrics,apply_rounded_window,fix_mac_buttons
-from gui.snow import SnowEffect,SnowLayer
+from gui.snow import SnowEffect
 from gui.widgets import AppleButton,ArcGauge,DiskHalfArc,HomeGridToggle,RoundedButton,RoundedPanel,StyledProgressBar
 class HomeGridApp(DialogsMixin):
 	def __init__(A,root,engine):
@@ -100,8 +100,7 @@ class HomeGridApp(DialogsMixin):
 				if e.keycode in A:e.widget.event_generate(A[e.keycode]);return F
 				if e.keycode==38:e.widget.select_range(0,_M);return F
 			A.root.bind_class(E,'<KeyPress>',K,add='+')
-		A._setup_native_menubar();A._build_ui();A.snow_layer=SnowLayer(A.root,A.top_split);A.snow_canvas=A.snow_layer.canvas;A.root.bind('<Configure>',A._sync_snow_layer,add='+');A.root.bind('<Map>',A._sync_snow_layer,add='+');A.root.bind('<Unmap>',A._sync_snow_layer,add='+');A.snow=SnowEffect(A.snow_canvas);A.snow.set_enabled(bool(A.engine.state.get('snow_enabled',True)));A.apply_theme_and_mode();A.root.deiconify();apply_rounded_window(A.root);A.root.resizable(_D,_D);A.root.minsize(620,420);A.root.update_idletasks();A.snow_layer.sync();A._last_live_wh=A.root.winfo_width(),A.root.winfo_height();A.engine.log(f"\u0412\u0435\u0440\u0441\u0456\u044f \u043f\u0440\u043e\u0433\u0440\u0430\u043c\u0438: v{SCRIPT_VER} (\u0432\u0456\u0434 {BUILD_DATE})",_e);A.root.after(60,A._apply_window_icon);A.root.bind('<Configure>', A._queue_resize, add='+');A.root.after(300,A._poll_ui);A.root.after(300,A._poll_backup_ui);A.root.after(220,A._run_gauge_sweep);A.root.after(30,A._pump_chart_results)
-		if A.snow_layer.error:A.engine.log(f"Transparent snow overlay unavailable; using background snow: {A.snow_layer.error}",'warn')
+		A._setup_native_menubar();A._build_ui();A.snow_canvas=tk.Canvas(A.top_split,highlightthickness=0,bd=0);A.snow_canvas.place(relx=0,rely=0,relwidth=1,relheight=1);tk.Misc.lower(A.snow_canvas);A.snow=SnowEffect(A.snow_canvas);A.snow.set_enabled(bool(A.engine.state.get('snow_enabled',True)));A.apply_theme_and_mode();A.root.deiconify();apply_rounded_window(A.root);A.root.resizable(_D,_D);A.root.minsize(620,420);A.root.update_idletasks();A._last_live_wh=A.root.winfo_width(),A.root.winfo_height();A.engine.log(f"\u0412\u0435\u0440\u0441\u0456\u044f \u043f\u0440\u043e\u0433\u0440\u0430\u043c\u0438: v{SCRIPT_VER} (\u0432\u0456\u0434 {BUILD_DATE})",_e);A.root.after(60,A._apply_window_icon);A.root.bind('<Configure>', A._queue_resize, add='+');A.root.after(300,A._poll_ui);A.root.after(300,A._poll_backup_ui);A.root.after(220,A._run_gauge_sweep);A.root.after(30,A._pump_chart_results)
 		if hasattr(A.engine,'start_dest_stats_worker'):A.root.after(150,A.engine.start_dest_stats_worker)
 		if A.engine.state.get(_v)and not A.engine.state.get(_a,_F):A.root.after(450,lambda:fetch_server_inverter_image(A.engine,A.engine.state.get(_v,'')))
 		if WINDOWS7_CLOUD_SYNC_PREVIEW and A.engine.state.get(_k):A.root.after(5000,A._retry_pending_cloud_sync)
@@ -147,8 +146,6 @@ class HomeGridApp(DialogsMixin):
 		if self._resize_timer is not None:self.root.after_cancel(self._resize_timer)
 		delay = max(160, int((self._ignore_resize_until - time.time()) * 1000) + 20)
 		self._resize_timer = self.root.after(delay, self._on_live_resize_done)
-	def _sync_snow_layer(A,event):
-		A.snow_layer.sync(event)
 	def _on_live_resize_done(self):
 		self._resize_timer = None
 		if self.root.state() in (_x, _y):return
@@ -371,7 +368,7 @@ class HomeGridApp(DialogsMixin):
 		except Exception:0
 		A.root.configure(bg=B['bg']);A.body.configure(bg=B['bg'],padx=R,pady=S)
 		if hasattr(A,'snow_canvas'):
-			if not A.snow_layer.is_overlay:A.snow_canvas.configure(bg=B['bg'])
+			A.snow_canvas.configure(bg=B['bg'])
 			A.snow.set_color('#ffffff'if K or Z==_Z else'#a8d5ff')
 		if hasattr(A,'snow'):A.snow.set_enabled(bool(A.engine.state.get('snow_enabled',True)))
 		if hasattr(A,'top_split'):A.top_split.configure(bg=B['bg'])
