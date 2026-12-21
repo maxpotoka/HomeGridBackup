@@ -230,7 +230,6 @@ class AppleButton(tk.Canvas):
 		A._fit_size();A._redraw()
 		A.bind('<Configure>',lambda _e:A._redraw());A.bind('<Enter>',A._on_in);A.bind('<Leave>',A._on_out)
 		A.bind('<ButtonPress-1>',A._on_press);A.bind('<ButtonRelease-1>',A._on_release);A.bind('<Destroy>',lambda _e:A._cancel_anim())
-		A.bind('<Button-1>',A._on_click)
 		A.bind('<KeyPress-Return>',A._on_click);A.bind('<KeyPress-space>',A._on_click)
 		try:A.configure(takefocus=True)
 		except Exception:0
