@@ -242,7 +242,7 @@ class HomeGridApp(DialogsMixin):
 		A.l_copies_hdr=tk.Label(C,text='\u0421\u0445\u043e\u0432\u0438\u0449\u0430:',anchor=_J,font=(A._base_fam,max(8,B-1),_C))
 		A.engine.state[_AO]=_D
 		A.ent_srv.bind(g,lambda e:(A._apply_srv_autofill(),A.do_connect()));A.ent_srv.bind(Q,lambda e:(A._apply_srv_autofill(),A._render_fav_servers()));A.ent_srv.bind('<KeyRelease>',A._on_srv_key_release)
-		A.card_stat=RoundedPanel(A.top_split,padx=F,pady=E,radius=12);A.card_stat.grid(row=0,column=1,rowspan=2,sticky=I,padx=(gap,0),pady=(50,0))
+		A.card_stat=RoundedPanel(A.top_split,padx=F,pady=E,radius=12);A.card_stat.grid(row=0,column=1,rowspan=2,sticky=I,padx=(gap,0),pady=(50,50))
 		_st_hdr=tk.Frame(A.card_stat.body,bd=0,highlightthickness=0);_st_hdr.pack(fill=D,pady=(0,6));A.lbl_c2=tk.Label(_st_hdr,text='\u0421\u0445\u043e\u0432\u0438\u0449\u0435 \u0442\u0430 \u0430\u043d\u0430\u043b\u0456\u0442\u0438\u043a\u0430',font=(A._base_fam,B+1,_C),anchor=_J);A.lbl_c2.pack(side=_E);A.var_stat_kpi=tk.StringVar(value='');A.lbl_stat_kpi=tk.Label(_st_hdr,textvariable=A.var_stat_kpi,font=(A._base_fam,max(8,B-1),_C),anchor='e');A.lbl_stat_kpi.pack(side=G)
 		A.var_spark_lbl=tk.StringVar(value='');A.lbl_spark=tk.Label(A.card_stat.body,width=1,textvariable=A.var_spark_lbl,anchor=_J,font=(A._base_fam,max(7,B-2)));A._chart_period=30;A.period_btns={}
 		A.period_bar=tk.Frame(A.card_stat.body);A.period_bar.pack(fill=D,pady=(0,4))
@@ -261,7 +261,7 @@ class HomeGridApp(DialogsMixin):
 	def _apply_visual_gutters(A):
 		gap_x=max(14,int(round(14*A.metrics.get('k',1.))));gap_y=max(12,int(round(12*A.metrics.get('k',1.))))
 		A.header.pack_configure(pady=(0,gap_y));A.footer.pack_configure(pady=(gap_y,0));A.top_split.pack_configure(pady=(0,gap_y//2))
-		A.card_conn.grid_configure(padx=(0,gap_x),pady=(50,gap_y//2));A.card_stat.grid_configure(padx=(gap_x,0),pady=(50,0))
+		A.card_conn.grid_configure(padx=(0,gap_x),pady=(50,gap_y//2));A.card_stat.grid_configure(padx=(gap_x,0),pady=(50,50))
 		A.card_prog.pack_configure(pady=(gap_y//2,0));A.card_log.grid_configure(padx=(0,gap_x//2),pady=(gap_y//2,0))
 	def _update_log_summary(A,logs=None):
 		if not hasattr(A,'log_summary_var'):return
