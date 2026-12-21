@@ -88,7 +88,6 @@ from core.network import fetch_server_inverter_image,normalize_server_url,run_co
 from gui.dialogs import DialogsMixin
 from gui.styles import THEMES,UI_SCALE_LABELS,ToolTip,_calc_screen_metrics,apply_rounded_window,fix_mac_buttons
 from gui.snow import SnowEffect,SnowEffectGroup
-from gui.snow import WindowsSnowOverlay
 from gui.widgets import AppleButton,ArcGauge,DiskHalfArc,HomeGridToggle,RoundedButton,RoundedPanel,StyledProgressBar
 class HomeGridApp(DialogsMixin):
 	def __init__(A,root,engine):
@@ -115,13 +114,7 @@ class HomeGridApp(DialogsMixin):
 		root_snow=SnowEffect(A.root_snow_canvas,count=14)
 		A.snow=SnowEffectGroup(SnowEffect(A.snow_canvas),SnowEffect(A.body_snow_canvas,count=10),root_snow,SnowEffect(A.progress_snow_canvas,count=8))
 		pass  # snow drifts disabled
-		A.snow_overlay=WindowsSnowOverlay(A.root,fallback=A.snow,count=60)
-		A._set_snow_enabled(bool(A.engine.state.get('snow_enabled',True)))
-		A.snow_overlay.sync()
-	def _set_snow_enabled(A,enabled):
-		enabled=bool(enabled);overlay_on=getattr(A,'snow_overlay',None) is not None and A.snow_overlay.overlay is not None
-		A.snow.set_enabled(enabled and not overlay_on)
-		if getattr(A,'snow_overlay',None) is not None:A.snow_overlay.set_enabled(enabled)
+		A.snow.set_enabled(bool(A.engine.state.get('snow_enabled',True)))
 	def _set_winter_snowcaps(A,enabled):
 		palette=A._get_palette();color='#cce6ff'if palette['bg']=='#090e1a'else'#7ab8f5'
 		for panel in(A.card_stat,A.card_prog):panel.set_snowcap(False,color)
@@ -398,7 +391,7 @@ class HomeGridApp(DialogsMixin):
 			for snow_canvas in(A.snow_canvas,getattr(A,'body_snow_canvas',_B),getattr(A,'root_snow_canvas',_B),getattr(A,'progress_snow_canvas',_B)):
 				if snow_canvas is not _B:snow_canvas.configure(bg=B['bg'])
 			A.snow.set_palette(('#8fb8de','#cce6ff','#ffffff')if Z==_Z else('#9ecbf7','#7ab8f5'))
-		if hasattr(A,'snow'):A._set_snow_enabled(bool(A.engine.state.get('snow_enabled',True)))
+		if hasattr(A,'snow'):A.snow.set_enabled(bool(A.engine.state.get('snow_enabled',True)))
 		if hasattr(A,'top_split'):A.top_split.configure(bg=B['bg'])
 		if hasattr(A,'lbl_c2'):A.lbl_c2.configure(bg=B[_A],fg=B[_H],font=F)
 		if hasattr(A,'lbl_stat_kpi'):A.lbl_stat_kpi.configure(bg=B[_A],fg=B[_P],font=G)
