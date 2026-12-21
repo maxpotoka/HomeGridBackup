@@ -87,6 +87,7 @@ from core.i18n import apply_widget_i18n,tr
 from core.network import fetch_server_inverter_image,normalize_server_url,run_connect_task,run_scan_task
 from gui.dialogs import DialogsMixin
 from gui.styles import THEMES,UI_SCALE_LABELS,ToolTip,_calc_screen_metrics,apply_rounded_window,fix_mac_buttons
+from gui.snow import SnowEffect
 from gui.widgets import AppleButton,ArcGauge,DiskHalfArc,HomeGridToggle,RoundedButton,RoundedPanel,StyledProgressBar
 class HomeGridApp(DialogsMixin):
 	def __init__(A,root,engine):
@@ -99,7 +100,7 @@ class HomeGridApp(DialogsMixin):
 				if e.keycode in A:e.widget.event_generate(A[e.keycode]);return F
 				if e.keycode==38:e.widget.select_range(0,_M);return F
 			A.root.bind_class(E,'<KeyPress>',K,add='+')
-		A._setup_native_menubar();A._build_ui();A.apply_theme_and_mode();A.root.deiconify();apply_rounded_window(A.root);A.root.resizable(_D,_D);A.root.minsize(620,420);A.root.update_idletasks();A._last_live_wh=A.root.winfo_width(),A.root.winfo_height();A.engine.log(f"\u0412\u0435\u0440\u0441\u0456\u044f \u043f\u0440\u043e\u0433\u0440\u0430\u043c\u0438: v{SCRIPT_VER} (\u0432\u0456\u0434 {BUILD_DATE})",_e);A.root.after(60,A._apply_window_icon);A.root.bind('<Configure>', A._queue_resize, add='+');A.root.after(300,A._poll_ui);A.root.after(300,A._poll_backup_ui);A.root.after(220,A._run_gauge_sweep);A.root.after(30,A._pump_chart_results)
+		A._setup_native_menubar();A._build_ui();A.snow_canvas=tk.Canvas(A.top_split,highlightthickness=0,bd=0);A.snow_canvas.place(relx=0,rely=0,relwidth=1,relheight=1);A.snow_canvas.lower();A.snow=SnowEffect(A.snow_canvas);A.snow.set_enabled(bool(A.engine.state.get('snow_enabled',True)));A.apply_theme_and_mode();A.root.deiconify();apply_rounded_window(A.root);A.root.resizable(_D,_D);A.root.minsize(620,420);A.root.update_idletasks();A._last_live_wh=A.root.winfo_width(),A.root.winfo_height();A.engine.log(f"\u0412\u0435\u0440\u0441\u0456\u044f \u043f\u0440\u043e\u0433\u0440\u0430\u043c\u0438: v{SCRIPT_VER} (\u0432\u0456\u0434 {BUILD_DATE})",_e);A.root.after(60,A._apply_window_icon);A.root.bind('<Configure>', A._queue_resize, add='+');A.root.after(300,A._poll_ui);A.root.after(300,A._poll_backup_ui);A.root.after(220,A._run_gauge_sweep);A.root.after(30,A._pump_chart_results)
 		if hasattr(A.engine,'start_dest_stats_worker'):A.root.after(150,A.engine.start_dest_stats_worker)
 		if A.engine.state.get(_v)and not A.engine.state.get(_a,_F):A.root.after(450,lambda:fetch_server_inverter_image(A.engine,A.engine.state.get(_v,'')))
 		if WINDOWS7_CLOUD_SYNC_PREVIEW and A.engine.state.get(_k):A.root.after(5000,A._retry_pending_cloud_sync)
@@ -366,6 +367,9 @@ class HomeGridApp(DialogsMixin):
 		try:A.root.option_add('*TCombobox*Listbox.font',M)
 		except Exception:0
 		A.root.configure(bg=B['bg']);A.body.configure(bg=B['bg'],padx=R,pady=S)
+		if hasattr(A,'snow_canvas'):
+			A.snow_canvas.configure(bg=B['bg']);A.snow.set_color('#ffffff'if K or Z==_Z else'#a8d5ff')
+		if hasattr(A,'snow'):A.snow.set_enabled(bool(A.engine.state.get('snow_enabled',True)))
 		if hasattr(A,'top_split'):A.top_split.configure(bg=B['bg'])
 		if hasattr(A,'lbl_c2'):A.lbl_c2.configure(bg=B[_A],fg=B[_H],font=F)
 		if hasattr(A,'lbl_stat_kpi'):A.lbl_stat_kpi.configure(bg=B[_A],fg=B[_P],font=G)
@@ -829,12 +833,18 @@ class HomeGridApp(DialogsMixin):
 				except Exception:pass
 		try:A.root.after(450 if A.engine.is_running else 800,A._poll_backup_ui)
 		except Exception:pass
+	def _present_pending_modal(A):
+		with A.engine.lock:modal=A.engine.modal
+		if not modal or modal.get('id')==A.last_modal_id:return
+		A.last_modal_id=modal['id']
+		if A.root.state()in(_x,_y):A.show_window()
+		A._show_engine_modal(modal)
 	def _poll_ui(A):
 		A4='progress_style';A3='pending';A2='reason';e='pill_ok_bg';d='idle';O='id'
 		try:
+			A._present_pending_modal()
 			if getattr(A.engine,'tray_icon',_B)is not _B:from gui.tray import drain_tray_ui_queue as A5;A5()
 			if A.root.state()in(_x,_y):
-				if A.engine.modal and A.engine.modal.get(O)!=A.last_modal_id:A.last_modal_id=A.engine.modal[O];A.show_window();A._show_engine_modal(A.engine.modal)
 				A.root.after(450,A._poll_ui);return
 			_bx=_W if A.engine.is_running else _Y
 			for _bu in(A.btn_scan,A.btn_hist,A.btn_conn,A.btn_open_dir,A.btn_start,A.btn_strat):
@@ -1042,10 +1052,6 @@ class HomeGridApp(DialogsMixin):
 			if getattr(A.engine,'show_hw_notice',_F)and not A.hw_notice_shown:
 				A.hw_notice_shown=_D;A.engine.show_hw_notice=_F;c=A.engine.state.get('hw_auto_notice','')
 				if c:A.engine.log(c.replace('\n\n',' ').replace('\n',' '),_e);A._show_engine_modal({'type':'alert','title':'Автоматичне налаштування теми',_H:c})
-			if A.engine.modal and A.engine.modal.get(O)!=A.last_modal_id:
-				A.last_modal_id=A.engine.modal[O]
-				if A.root.state()in(_x,_y):A.show_window()
-				A._show_engine_modal(A.engine.modal)
 			A._last_poll_error=None
 		except Exception as _poll_exc:
 			_poll_text=f"{type(_poll_exc).__name__}: {_poll_exc}"

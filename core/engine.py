@@ -160,20 +160,6 @@ class BackupEngine:
 		A.modal_event.clear();A.modal_result=_A
 		modal={'id':int(time.time()*1000),'type':C,'title':B,'text':D,'default':default_val}
 		with A.lock:A.modal=modal
-		try:
-			app=getattr(A,'app_ref',None)
-			root=getattr(app,'root',None) if app is not None else None
-			if root is not None and callable(getattr(root,'after',None)):
-				def _show_modal():
-					try:
-						app.last_modal_id=modal['id']
-						app.show_window()
-						app._show_engine_modal(modal)
-					except Exception:
-						pass
-				root.after(0,_show_modal)
-		except Exception:
-			pass
 		A.modal_event.wait();return A.modal_result
 	def show_modal(A,mtype,title,text,default_val=''):
 		E=A.state.get(_E,_H)

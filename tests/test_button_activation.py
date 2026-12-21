@@ -5,6 +5,7 @@ from unittest import mock
 import threading
 
 from gui import styles
+from gui.window import HomeGridApp
 from gui.widgets import AppleButton, _button_render_font
 from core.i18n import tr
 from core import engine as engine_module
@@ -83,6 +84,7 @@ class LanAndModalTests(unittest.TestCase):
 
 	def test_ask_modal_queues_gui_dialog_from_worker_thread(self):
 		root = mock.Mock()
+		root.state.return_value='withdrawn'
 		app = SimpleNamespace(
 			root=root,
 			last_modal_id=None,
@@ -97,17 +99,24 @@ class LanAndModalTests(unittest.TestCase):
 			modal_result=None,
 			app_ref=app,
 		)
-		def _after(delay, callback):
-			callback()
-			engine_module.BackupEngine.submit_modal(engine, '')
-		root.after.side_effect=_after
+		app.engine=engine
+		results=[]
 		with mock.patch.object(engine_module, 'CLI_MODE', False), mock.patch.object(engine_module, 'SILENT_MODE', False):
-			result = engine_module.BackupEngine.ask_modal(
+			worker=threading.Thread(target=lambda:results.append(engine_module.BackupEngine.ask_modal(
 				engine, 'lan_found', 'Servers', '', default_val=[]
-			)
-		self.assertEqual(result, '')
+			)))
+			worker.start()
+			deadline=time.monotonic()+1
+			while engine.modal is None and time.monotonic()<deadline:time.sleep(.001)
+			self.assertIsNotNone(engine.modal)
+			HomeGridApp._present_pending_modal(app)
+			engine_module.BackupEngine.submit_modal(engine,'')
+			worker.join(timeout=1)
+		self.assertFalse(worker.is_alive())
+		self.assertEqual(results, [''])
 		app.show_window.assert_called_once()
 		app._show_engine_modal.assert_called_once()
+		root.after.assert_not_called()
 
 	def test_cloud_path_check_does_not_raise_name_error(self):
 		self.assertFalse(backup_module._is_slow_or_cloud_path('/tmp/local-backup'))
@@ -290,6 +299,44 @@ class MacGuiAppearanceTests(unittest.TestCase):
 	def test_translation_preserves_exception_class_names(self):
 		self.assertEqual(tr('NameError: _g','uk'),'NameError: _g')
 		self.assertEqual(tr('Помилка:','en'),'Error:')
+
+
+class ModalDeliveryTests(unittest.TestCase):
+	def test_pending_modal_is_presented_once_by_ui_polling(self):
+		modal={'id':123,'type':'backup_report'}
+		root=SimpleNamespace(state=mock.Mock(return_value='withdrawn'))
+		app=SimpleNamespace(
+			engine=SimpleNamespace(lock=threading.Lock(),modal=modal),
+			last_modal_id=None,
+			root=root,
+			show_window=mock.Mock(),
+			_show_engine_modal=mock.Mock(),
+		)
+
+		HomeGridApp._present_pending_modal(app)
+		HomeGridApp._present_pending_modal(app)
+
+		app.show_window.assert_called_once_with()
+		app._show_engine_modal.assert_called_once_with(modal)
+
+	def test_engine_modal_wait_does_not_schedule_tk_from_worker(self):
+		root=SimpleNamespace(after=mock.Mock(side_effect=AssertionError('Tk called outside UI polling')))
+		engine=SimpleNamespace(
+			state={},
+			lock=threading.Lock(),
+			modal_event=mock.Mock(),
+			modal_result='stale',
+			app_ref=SimpleNamespace(root=root),
+		)
+		engine.modal_event.wait.return_value=True
+
+		with mock.patch.object(engine_module,'SILENT_MODE',False),mock.patch.object(engine_module,'CLI_MODE',False):
+			result=engine_module.BackupEngine.ask_modal(engine,'backup_report','title','text')
+
+		self.assertIsNone(result)
+		engine.modal_event.wait.assert_called_once_with()
+		root.after.assert_not_called()
+		self.assertEqual(engine.modal['type'],'backup_report')
 
 
 if __name__ == '__main__':
