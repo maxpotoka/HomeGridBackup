@@ -153,7 +153,7 @@ class SnowDrift:
 class SnowEffect:
 	FLAKE_SIZES = (2, 3, 4, 5, 6)
 
-	def __init__(self, canvas, count=45, color='#ffffff', interval_ms=33):
+	def __init__(self, canvas, count=20, color='#ffffff', interval_ms=33):
 		self.canvas = canvas
 		self.count = max(0, int(count))
 		self.color = color
@@ -309,7 +309,7 @@ class SnowEffectGroup:
 	MIN_COUNT = 50
 	MAX_COUNT = 400
 
-	def __init__(self, *effects, count=200, interval_ms=33):
+	def __init__(self, *effects, count=200, interval_ms=50):
 		self.effects = effects
 		self.accumulators = []
 		self.count = self._clamp_count(count)
