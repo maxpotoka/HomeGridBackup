@@ -78,7 +78,6 @@ _j='dl_t0'
 _i='packing'
 _h='preparing'
 _g=('.zip','.tar.zst')
-_d='/icloud/'
 def _archive_fmt(state,base=''):
 	cached=(state.get('srv_fmt')or{}).get(base)if base else None
 	if cached in('zip','tar.zst'):return cached
@@ -182,8 +181,8 @@ def _is_slow_or_cloud_path(path_str):
 	if not C:return _B
 	B=os.path.normpath(os.path.expanduser(str(C)));D=B.lower().replace(chr(92),'/')
 	if B.startswith(chr(92)*2)or D.startswith('//'):return _A
-	I='/library/cloudstorage/','/library/mobile documents/','googledrive','google-drive','/run/user/','google drive','onedrive','dropbox','icloud',_d,'nextcloud','owncloud','yandexdisk','/gvfs/','/volumes/','/mnt/','/media/'
-	if any(A in D for A in I):return _A
+	# Provider-specific cloud paths are intentionally ignored. pCloud and other
+	# local synchronization folders are treated as ordinary local folders.
 	if os.name=='nt':
 		try:
 			import ctypes as A;E=os.path.splitdrive(B)

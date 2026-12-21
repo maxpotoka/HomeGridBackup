@@ -74,7 +74,8 @@ class LanAndModalTests(unittest.TestCase):
 
 	def test_cloud_path_check_does_not_raise_name_error(self):
 		self.assertFalse(backup_module._is_slow_or_cloud_path('/tmp/local-backup'))
-		self.assertTrue(backup_module._is_slow_or_cloud_path('/mnt/network-share'))
+		self.assertTrue(backup_module._is_slow_or_cloud_path('//server/share'))
+		self.assertFalse(backup_module._is_slow_or_cloud_path('/home/user/pcloud'))
 
 	def test_network_copy_preserves_local_archive_and_copies_sha(self):
 		import os
