@@ -111,8 +111,9 @@ class HomeGridApp(DialogsMixin):
 		A.body_snow_canvas=tk.Canvas(A.body,bg=A.root.cget('bg'),highlightthickness=0,bd=0);A.body_snow_canvas.place(relx=0,rely=0,relwidth=1,relheight=1);tk.Misc.lower(A.body_snow_canvas)
 		A.root_snow_canvas=tk.Canvas(A.root,bg=A.root.cget('bg'),highlightthickness=0,bd=0);A.root_snow_canvas.place(relx=0,rely=0,relwidth=1,relheight=1);tk.Misc.lower(A.root_snow_canvas)
 		A.progress_snow_canvas=tk.Canvas(A.lbl_stage.master,bg=A.root.cget('bg'),highlightthickness=0,bd=0);A.progress_snow_canvas.place(relx=0,rely=0,relwidth=1,relheight=1);tk.Misc.lower(A.progress_snow_canvas)
-		A.snow=SnowEffectGroup(SnowEffect(A.snow_canvas),SnowEffect(A.body_snow_canvas,count=14),SnowEffect(A.root_snow_canvas,count=14),SnowEffect(A.progress_snow_canvas,count=14))
-		A.snow.add_accumulator(A.card_stat);A.snow.add_accumulator(A.card_prog)
+		root_snow=SnowEffect(A.root_snow_canvas,count=14)
+		A.snow=SnowEffectGroup(SnowEffect(A.snow_canvas),SnowEffect(A.body_snow_canvas,count=14),root_snow,SnowEffect(A.progress_snow_canvas,count=14))
+		A.snow.add_accumulator(A.card_stat,root_snow);A.snow.add_accumulator(A.card_prog,root_snow)
 		A.snow.set_enabled(bool(A.engine.state.get('snow_enabled',True)))
 	def _set_winter_snowcaps(A,enabled):
 		palette=A._get_palette();color='#cce6ff'if palette['bg']=='#090e1a'else'#7ab8f5'

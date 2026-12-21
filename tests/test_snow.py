@@ -5,13 +5,15 @@ from types import SimpleNamespace
 from unittest import mock
 
 from gui import snow
-from gui.snow import SnowEffect, SnowEffectGroup, WindowsSnowOverlay
+from gui.snow import SnowDrift, SnowEffect, SnowEffectGroup, WindowsSnowOverlay
 
 
 class FakeCanvas:
-	def __init__(self, width=320, height=200):
+	def __init__(self, width=320, height=200, root_x=0, root_y=0):
 		self.width = width
 		self.height = height
+		self.root_x = root_x
+		self.root_y = root_y
 		self.items = {}
 		self.callbacks = {}
 		self.cancelled = []
@@ -26,7 +28,23 @@ class FakeCanvas:
 	def winfo_height(self):
 		return self.height
 
+	def winfo_rootx(self):
+		return self.root_x
+
+	def winfo_rooty(self):
+		return self.root_y
+
 	def create_text(self, *coords, **options):
+		self._next_id += 1
+		self.items[self._next_id] = {'coords': coords, 'options': options}
+		return self._next_id
+
+	def create_polygon(self, coords, **options):
+		self._next_id += 1
+		self.items[self._next_id] = {'coords': tuple(coords), 'options': options}
+		return self._next_id
+
+	def create_line(self, *coords, **options):
 		self._next_id += 1
 		self.items[self._next_id] = {'coords': coords, 'options': options}
 		return self._next_id
@@ -128,6 +146,40 @@ class SnowEffectTests(unittest.TestCase):
 		self.assertEqual(snow._color_for_size(4), '#cce6ff')
 		self.assertEqual(snow._color_for_size(6), '#ffffff')
 
+	def test_snowdrift_collects_flakes_crossing_its_top_edge(self):
+		source = FakeCanvas(root_x=0, root_y=0)
+		panel_canvas = FakeCanvas(width=120, height=100, root_x=100, root_y=100)
+		drift = SnowDrift(
+			panel_canvas, y_base=50, x_start=0, width=100, max_height=6
+		)
+		flake = {
+			'x': 108, 'y': 151, 'previous_x': 108, 'previous_y': 149, 'size': 3
+		}
+
+		with mock.patch('gui.snow.random.random', return_value=0):
+			drift.collect_flakes(source, [flake])
+
+		self.assertGreater(max(drift.heights), 0)
+		self.assertEqual(flake['y'], -3)
+		drift.render()
+		self.assertIsNotNone(drift.poly_id)
+		self.assertIsNotNone(drift.line_id)
+
+	def test_snowdrift_ignores_flakes_that_do_not_cross_its_top_edge(self):
+		source = FakeCanvas()
+		panel_canvas = FakeCanvas(root_y=100)
+		drift = SnowDrift(
+			panel_canvas, y_base=50, x_start=0, width=100
+		)
+		flake = {
+			'x': 20, 'y': 149, 'previous_x': 20, 'previous_y': 147, 'size': 3
+		}
+
+		drift.collect_flakes(source, [flake])
+
+		self.assertEqual(max(drift.heights), 0)
+		self.assertEqual(flake['y'], 149)
+
 	def test_group_controls_multiple_background_canvases(self):
 		canvases = [FakeCanvas(), FakeCanvas()]
 		group = SnowEffectGroup(*(SnowEffect(canvas, count=2) for canvas in canvases))
@@ -149,6 +201,30 @@ class SnowEffectTests(unittest.TestCase):
 
 		group.set_enabled(False)
 		self.assertTrue(all(not canvas.items for canvas in canvases))
+
+	def test_group_sends_flakes_to_their_registered_snowdrift(self):
+		class Collector(self.SnowcapAccumulator):
+			def __init__(self):
+				super().__init__()
+				self.canvas = None
+				self.flakes = None
+
+			def collect_flakes(self, canvas, flakes):
+				self.canvas = canvas
+				self.flakes = flakes
+
+		canvas = FakeCanvas()
+		effect = SnowEffect(canvas, count=1)
+		group = SnowEffectGroup(effect)
+		snowdrift = Collector()
+		group.add_accumulator(snowdrift, effect)
+
+		group.set_enabled(True)
+
+		self.assertIs(snowdrift.canvas, canvas)
+		self.assertIs(snowdrift.flakes, effect.flakes)
+		self.assertGreater(snowdrift.elapsed, 0)
+		group.set_enabled(False)
 
 	def test_group_applies_theme_palette_to_every_canvas(self):
 		canvases = [FakeCanvas(), FakeCanvas()]

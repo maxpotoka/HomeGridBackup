@@ -5,6 +5,151 @@ import time
 import tkinter as tk
 
 
+class SnowDrift:
+	def __init__(
+		self, canvas, y_base=8, x_start=0, width=0, max_height=6.0,
+		bin_size=8, color='#e8f4ff',
+	):
+		self.canvas = canvas
+		self.y_base = y_base
+		self.x_start = x_start
+		self.width = 0
+		self.max_height = max_height
+		self.bin_size = bin_size
+		self.color = color
+		self.heights = []
+		self.poly_id = None
+		self.line_id = None
+		self._dirty = True
+		self.resize(x_start, width)
+
+	def resize(self, x_start, width):
+		width = max(0, int(width))
+		x_start = max(0, int(x_start))
+		if x_start == self.x_start and width == self.width:
+			return
+		old_start, old_width, old_heights = self.x_start, self.width, self.heights
+		self.x_start, self.width = x_start, width
+		num_bins = max(2, (width + self.bin_size - 1) // self.bin_size)
+		self.heights = [0.0] * num_bins
+		if old_width and old_heights and width:
+			for index, height in enumerate(old_heights):
+				x = old_start + (index + 0.5) * old_width / len(old_heights)
+				new_index = int((x - x_start) / width * num_bins)
+				if 0 <= new_index < num_bins:
+					self.heights[new_index] = max(self.heights[new_index], height)
+		self._dirty = True
+
+	def set_color(self, color):
+		self.color = color
+		self._dirty = True
+
+	def add_flake(self, flake_x, stick_chance=0.35):
+		if not self.x_start <= flake_x <= self.x_start + self.width:
+			return False
+		if random.random() > stick_chance:
+			return False
+		index = min(
+			len(self.heights) - 1,
+			max(0, int((flake_x - self.x_start) // self.bin_size)),
+		)
+		if self.heights[index] < self.max_height:
+			self.heights[index] = min(
+				self.max_height,
+				self.heights[index] + random.uniform(0.8, 1.6),
+			)
+			self._relax(index)
+			self._dirty = True
+		return True
+
+	def _relax(self, index):
+		max_diff = 1.8
+		for _ in range(2):
+			for neighbor in (index - 1, index + 1):
+				if 0 <= neighbor < len(self.heights):
+					difference = self.heights[index] - self.heights[neighbor]
+					if difference > max_diff:
+						transfer = difference * 0.4
+						self.heights[index] -= transfer
+						self.heights[neighbor] = min(
+							self.max_height, self.heights[neighbor] + transfer
+						)
+
+	def collect_flakes(self, source_canvas, flakes):
+		if not self.width or not self.heights:
+			return
+		source_x = source_canvas.winfo_rootx()
+		source_y = source_canvas.winfo_rooty()
+		target_x = self.canvas.winfo_rootx()
+		target_y = self.canvas.winfo_rooty() + self.y_base
+		source_width = source_canvas.winfo_width()
+		for flake in flakes:
+			previous_y = source_y + flake.get('previous_y', flake['y'])
+			current_y = source_y + flake['y']
+			if not previous_y < target_y <= current_y:
+				continue
+			previous_x = flake.get('previous_x', flake['x'])
+			progress = (target_y - previous_y) / (current_y - previous_y)
+			hit_x = source_x + previous_x + (
+				flake['x'] - previous_x
+			) * progress - target_x
+			if self.add_flake(hit_x):
+				margin = float(flake.get('size', 3))
+				flake['y'] = -margin
+				flake['x'] = random.uniform(
+					margin, max(margin, source_width - margin)
+				)
+				flake['previous_y'] = flake['y']
+				flake['previous_x'] = flake['x']
+
+	def melt_step(self, amount=0.0004):
+		changed = False
+		for index, height in enumerate(self.heights):
+			if height > 0:
+				self.heights[index] = max(0.0, height - amount)
+				changed = True
+		if changed:
+			self._dirty = True
+
+	def clear(self):
+		self.heights = [0.0] * len(self.heights)
+		self._dirty = True
+		self.render()
+
+	def render(self):
+		if not self._dirty:
+			return
+		self._dirty = False
+		if not self.heights or max(self.heights, default=0.0) < 0.3:
+			if self.poly_id is not None:
+				self.canvas.delete(self.poly_id)
+				self.poly_id = None
+			if self.line_id is not None:
+				self.canvas.delete(self.line_id)
+				self.line_id = None
+			return
+
+		edge = []
+		for index, height in enumerate(self.heights):
+			x = self.x_start + (index + 0.5) * self.width / len(self.heights)
+			edge.extend((x, self.y_base - height))
+		points = [self.x_start, self.y_base, *edge, self.x_start + self.width, self.y_base]
+		if self.poly_id is None:
+			self.poly_id = self.canvas.create_polygon(
+				points, fill=self.color, outline='', smooth=True, tags='snowcap'
+			)
+		else:
+			self.canvas.coords(self.poly_id, *points)
+			self.canvas.itemconfigure(self.poly_id, fill=self.color)
+		if self.line_id is None:
+			self.line_id = self.canvas.create_line(
+				*edge, fill=self.color, width=1, smooth=True, tags='snowcap'
+			)
+		else:
+			self.canvas.coords(self.line_id, *edge)
+			self.canvas.itemconfigure(self.line_id, fill=self.color)
+
+
 class SnowEffect:
 	FLAKE_SIZES = (2, 3, 4, 5, 6)
 
@@ -127,6 +272,8 @@ class SnowEffect:
 			return
 		self._sync_flake_count(width, height)
 		for flake in self.flakes:
+			flake['previous_x'] = flake['x']
+			flake['previous_y'] = flake['y']
 			margin = float(flake['size'])
 			min_x, max_x = margin, max(margin, width - margin)
 			min_y, max_y = margin, max(margin, height - margin)
@@ -186,8 +333,8 @@ class SnowEffectGroup:
 		if self.running:
 			self._allocate_flakes(self._canvas_sizes())
 
-	def add_accumulator(self, accumulator):
-		self.accumulators.append(accumulator)
+	def add_accumulator(self, accumulator, source_effect=None):
+		self.accumulators.append((accumulator, source_effect))
 
 	def set_enabled(self, enabled):
 		if enabled:
@@ -270,7 +417,11 @@ class SnowEffectGroup:
 			) * 0.18
 			for effect, (width, height) in zip(self.effects, sizes):
 				effect._advance(width, height, elapsed_frames, wind)
-			for accumulator in self.accumulators:
+			for accumulator, source_effect in self.accumulators:
+				if source_effect is not None:
+					accumulator.collect_flakes(
+						source_effect.canvas, source_effect.flakes
+					)
 				accumulator.advance_snow(elapsed_frames)
 			self._after_id = self._scheduler.after(self.interval_ms, self._animate)
 		except tk.TclError:

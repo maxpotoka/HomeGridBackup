@@ -43,6 +43,7 @@ _B='hand2'
 _A=None
 import math,sys,time,tkinter as tk
 from core.i18n import tr
+from gui.snow import SnowDrift
 from gui.styles import THEMES
 PBAR_FROM='#2563eb'
 PBAR_TO='#10b981'
@@ -172,8 +173,9 @@ class RoundedPanel(tk.Frame):
 		for _k in('bd','highlightthickness','relief'):kw.pop(_k,None)
 		super().__init__(parent,bd=0,highlightthickness=0,**kw)
 		A._rad=radius;A._px=padx;A._py=pady;A._bg='#11192b';A._brd='#334463';A._outer='#090e1a';A._bw=1;A._lite=False
-		A._snowcap=False;A._snowcap_color='#cce6ff';A._snow_depth=0.0
+		A._snowcap=False;A._snowcap_color='#cce6ff'
 		A._cv=tk.Canvas(A,bd=0,highlightthickness=0);A._cv.place(x=0,y=0,relwidth=1,relheight=1)
+		A._snowdrift=SnowDrift(A._cv)
 		A.body=tk.Frame(A,bd=0,highlightthickness=0);A.body.pack(fill='both',expand=True,padx=padx+2,pady=pady+2)
 		A._cv.bind('<Configure>',lambda _e:A._redraw())
 	def configure(A,**kw):
@@ -191,30 +193,25 @@ class RoundedPanel(tk.Frame):
 	config=configure
 	def set_snowcap(A,enabled,color='#cce6ff'):
 		enabled=bool(enabled)
-		if not enabled:A._snow_depth=0.0
-		A._snowcap=enabled;A._snowcap_color=color;A._redraw()
+		if not enabled:A._snowdrift.clear()
+		A._snowcap=enabled;A._snowcap_color=color;A._snowdrift.set_color(color);A._redraw()
 	def advance_snow(A,elapsed_frames):
-		if not A._snowcap or A._snow_depth>=6.0:return
-		old_step=int(A._snow_depth*2)
-		A._snow_depth=min(6.0,A._snow_depth+0.008*elapsed_frames)
-		if int(A._snow_depth*2)!=old_step:A._redraw_snowcap()
+		if not A._snowcap:return
+		A._snowdrift.melt_step(0.0004*elapsed_frames);A._snowdrift.render()
+	def collect_flakes(A,source_canvas,flakes):
+		if A._snowcap:A._snowdrift.collect_flakes(source_canvas,flakes)
 	def _redraw(A):
-		A._cv.delete('rr');A._cv.delete('snowcap');w=A._cv.winfo_width();h=A._cv.winfo_height()
+		A._cv.delete('rr');w=A._cv.winfo_width();h=A._cv.winfo_height()
 		if w>=4 and h>=4:
 			_draw_rrect(A._cv,0,0,w-1,h-1,0 if A._lite else A._rad,fill=A._bg,outline=A._brd,width=A._bw,tags='rr')
 			A._redraw_snowcap()
 	def _redraw_snowcap(A):
-		A._cv.delete('snowcap');w=A._cv.winfo_width();h=A._cv.winfo_height()
+		w=A._cv.winfo_width();h=A._cv.winfo_height()
 		start_x=min(A._rad+2,w//2);end_x=max(start_x,w-A._rad-2)
+		A._snowdrift.y_base=min(8,max(2,h-1));A._snowdrift.resize(start_x,max(0,end_x-start_x))
 		if A._snowcap and w>=4 and h>=4 and end_x-start_x>=12:
-			segments=max(6,int((end_x-start_x)//8));edge=[]
-			for index in range(segments+1):
-				x=start_x+(end_x-start_x)*index/segments
-				y=2+A._snow_depth+math.sin(index/segments*math.pi*6)*0.8
-				edge.extend((x,y))
-			points=[start_x,0,end_x,0]+[coordinate for index in reversed(range(segments+1)) for coordinate in edge[index*2:index*2+2]]
-			A._cv.create_polygon(*points,fill=A._snowcap_color,outline='',tags='snowcap')
-			A._cv.create_line(*edge,fill=A._snowcap_color,width=1,smooth=True,tags='snowcap')
+			A._snowdrift.render();A._cv.tag_raise('snowcap')
+		else:A._snowdrift.clear()
 def _draw_pill(cv,x1,y1,x2,y2,fill='',outline='',width=1,tags='rb'):
 	w=max(1.0,x2-x1);h=max(1.0,y2-y1);r=max(1.0,min(w/2.0,h/2.0));n=max(12,min(48,int(r*2.0)))
 	pts=[];cxr=x2-r;cxl=x1+r;cy=y1+r
