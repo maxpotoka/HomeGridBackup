@@ -332,6 +332,21 @@ class HomeGridApp(DialogsMixin):
 			try:A.root.clipboard_clear();A.root.clipboard_append(text);A.root.update()
 			except Exception:0
 			return
+	def _style_log_surface(A):
+		palette=A._get_palette();collapsed=not A.log_tgl_expanded
+		surface=palette['bg']if collapsed else palette[_A]
+		border=palette['bg']if collapsed else palette[_O]
+		A.card_log.configure(bg=surface,outer_bg=palette['bg'],highlightbackground=border)
+		def _style_frames(node):
+			for child in node.winfo_children():
+				if isinstance(child,tk.Frame)and not isinstance(child,HomeGridToggle):
+					child.configure(bg=surface,bd=0,highlightthickness=0)
+					_style_frames(child)
+		_style_frames(A.card_log)
+		A.lbl_c4.configure(bg=surface)
+		if hasattr(A,'log_summary'):A.log_summary.configure(bg=surface)
+		if hasattr(A,'log_result_label'):A.log_result_label.configure(bg=surface)
+		if hasattr(A,'log_summary_label'):A.log_summary_label.configure(bg=surface)
 	def _toggle_log(A):
 		A.log_tgl_expanded=not getattr(A,'log_tgl_expanded',_D)
 		X=A.txt_log.master
@@ -350,6 +365,7 @@ class HomeGridApp(DialogsMixin):
 			A.card_log.grid(sticky='we')
 			A.txt_log.configure(height=3)
 			A.btn_log_tgl.configure(text='▾')
+		A._style_log_surface()
 		A.root.after(30,A._center_log_vertically)
 	def open_raw_log_file(C):
 		import subprocess as A,sys
@@ -432,7 +448,7 @@ class HomeGridApp(DialogsMixin):
 			if Q:A._ignore_resize_until=time.time()+.5
 			A.root.update_idletasks();A.root.minsize(min(620,E[_n]),min(420,E[_o]))
 		except Exception:0
-		L=A.engine.state.get(_U,_V);A.root._cur_lang=L;A.root.title(tr(f"HomeGrid Backup v{SCRIPT_VER} (від {BUILD_DATE})",L));apply_widget_i18n(A.root,L);A.btn_stats.configure(text='\U0001f4ca \u041b\u043e\u043a\u0430\u043b\u044c\u043d\u043e'if L=='uk'else'\U0001f4ca Local Stats');A.btn_cstats.configure(text='\u26a1 \u0428\u0432\u0438\u0434\u043a\u0456\u0441\u0442\u044c'if L=='uk'else'\u26a1 Work Speed');A.btn_ops_hist.configure(text='\U0001f4cb \u0416\u0443\u0440\u043d\u0430\u043b'if L=='uk'else'\U0001f4cb Journal');A.btn_analyze.configure(text='\u2714 \u041f\u0435\u0440\u0435\u0432\u0456\u0440\u043a\u0430 SHA'if L=='uk'else'\u2714 Verify SHA');A.l_dir.configure(text='\u041b\u043e\u043a\u0430\u043b\u044c\u043d\u0430 \u043f\u0430\u043f\u043a\u0430:'if L=='uk'else'Local Folder:');A.btn_conn.configure(text='Підключити'if L=='uk'else'Connect');A.btn_hist.configure(text='Історія'if L=='uk'else'History');A.btn_dir.configure(text='📂 Обрати'if L=='uk'else'📂 Choose');A.btn_strat.configure(text='⚙ Налаштування'if L=='uk'else'⚙ Settings');A.btn_about.configure(text='ℹ Про програму'if L=='uk'else'ℹ About');A.btn_exit.configure(text='✖ Вихід'if L=='uk'else'✖ Exit');A.lbl_c1.configure(text='\u041f\u0456\u0434\u043a\u043b\u044e\u0447\u0435\u043d\u043d\u044f'if L=='uk'else'Connection');A.lbl_c4.configure(text='Системний лог'if L=='uk'else'System log');fix_mac_buttons(A.root,B)
+		L=A.engine.state.get(_U,_V);A.root._cur_lang=L;A.root.title(tr(f"HomeGrid Backup v{SCRIPT_VER} (від {BUILD_DATE})",L));apply_widget_i18n(A.root,L);A.btn_stats.configure(text='\U0001f4ca \u041b\u043e\u043a\u0430\u043b\u044c\u043d\u043e'if L=='uk'else'\U0001f4ca Local Stats');A.btn_cstats.configure(text='\u26a1 \u0428\u0432\u0438\u0434\u043a\u0456\u0441\u0442\u044c'if L=='uk'else'\u26a1 Work Speed');A.btn_ops_hist.configure(text='\U0001f4cb \u0416\u0443\u0440\u043d\u0430\u043b'if L=='uk'else'\U0001f4cb Journal');A.btn_analyze.configure(text='\u2714 \u041f\u0435\u0440\u0435\u0432\u0456\u0440\u043a\u0430 SHA'if L=='uk'else'\u2714 Verify SHA');A.l_dir.configure(text='\u041b\u043e\u043a\u0430\u043b\u044c\u043d\u0430 \u043f\u0430\u043f\u043a\u0430:'if L=='uk'else'Local Folder:');A.btn_conn.configure(text='Підключити'if L=='uk'else'Connect');A.btn_hist.configure(text='Історія'if L=='uk'else'History');A.btn_dir.configure(text='📂 Обрати'if L=='uk'else'📂 Choose');A.btn_strat.configure(text='⚙ Налаштування'if L=='uk'else'⚙ Settings');A.btn_about.configure(text='ℹ Про програму'if L=='uk'else'ℹ About');A.btn_exit.configure(text='✖ Вихід'if L=='uk'else'✖ Exit');A.lbl_c1.configure(text='\u041f\u0456\u0434\u043a\u043b\u044e\u0447\u0435\u043d\u043d\u044f'if L=='uk'else'Connection');A.lbl_c4.configure(text='Системний лог'if L=='uk'else'System log');A._style_log_surface();fix_mac_buttons(A.root,B)
 		if hasattr(A,'_setup_native_menubar'):A._setup_native_menubar()
 		if hasattr(A,'_conn_grid')and A._conn_grid.winfo_exists():A._conn_grid.columnconfigure(0,minsize=max(106,C*11));A._conn_grid.columnconfigure(2,minsize=max(76,C*7));A._conn_grid.columnconfigure(3,minsize=max(128,C*13))
 		for _sg in('_last_disk_sig','_last_spark_sig','_last_pill_sig','_last_lb_sig'):setattr(A,_sg,_B)
