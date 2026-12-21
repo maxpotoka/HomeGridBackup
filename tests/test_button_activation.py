@@ -44,6 +44,34 @@ class AppleButtonActivationTests(unittest.TestCase):
 
 
 class LanAndModalTests(unittest.TestCase):
+	def test_ask_modal_queues_gui_dialog_from_worker_thread(self):
+		root = mock.Mock()
+		app = SimpleNamespace(
+			root=root,
+			last_modal_id=None,
+			show_window=mock.Mock(),
+			_show_engine_modal=mock.Mock(),
+		)
+		engine = SimpleNamespace(
+			state={'lang': 'en'},
+			lock=threading.Lock(),
+			modal=None,
+			modal_event=threading.Event(),
+			modal_result=None,
+			app_ref=app,
+		)
+		def _after(delay, callback):
+			callback()
+			engine_module.BackupEngine.submit_modal(engine, '')
+		root.after.side_effect=_after
+		with mock.patch.object(engine_module, 'CLI_MODE', False), mock.patch.object(engine_module, 'SILENT_MODE', False):
+			result = engine_module.BackupEngine.ask_modal(
+				engine, 'lan_found', 'Servers', '', default_val=[]
+			)
+		self.assertEqual(result, '')
+		app.show_window.assert_called_once()
+		app._show_engine_modal.assert_called_once()
+
 	def test_cloud_path_check_does_not_raise_name_error(self):
 		self.assertFalse(backup_module._is_slow_or_cloud_path('/tmp/local-backup'))
 		self.assertTrue(backup_module._is_slow_or_cloud_path('/mnt/network-share'))
