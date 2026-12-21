@@ -74,6 +74,7 @@ __pycache__/
 !/tests/test_local_log_storage.py
 !/tests/test_tunnel_url.py
 !/tests/test_button_activation.py
+!/tests/test_dialogs_scope.py
 !/tests/test_snow.py
 
 !/packaging/windows_user_setup.iss
