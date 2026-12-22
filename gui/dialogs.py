@@ -281,7 +281,8 @@ class DialogsMixin:
 		wrap=tk.Frame(dlg,bg=p[_G]);wrap.pack(fill=_W,expand=_H);canvas=tk.Canvas(wrap,bg=p[_G],highlightthickness=0,bd=0);vbar=tk.Scrollbar(wrap,orient=_z,command=canvas.yview);inner=tk.Frame(canvas,bg=p[_G]);inner.bind(_d,lambda e:canvas.configure(scrollregion=canvas.bbox(_A0)));win_id=canvas.create_window((0,0),window=inner,anchor='nw');canvas.bind(_d,lambda e:canvas.itemconfigure(win_id,width=e.width));canvas.configure(yscrollcommand=vbar.set);vbar.pack(side=_K,fill=_o);canvas.pack(side=_J,fill=_W,expand=_H);dlg.bind(_AQ,lambda ev:canvas.yview_scroll(int(-1*(ev.delta/120)),'units'));return dlg,p,inner
 	def _fit_dialog(self,dlg):
 		dlg._fit_flag=_H
-		if isinstance(dlg,_EmbeddedDialog):dlg.after_idle(lambda:self._finalize_dialog(dlg))
+		try:dlg.after_idle(lambda:self._finalize_dialog(dlg))
+		except Exception:0
 	def confirm_exit(self):
 		import sys;fs=max(10,self.metrics[_k]);fam=_AI if sys.platform.startswith(_n)else _N;lang=self.engine.state.get(_F,_E);dlg,p,_=self._make_dialog(tr('Підтвердження виходу',lang),520,225);bf=tk.Frame(dlg,bg=p[_G]);bf.pack(side=_Z,fill=_C,padx=16,pady=(6,14));tk.Label(dlg,text=tr('Ви дійсно бажаєте завершити роботу HomeGrid Backup та закрити програму?',lang),bg=p[_G],fg=p[_D],wraplength=int(460*self.metrics[_a]),font=(fam,fs)).pack(pady=(18,10),padx=18,expand=_H);AppleButton(bf,text=tr(_A6,lang),command=dlg.destroy,bg=p[_A],fg=p[_D],font=(fam,fs),padx=16,pady=6,cursor=_R).pack(side=_K,padx=6)
 		def _do_exit(_e=_M):
