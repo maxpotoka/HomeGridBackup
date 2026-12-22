@@ -113,7 +113,7 @@ class HomeGridApp(DialogsMixin):
 		A.progress_snow_canvas=tk.Canvas(A.lbl_stage.master,bg=A.root.cget('bg'),highlightthickness=0,bd=0);A.progress_snow_canvas.place(relx=0,rely=0,relwidth=1,relheight=1);tk.Misc.lower(A.progress_snow_canvas)
 		A.gauge_snow_canvas=tk.Canvas(A.card_prog_right.body,bg=A.root.cget('bg'),highlightthickness=0,bd=0);A.gauge_snow_canvas.place(relx=0,rely=0,relwidth=1,relheight=1);tk.Misc.lower(A.gauge_snow_canvas)
 		root_snow=SnowEffect(A.root_snow_canvas,count=14)
-		A.snow=SnowEffectGroup(SnowEffect(A.snow_canvas),SnowEffect(A.body_snow_canvas,count=10),root_snow,SnowEffect(A.progress_snow_canvas,count=8),SnowEffect(A.gauge_snow_canvas,count=8))
+		A.snow=SnowEffectGroup(SnowEffect(A.snow_canvas,count=28),SnowEffect(A.body_snow_canvas,count=16),root_snow,SnowEffect(A.progress_snow_canvas,count=18),SnowEffect(A.gauge_snow_canvas,count=18))
 		pass  # snow drifts disabled
 		A.snow.set_enabled(bool(A.engine.state.get('snow_enabled',True)))
 	def _set_winter_snowcaps(A,enabled):
