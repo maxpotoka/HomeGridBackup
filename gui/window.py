@@ -230,7 +230,7 @@ class HomeGridApp(DialogsMixin):
 		R=tk.Frame(A.card_conn.body,bd=0,highlightthickness=0);R.pack(fill=D,pady=(0,2))
 		A.lbl_c1=tk.Label(R,text='\u041f\u0456\u0434\u043a\u043b\u044e\u0447\u0435\u043d\u043d\u044f',font=(A._base_fam,B,_C));A.lbl_c1.pack(side=_E)
 		A.var_srv_badge=tk.StringVar(value='');A.lbl_srv_badge=tk.Label(R,textvariable=A.var_srv_badge,font=(A._base_fam,max(8,B-1),_C));A.lbl_srv_badge.pack(side='top',anchor='e')
-		C=tk.Frame(A.card_conn.body,bd=0,highlightthickness=0);A._conn_grid=C;C.pack(fill=D)
+		C=tk.Frame(A.card_conn.body,bd=0,highlightthickness=0);A._conn_grid=C;C.pack(fill=D,pady=(6,14))
 		C.columnconfigure(0,minsize=max(106,B*11));C.columnconfigure(1,weight=1);C.columnconfigure(2,minsize=max(76,B*7),uniform='cc_mid');C.columnconfigure(3,minsize=max(128,B*13),uniform='cc_act')
 		A.l_srv=tk.Label(C,text='\u0421\u0435\u0440\u0432\u0435\u0440:',anchor=_J,font=(A._base_fam,B));A.l_srv.grid(row=0,column=0,sticky=_J,padx=(0,6),pady=3)
 		S=tk.Frame(C,bd=0,highlightthickness=0);S.grid(row=0,column=1,columnspan=2,sticky=H,padx=(0,4),pady=3)
