@@ -172,7 +172,7 @@ class RoundedPanel(tk.Frame):
 	def __init__(A,parent,padx=10,pady=6,radius=12,**kw):
 		for _k in('bd','highlightthickness','relief'):kw.pop(_k,None)
 		super().__init__(parent,bd=0,highlightthickness=0,**kw)
-		A._rad=radius;A._px=padx;A._py=pady;A._bg='#11192b';A._brd='#334463';A._outer='#090e1a';A._bw=1;A._lite=False
+		A._rad=radius;A._px=padx;A._py=pady;A._bg='#11192b';A._brd='#4a6390';A._outer='#090e1a';A._bw=2;A._lite=False
 		A._snowcap=False;A._snowcap_color='#cce6ff'
 		A._cv=tk.Canvas(A,bd=0,highlightthickness=0);A._cv.place(x=0,y=0,relwidth=1,relheight=1)
 		A._snowdrift=SnowDrift(A._cv)
@@ -285,7 +285,7 @@ class AppleButton(tk.Canvas):
 		text=str(A._display_text()or'');padx=int(A._px);pady=int(A._py);key=(text,repr(A._font),padx,pady,repr(A._width_chars),repr(A._height_chars));cached=_BUTTON_FIT_CACHE.get(key)
 		if cached is not _A:A._fit_w,A._fit_h=cached
 		else:
-			tw,th,cw=A._font_measure(A._font,text);w=max(32,int(tw+padx*2+8));h=max(26,int(th+pady*2+6))
+			tw,th,cw=A._font_measure(A._font,text);w=max(32,int(tw+padx*2+8+max(10,cw*2)));h=max(26,int(th+pady*2+6))
 			try:
 				if A._width_chars not in(_A,''):w=max(w,int(float(A._width_chars))*max(6,cw)+padx*2+8)
 				if A._height_chars not in(_A,''):h=max(h,int(float(A._height_chars))*max(10,th)+pady*2+6)

@@ -129,12 +129,12 @@ _B=False
 _A=True
 _DOWNLOAD_BUF_KB=64
 _DOWNLOAD_BUF_BYTES=_DOWNLOAD_BUF_KB*1024
-import hashlib,http.cookiejar,json,os,re,shutil,sys,time,urllib.request,zipfile,zlib
+import hashlib,http.cookiejar,json,os,re,shutil,sys,tempfile,time,urllib.request,zipfile,zlib
 _IS_32BIT=(sys.maxsize<=2**32)
 from datetime import datetime
 from urllib.parse import urlparse
 from core.config import DEFAULT_TOK,NO_CLEAN,SCRIPT_VER,SILENT_MODE,apply_server_auth,commit_state,get_fast_sysinfo,save_server_auth
-from core.files import append_archive_created,format_backup_dt,format_duration,pretty_phase
+from core.files import append_archive_created,format_backup_dt,format_duration,pretty_phase,remove_backup_file
 from core.network import BROWSER_UA,_seed_cookie,detect_network_adapter,invoke_http,normalize_server_url,scan_lan_servers,tunnel_url,verify_host_and_hgm
 def _stage(engine,name):
 	try:
@@ -176,6 +176,17 @@ def _desktop_notify(title,text):
 		elif sys.platform=='darwin':G=str(B).replace(_Y,E).replace('"',F);H=str(C).replace(_Y,E).replace('"',F);A.Popen(['osascript','-e',f'display notification "{H}" with title "{G}"'],stdin=A.DEVNULL,stdout=A.DEVNULL,stderr=A.DEVNULL)
 		elif os.name=='nt':I=str(B).replace("'","''");J=str(C).replace("'","''");K=f"Add-Type -AssemblyName System.Windows.Forms;$n=New-Object System.Windows.Forms.NotifyIcon;$n.Icon=[System.Drawing.SystemIcons]::Information;$n.Visible=$true;$n.ShowBalloonTip(5000,'{I}','{J}',[System.Windows.Forms.ToolTipIcon]::Info);Start-Sleep -Seconds 6;$n.Dispose()";A.Popen(['powershell','-NoProfile','-WindowStyle','Hidden','-Command',K],stdin=A.DEVNULL,stdout=A.DEVNULL,stderr=A.DEVNULL,creationflags=134217728)
 	except Exception:0
+def _last_archive_bytes(folder):
+	try:
+		fs=[os.path.join(folder,f) for f in os.listdir(folder) if f.startswith('hgb_') and f.endswith(('.tar.zst','.zip'))]
+		return os.path.getsize(max(fs,key=os.path.getmtime))if fs else 0
+	except Exception:return 0
+def _free_oldest_if_confirmed(A,folder):
+	try:
+		fs=[os.path.join(folder,f) for f in os.listdir(folder) if f.startswith('hgb_') and f.endswith(('.tar.zst','.zip'))]
+		if not fs or not A.ask_modal('confirm','Місце на диску','Місця на диску бракує для НОВОГО бекапу. Попередні архіви вже збережено і не втрачено. Видалити найстаріший архів, щоб звільнити місце для нового? (Ні = не створювати новий бекап)'):return 0
+		old=min(fs,key=os.path.getmtime);sz=os.path.getsize(old);remove_backup_file(old,delete_mode='direct',audit_reason='low_space_auto_free',audit_state=A.state);A.log(f'Видалено найстаріший архів: {os.path.basename(old)}',_E);return sz
+	except Exception:return 0
 def _is_slow_or_cloud_path(path_str):
 	C=path_str
 	if not C:return _B
@@ -303,16 +314,21 @@ def _backup_stage1_prepare(engine,raw_url,force_skip):
 			raise RuntimeError('Сервер не повернув cookie сесії.')
 	else:A.log('Активну сесію підтверджено.',_F)
 	try:
-		_zc,_zm,_=A.get_storage_stats();_est_b=int((_zm/max(1,_zc))*1048576*2)if(_zc>0 and _zm>0)else 268435456;_est_b=max(268435456,_est_b)
+		_lb=_last_archive_bytes(b);_est_b=max(268435456,int(_lb*1.25)+104857600)if _lb>0 else 268435456
 		if shutil.disk_usage(b).free<_est_b:
 			from core.gfs import apply_gfs_cleanup as _p_ac,compute_gfs_plan as _p_ad
 			_,_,_p_del=_p_ad(A.state)
 			if _p_del:
 				_p_rm,_,_=_p_ac(A,skip_prompt=bool(SILENT_MODE),sync_cloud=_B)
 				if _p_rm>0:time.sleep(0.5);A._archive_snapshot_cache_time=0;A._chart_rev=getattr(A,'_chart_rev',0)+1
+				if _p_rm<=0:A.log(f'Недостатньо місця на диску: вільно {shutil.disk_usage(b).free/1048576.:.0f} МБ, для нового бекапу потрібно близько {_est_b/1048576.:.0f} МБ. Очистка не звільнила місця.',_E);_p_rm=_free_oldest_if_confirmed(A,b)
 				if _p_rm<=0:raise RuntimeError("\u0420\u0435\u0437\u0435\u0440\u0432\u043d\u0435 \u043a\u043e\u043f\u0456\u044e\u0432\u0430\u043d\u043d\u044f \u0441\u043a\u0430\u0441\u043e\u0432\u0430\u043d\u043e: \u043d\u0435 \u0437\u0432\u0456\u043b\u044c\u043d\u0435\u043d\u043e \u043c\u0456\u0441\u0446\u0435 \u043d\u0430 \u0434\u0438\u0441\u043a\u0443.")
 			_fr0=shutil.disk_usage(b).free
+			if _fr0<_est_b:
+				A.log(f'Недостатньо місця на диску: вільно {_fr0/1048576.:.0f} МБ, для нового бекапу потрібно близько {_est_b/1048576.:.0f} МБ.',_E)
+				_free_oldest_if_confirmed(A,b);_fr0=shutil.disk_usage(b).free
 			if _fr0<_est_b:raise RuntimeError(f"\u041d\u0435\u0434\u043e\u0441\u0442\u0430\u0442\u043d\u044c\u043e \u0432\u0456\u043b\u044c\u043d\u043e\u0433\u043e \u043c\u0456\u0441\u0446\u044f \u043d\u0430 \u0434\u0438\u0441\u043a\u0443 ({_fr0/1048576.:.1f} \u041c\u0411, \u043f\u043e\u0442\u0440\u0456\u0431\u043d\u043e ~{_est_b/1048576.:.0f} \u041c\u0411).")
+		if _is_slow_or_cloud_path(b)and shutil.disk_usage(tempfile.gettempdir()).free<_est_b:raise RuntimeError('Недостатньо місця у тимчасовій папці для перевірки мережевого бекапу (перевірено до запуску архівації на сервері).')
 	except RuntimeError:raise
 	except Exception as _de1:A.log(f'Попередження: не вдалося перевірити вільне місце на диску ({b}): {_de1}',_E)
 	A.set_progress(_D,'Запит на підготовку резервної копії...');_fmt_used,L,D,V=_prepare_export(A,C)
