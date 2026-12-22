@@ -203,7 +203,8 @@ class SnowEffect:
 
 	def set_count(self, count):
 		self.count = max(0, int(count))
-		self._sync_flake_count(self.canvas.winfo_width(), self.canvas.winfo_height())
+		if self.running:
+			self._sync_flake_count(self.canvas.winfo_width(), self.canvas.winfo_height())
 
 	def set_color(self, color):
 		self.color = color
@@ -359,6 +360,10 @@ class SnowEffectGroup:
 			self._after_id = None
 		for effect in self.effects:
 			effect.stop()
+			try:
+				effect.canvas.delete('all')
+			except tk.TclError:
+				pass
 
 	def _canvas_sizes(self):
 		return tuple(
