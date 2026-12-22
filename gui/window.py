@@ -864,8 +864,21 @@ class HomeGridApp(DialogsMixin):
 		A.last_modal_id=modal['id']
 		if A.root.state()in(_x,_y):A.show_window()
 		A._show_engine_modal(modal)
+	def _auto_expand_log_on_error(A):
+		ERR=('err','error','failed','fail')
+		try:
+			with A.engine.lock:
+				last=A.engine.logs[-1] if A.engine.logs else None
+				pill=str(getattr(A.engine,'pill_type','') or '')
+			is_err=pill in ERR or (isinstance(last,dict) and str(last.get('level','')).lower() in ERR)
+			key=(id(last),pill)
+			if not is_err or key==getattr(A,'_log_err_key',None):return
+			A._log_err_key=key
+			if not getattr(A,'log_tgl_expanded',True):A._toggle_log()
+		except Exception:pass
 	def _poll_ui(A):
 		A4='progress_style';A3='pending';A2='reason';e='pill_ok_bg';d='idle';O='id'
+		A._auto_expand_log_on_error()
 		try:
 			A._present_pending_modal()
 			if getattr(A.engine,'tray_icon',_B)is not _B:from gui.tray import drain_tray_ui_queue as A5;A5()
