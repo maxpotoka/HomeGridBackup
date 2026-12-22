@@ -172,7 +172,7 @@ class RoundedPanel(tk.Frame):
 	def __init__(A,parent,padx=10,pady=6,radius=12,**kw):
 		for _k in('bd','highlightthickness','relief'):kw.pop(_k,None)
 		super().__init__(parent,bd=0,highlightthickness=0,**kw)
-		A._rad=radius;A._px=padx;A._py=pady;A._bg='#11192b';A._brd='#334463';A._outer='#090e1a';A._bw=1;A._lite=False
+		A._rad=radius;A._px=padx;A._py=pady;A._bg='#11192b';A._brd='#4a6390';A._outer='#090e1a';A._bw=2;A._lite=False
 		A._snowcap=False;A._snowcap_color='#cce6ff'
 		A._cv=tk.Canvas(A,bd=0,highlightthickness=0);A._cv.place(x=0,y=0,relwidth=1,relheight=1)
 		A._snowdrift=SnowDrift(A._cv)
