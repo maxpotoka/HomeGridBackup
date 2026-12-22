@@ -399,7 +399,7 @@ class HomeGridApp(DialogsMixin):
 		if hasattr(A,'btn_open_log'):A.btn_open_log.configure(bg=B[_N],fg=B[_P],font=G)
 		for c in(A.header,A.card_conn,A.card_stat,A.card_log,A.footer):c.configure(bg=B[_A],outer_bg=B['bg'],highlightbackground=B[_O],padx=R,pady=S,relief=U,bd=b)
 		A.card_prog.configure(bg=B['bg'],outer_bg=B['bg'],highlightbackground=B['bg'],padx=0,pady=0,relief=U,bd=b)
-		A.card_prog_left.configure(bg=B[_A],outer_bg=B['bg'],highlightbackground=B[_O],padx=R,pady=S,relief=U,bd=b);A.card_prog_right.configure(bg=B[_A],outer_bg=B['bg'],highlightbackground=B[_O],padx=R,pady=S,relief=U,bd=b)
+		A.card_prog_left.configure(bg=B[_A],outer_bg=B['bg'],highlightbackground=B[_O],padx=R,pady=S,relief=U,bd=b);A.card_prog_right.configure(bg=B[_A],outer_bg=B['bg'],highlightbackground=B[_O],padx=R,pady=S,relief=U,bd=b);A.card_prog_wrap.configure(bg=B['bg'])
 		A._set_winter_snowcaps(bool(A.engine.state.get('snow_enabled',True)))
 		def W(node,bg=B[_A]):
 			for C in node.winfo_children():
