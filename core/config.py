@@ -317,8 +317,8 @@ if IS_WSL:
 				_mins=int(_ps_tz);_sign='-'if _mins>=0 else'+';_hh,_mm=divmod(abs(_mins),60);os.environ['TZ']=f"UTC{_sign}{_hh:02d}:{_mm:02d}"
 				if hasattr(_t_mod,'tzset'):_t_mod.tzset()
 	except Exception:0
-SCRIPT_VER='5.21'
-BUILD_DATE='22.12.2026 10:47'
+SCRIPT_VER='5.22'
+BUILD_DATE='22.12.2026 10:50'
 DEFAULT_TOK='pK5hquN9wdrSgIr55FR0WyL16qnpC_cEf1Y6jUjyd14'
 DEFAULT_BACKUP_DIR=os.path.join(os.path.expanduser('~'),_q);SECURE_DIR=os.path.join(os.path.expanduser('~'),_AJ)
 _SRC_ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

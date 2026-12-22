@@ -184,7 +184,7 @@ def _last_archive_bytes(folder):
 def _free_oldest_if_confirmed(A,folder):
 	try:
 		fs=[os.path.join(folder,f) for f in os.listdir(folder) if f.startswith('hgb_') and f.endswith(('.tar.zst','.zip'))]
-		if not fs or not A.ask_modal('confirm','Місце на диску','Недостатньо місця для нового архіву. Видалити найстаріший архів, щоб звільнити місце? (Ні = скасувати бекап)'):return 0
+		if not fs or not A.ask_modal('confirm','Місце на диску','Місця на диску бракує для НОВОГО бекапу. Попередні архіви вже збережено і не втрачено. Видалити найстаріший архів, щоб звільнити місце для нового? (Ні = не створювати новий бекап)'):return 0
 		old=min(fs,key=os.path.getmtime);sz=os.path.getsize(old);os.remove(old);A.log(f'Видалено найстаріший архів: {os.path.basename(old)}',_E);return sz
 	except Exception:return 0
 def _is_slow_or_cloud_path(path_str):
