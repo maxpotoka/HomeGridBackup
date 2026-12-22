@@ -321,7 +321,7 @@ def _backup_stage1_prepare(engine,raw_url,force_skip):
 			if _p_del:
 				_p_rm,_,_=_p_ac(A,skip_prompt=bool(SILENT_MODE),sync_cloud=_B)
 				if _p_rm>0:time.sleep(0.5);A._archive_snapshot_cache_time=0;A._chart_rev=getattr(A,'_chart_rev',0)+1
-				if _p_rm<=0:_p_rm=_free_oldest_if_confirmed(A,b)
+				if _p_rm<=0:A.log(f'Недостатньо місця на диску: вільно {shutil.disk_usage(b).free/1048576.:.0f} МБ, для нового бекапу потрібно близько {_est_b/1048576.:.0f} МБ. Очистка не звільнила місця.',_E);_p_rm=_free_oldest_if_confirmed(A,b)
 				if _p_rm<=0:raise RuntimeError("\u0420\u0435\u0437\u0435\u0440\u0432\u043d\u0435 \u043a\u043e\u043f\u0456\u044e\u0432\u0430\u043d\u043d\u044f \u0441\u043a\u0430\u0441\u043e\u0432\u0430\u043d\u043e: \u043d\u0435 \u0437\u0432\u0456\u043b\u044c\u043d\u0435\u043d\u043e \u043c\u0456\u0441\u0446\u0435 \u043d\u0430 \u0434\u0438\u0441\u043a\u0443.")
 			_fr0=shutil.disk_usage(b).free
 			if _fr0<_est_b:
