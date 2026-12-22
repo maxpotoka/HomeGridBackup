@@ -347,9 +347,16 @@ class HomeGridApp(DialogsMixin):
 		return max(108,int((250 if getattr(A,'_chart_expanded',False) else 120)*k))
 	def _toggle_chart(A):
 		A._chart_expanded=not getattr(A,'_chart_expanded',False)
+		exp=A._chart_expanded
 		A.spark_cv.configure(height=A._chart_height())
-		A.btn_chart_tgl.configure(text='\u25b4'if A._chart_expanded else '\u25be')
+		A.btn_chart_tgl.configure(text='\u25b4'if exp else '\u25be')
 		A._last_spark_sig=_B
+		try:
+			A.card_conn.grid_configure(pady=((12 if exp else 50),max(4,A.metrics.get('k',1.)*6//1)))
+			A.card_stat.grid_configure(pady=((12 if exp else 50),12))
+			A.txt_log.master.pack_forget() if exp else A.txt_log.master.pack(fill='both',expand=True)
+			A.card_log.grid_configure(pady=((4 if exp else 10),0))
+		except Exception:pass
 	def _toggle_log(A):
 		A.log_tgl_expanded=not getattr(A,'log_tgl_expanded',_D)
 		X=A.txt_log.master
