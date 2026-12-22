@@ -225,7 +225,7 @@ class HomeGridApp(DialogsMixin):
 		A.btn_mode=AppleButton(M,text='\u0413\u0440\u0430\u0444\u0456\u043a\u0430 \u25be',command=A.open_mode_menu,padx=8,pady=3,bd=0,cursor=_G);A.btn_mode.pack(side=_E)
 		A.footer=RoundedPanel(A.root,padx=F,pady=max(6,E+1),radius=11);A.footer.pack(side=f,fill=D,pady=(gap,0))
 		A.body=tk.Frame(A.root,padx=F,pady=E);A.body.pack(side=Y,fill=P,expand=_D)
-		A.top_split=tk.Frame(A.body);A.top_split.pack(fill=P,expand=_D,pady=(0,gap//2));A.top_split.rowconfigure(0,weight=0);A.top_split.rowconfigure(1,weight=1);A.top_split.columnconfigure(0,weight=60);A.top_split.columnconfigure(1,weight=40)
+		A.top_split=tk.Frame(A.body);A.top_split.pack(fill=P,expand=_D,pady=(0,gap//2));A.top_split.rowconfigure(0,weight=0);A.top_split.rowconfigure(1,weight=1);A.top_split.columnconfigure(0,weight=40);A.top_split.columnconfigure(1,weight=60)
 		A.card_conn=RoundedPanel(A.top_split,padx=F,pady=E,radius=12);A.card_conn.grid(row=0,column=0,sticky=I,padx=(0,gap),pady=(50,gap//2))
 		R=tk.Frame(A.card_conn.body,bd=0,highlightthickness=0);R.pack(fill=D,pady=(0,2))
 		A.lbl_c1=tk.Label(R,text='\u041f\u0456\u0434\u043a\u043b\u044e\u0447\u0435\u043d\u043d\u044f',font=(A._base_fam,B,_C));A.lbl_c1.pack(side=_E)
