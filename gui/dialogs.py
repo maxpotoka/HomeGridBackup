@@ -236,6 +236,16 @@ class DialogsMixin:
 			if getattr(dlg,'_fit_flag',_S):w_box=min(max(cur_w,req_w),max(360,m[_t]-20));h_box=min(max(cur_h,req_h),max(180,m[_u]-60));mx_w,mx_h=dlg.maxsize();dlg.maxsize(max(w_box,mx_w),max(h_box,mx_h));dlg.minsize(min(w_box,req_w),min(h_box,req_h))
 			else:w_box,h_box=max(360,cur_w,req_w),max(160,cur_h,req_h)
 			p_ref=getattr(dlg,'_parent_ref',self.root);x,y=self._calc_parent_center(p_ref,w_box,h_box)
+			if getattr(dlg,'_extend_to_footer',False) and not sys.platform.startswith(_n):
+				try:
+					_btns=(getattr(self,'btn_strat',None),getattr(self,'btn_about',None),getattr(self,'btn_exit',None))
+					_fb=max(w.winfo_rooty()+w.winfo_height() for w in _btns if w is not None and w.winfo_exists() and w.winfo_ismapped())
+					_gap=max(4,int(round(6*max(1.0,m.get('k',1.0)))))
+					_nb=min(_fb,self.root.winfo_screenheight()-_gap)-_gap
+					_nh=_nb-y
+					if _nh>h_box:
+						h_box=_nh;mx_w,mx_h=dlg.maxsize();dlg.maxsize(max(w_box,mx_w),max(h_box,mx_h))
+				except Exception:0
 			if not sys.platform.startswith(_n):dlg.geometry(f"{w_box}x{h_box}+{x}+{y}");dlg.transient(p_ref);dlg.deiconify();dlg.grab_set()
 			else:rw=max(420,self.root.winfo_width()-16);rh=max(240,self.root.winfo_height()-16);dlg.place_configure(width=min(max(w_box,req_w+24),rw),height=min(max(h_box,req_h+28),rh));dlg.update_idletasks();dlg.lift()
 			fix_mac_buttons(dlg,self._get_palette());apply_rounded_window(dlg)
@@ -707,7 +717,7 @@ class DialogsMixin:
 			tk.Label(dlg,text=str(_sex),bg=p[_G],fg=p[_V],wraplength=500).pack(pady=20)
 		dlg.update_idletasks();dlg.lift()
 	def open_stats_modal(self):
-		F='dur_cnt';E='total_dur_sec';D='avg_dur_sec';C='month_cnt';B='week_cnt';A='today_cnt';fs=self.metrics[_k];lng_c=self.engine.state.get(_F,_E);dlg,p,_=self._make_dialog('Статистика резервного копіювання',820,690);st=self.engine.get_detailed_stats()if hasattr(self.engine,'get_detailed_stats')else{};_st_bf=tk.Frame(dlg,bg=p[_G]);_st_bf.pack(side=_Z,fill=_C,padx=16,pady=(6,12))
+		F='dur_cnt';E='total_dur_sec';D='avg_dur_sec';C='month_cnt';B='week_cnt';A='today_cnt';fs=self.metrics[_k];lng_c=self.engine.state.get(_F,_E);dlg,p,_=self._make_dialog('Статистика резервного копіювання',820,770);st=self.engine.get_detailed_stats()if hasattr(self.engine,'get_detailed_stats')else{};_st_bf=tk.Frame(dlg,bg=p[_G]);_st_bf.pack(side=_Z,fill=_C,padx=16,pady=(6,12))
 		def _reset_all_time_modal():self.engine.state['all_time_cnt']=0;self.engine.state['all_time_mb']=0.0;self.engine._archive_snapshot_cache_time=0;self.engine.get_detailed_stats();commit_state(self.engine.state);dlg.destroy();self.open_stats_modal()
 		AppleButton(_st_bf,text='↻ Перерахувати «За весь час»'if lng_c==_B else'↻ Recalculate All-Time',command=_reset_all_time_modal,bg=p[_A],fg=p[_Q],font=(self._ui_fam(),max(8,fs-1),_I),padx=int(14*self.metrics[_a]),pady=int(6*self.metrics[_a]),cursor=_R).pack(side=_J)
 		AppleButton(_st_bf,text=tr(_w,lng_c),command=dlg.destroy,bg=p[_A],fg=p[_D],font=(self._ui_fam(),fs,_I),padx=int(24*self.metrics[_a]),pady=int(6*self.metrics[_a])).pack(side=_K);tk.Label(dlg,text=tr('Зведена аналітика за періодами та станом локального сховища:',lng_c),bg=p[_G],fg=p[_O],font=(self._ui_fam(),fs)).pack(anchor=_L,padx=14,pady=(10,6));grid_f=tk.Frame(dlg,bg=p[_G]);grid_f.pack(fill=_C,padx=14,pady=4)
@@ -737,7 +747,7 @@ class DialogsMixin:
 				if val>0:bh=max(int(12*k),int((bot_y-top_y)*val/max_v));y1=bot_y-bh;cv.create_polygon(x2,bot_y,x2+dx+5,bot_y-dy+3,x2+dx+5,y1-dy+5,x2,y1+3,fill='#05080f',outline='');cv.create_polygon(x2,y1,x2+dx,y1-dy,x2+dx,bot_y-dy,x2,bot_y,fill='#0d7a53',outline='');cv.create_polygon(x1,y1,x1+dx,y1-dy,x2+dx,y1-dy,x2,y1,fill='#34d399',outline='');cv.create_rectangle(x1,y1,x2,bot_y,fill=p[_U],outline='');cv.create_line(x1+1,y1+1,x2-1,y1+1,fill='#a7f3d0');cv.create_text(cx+dx//2,y1-dy-int(11*k),text=str(val),fill=p[_D],font=(self._ui_fam(),fs,_I))
 				else:cv.create_polygon(x1,bot_y-3,x1+dx,bot_y-3-dy,x2+dx,bot_y-3-dy,x2,bot_y-3,fill=p[_P],outline='')
 				cv.create_text(cx,bot_y+int(16*k),text=tr(m_lbl,lng_c),fill=p[_O],font=(self._ui_fam(),max(8,fs-1),_I if val>0 else _A2))
-		cv.bind(_d,_draw_chart);dlg.after(40,_draw_chart);apply_widget_i18n(dlg,self.engine.state.get(_F,_E));self._fit_dialog(dlg)
+		cv.bind(_d,_draw_chart);dlg.after(40,_draw_chart);apply_widget_i18n(dlg,self.engine.state.get(_F,_E));dlg._extend_to_footer=True;self._fit_dialog(dlg)
 	def open_ops_history(self):
 		Q='interval';P='item';O='tone_warning';N='tone_error';M='stripe_odd';L='stripe_even';K='date';J='HGB.Treeview.Heading';I='selected';H='duration';G='file_type';F='cloud';E='HGB.Treeview';D='cloud_tooltip';C='sha_tooltip';B='full_name';A='window';fs=self.metrics[_k];lang=self.engine.state.get(_F,_E);dlg,p,_=self._make_dialog('Журнал останніх операцій архівування',1000,600)
 		if isinstance(dlg,_EmbeddedDialog):

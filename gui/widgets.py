@@ -496,7 +496,7 @@ class ArcGauge(tk.Canvas):
 		if size and int(size)!=A._sz:A._sz=int(size)
 		super().configure(width=A._sz+20,height=A._sz+max(38,int(A._sz*0.29)),cursor=(_B if(A._cmd and A._en)else''))
 		if palette:
-			A._outer=palette.get('panel','#11192b');A._card=palette.get('card','#0b1324');A._brd=palette.get('border','#26344d')
+			A._outer=palette.get('bg','#11192b');A._card=palette.get('card','#0b1324');A._brd=palette.get('border','#26344d')
 			A._track='#25334d'if palette.get('bg')=='#090e1a'else'#cbd5e1';A._fg=palette.get('text','#f8fafc');A._sub=palette.get('muted','#94a3b8')
 		A._redraw()
 	def _grad_arc(A,x1,y1,x2,y2,sa,ext,w,c1,c2,tag):
