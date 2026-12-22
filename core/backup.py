@@ -134,7 +134,7 @@ _IS_32BIT=(sys.maxsize<=2**32)
 from datetime import datetime
 from urllib.parse import urlparse
 from core.config import DEFAULT_TOK,NO_CLEAN,SCRIPT_VER,SILENT_MODE,apply_server_auth,commit_state,get_fast_sysinfo,save_server_auth
-from core.files import append_archive_created,format_backup_dt,format_duration,pretty_phase
+from core.files import append_archive_created,format_backup_dt,format_duration,pretty_phase,remove_backup_file
 from core.network import BROWSER_UA,_seed_cookie,detect_network_adapter,invoke_http,normalize_server_url,scan_lan_servers,tunnel_url,verify_host_and_hgm
 def _stage(engine,name):
 	try:
@@ -185,7 +185,7 @@ def _free_oldest_if_confirmed(A,folder):
 	try:
 		fs=[os.path.join(folder,f) for f in os.listdir(folder) if f.startswith('hgb_') and f.endswith(('.tar.zst','.zip'))]
 		if not fs or not A.ask_modal('confirm','Місце на диску','Місця на диску бракує для НОВОГО бекапу. Попередні архіви вже збережено і не втрачено. Видалити найстаріший архів, щоб звільнити місце для нового? (Ні = не створювати новий бекап)'):return 0
-		old=min(fs,key=os.path.getmtime);sz=os.path.getsize(old);os.remove(old);A.log(f'Видалено найстаріший архів: {os.path.basename(old)}',_E);return sz
+		old=min(fs,key=os.path.getmtime);sz=os.path.getsize(old);remove_backup_file(old,delete_mode='direct',audit_reason='low_space_auto_free',audit_state=A.state);A.log(f'Видалено найстаріший архів: {os.path.basename(old)}',_E);return sz
 	except Exception:return 0
 def _is_slow_or_cloud_path(path_str):
 	C=path_str
