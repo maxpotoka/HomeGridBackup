@@ -898,13 +898,27 @@ class HomeGridApp(DialogsMixin):
 		ERR=('err','error','failed','fail')
 		try:
 			with A.engine.lock:
-				last=A.engine.logs[-1] if A.engine.logs else None
+				logs=list(A.engine.logs or [])
 				pill=str(getattr(A.engine,'pill_type','') or '')
-			is_err=pill in ERR or (isinstance(last,dict) and str(last.get('level','')).lower() in ERR)
-			key=(id(last),pill)
-			if not is_err or key==getattr(A,'_log_err_key',None):return
-			A._log_err_key=key
-			if not getattr(A,'log_tgl_expanded',True):A._toggle_log()
+			ref=getattr(A,'_log_last_ref',None)
+			A._log_last_ref=logs[-1] if logs else None
+			if ref is None:
+				if not logs or A._log_last_ref is None:return
+				new=[]
+			else:
+				idx=-1
+				for i in range(len(logs)-1,-1,-1):
+					if logs[i] is ref:idx=i;break
+				new=logs[idx+1:] if idx>=0 else logs[-20:]
+			def _is_e(e):
+				if isinstance(e,dict):
+					lv=str(e.get('level','')).lower();tx=str(e.get('msg',e.get('text',''))).upper()
+				else:
+					lv='';tx=str(e).upper()
+				return lv in ERR or 'ERROR' in tx or '[ERR]' in tx
+			has_new_err=any(_is_e(e) for e in new)
+			if not has_new_err and pill not in ERR:return
+			if not getattr(A,'log_tgl_expanded',False):A._toggle_log()
 		except Exception:pass
 	def _poll_ui(A):
 		A4='progress_style';A3='pending';A2='reason';e='pill_ok_bg';d='idle';O='id'
