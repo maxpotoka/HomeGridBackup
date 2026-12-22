@@ -111,8 +111,9 @@ class HomeGridApp(DialogsMixin):
 		A.body_snow_canvas=tk.Canvas(A.body,bg=A.root.cget('bg'),highlightthickness=0,bd=0);A.body_snow_canvas.place(relx=0,rely=0,relwidth=1,relheight=1);tk.Misc.lower(A.body_snow_canvas)
 		A.root_snow_canvas=tk.Canvas(A.root,bg=A.root.cget('bg'),highlightthickness=0,bd=0);A.root_snow_canvas.place(relx=0,rely=0,relwidth=1,relheight=1);tk.Misc.lower(A.root_snow_canvas)
 		A.progress_snow_canvas=tk.Canvas(A.lbl_stage.master,bg=A.root.cget('bg'),highlightthickness=0,bd=0);A.progress_snow_canvas.place(relx=0,rely=0,relwidth=1,relheight=1);tk.Misc.lower(A.progress_snow_canvas)
+		A.gauge_snow_canvas=tk.Canvas(A.card_prog_right.body,bg=A.root.cget('bg'),highlightthickness=0,bd=0);A.gauge_snow_canvas.place(relx=0,rely=0,relwidth=1,relheight=1);tk.Misc.lower(A.gauge_snow_canvas)
 		root_snow=SnowEffect(A.root_snow_canvas,count=14)
-		A.snow=SnowEffectGroup(SnowEffect(A.snow_canvas),SnowEffect(A.body_snow_canvas,count=10),root_snow,SnowEffect(A.progress_snow_canvas,count=8))
+		A.snow=SnowEffectGroup(SnowEffect(A.snow_canvas),SnowEffect(A.body_snow_canvas,count=10),root_snow,SnowEffect(A.progress_snow_canvas,count=8),SnowEffect(A.gauge_snow_canvas,count=8))
 		pass  # snow drifts disabled
 		A.snow.set_enabled(bool(A.engine.state.get('snow_enabled',True)))
 	def _set_winter_snowcaps(A,enabled):
@@ -407,6 +408,8 @@ class HomeGridApp(DialogsMixin):
 		if hasattr(A,'snow_canvas'):
 			for snow_canvas in(A.snow_canvas,getattr(A,'body_snow_canvas',_B),getattr(A,'root_snow_canvas',_B),getattr(A,'progress_snow_canvas',_B)):
 				if snow_canvas is not _B:snow_canvas.configure(bg=B['bg'])
+			for _pc in(getattr(A,'progress_snow_canvas',_B),getattr(A,'gauge_snow_canvas',_B)):
+				if _pc is not _B:_pc.configure(bg=B[_A])
 			A.snow.set_palette(('#8fb8de','#cce6ff','#ffffff')if Z==_Z else('#9ecbf7','#7ab8f5'))
 		if hasattr(A,'snow'):A.snow.set_enabled(bool(A.engine.state.get('snow_enabled',True)))
 		if hasattr(A,'top_split'):A.top_split.configure(bg=B['bg'])
