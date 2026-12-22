@@ -325,6 +325,7 @@ def _backup_stage1_prepare(engine,raw_url,force_skip):
 				if _p_rm<=0:raise RuntimeError("\u0420\u0435\u0437\u0435\u0440\u0432\u043d\u0435 \u043a\u043e\u043f\u0456\u044e\u0432\u0430\u043d\u043d\u044f \u0441\u043a\u0430\u0441\u043e\u0432\u0430\u043d\u043e: \u043d\u0435 \u0437\u0432\u0456\u043b\u044c\u043d\u0435\u043d\u043e \u043c\u0456\u0441\u0446\u0435 \u043d\u0430 \u0434\u0438\u0441\u043a\u0443.")
 			_fr0=shutil.disk_usage(b).free
 			if _fr0<_est_b:
+				A.log(f'Недостатньо місця на диску: вільно {_fr0/1048576.:.0f} МБ, для нового бекапу потрібно близько {_est_b/1048576.:.0f} МБ.',_E)
 				_free_oldest_if_confirmed(A,b);_fr0=shutil.disk_usage(b).free
 			if _fr0<_est_b:raise RuntimeError(f"\u041d\u0435\u0434\u043e\u0441\u0442\u0430\u0442\u043d\u044c\u043e \u0432\u0456\u043b\u044c\u043d\u043e\u0433\u043e \u043c\u0456\u0441\u0446\u044f \u043d\u0430 \u0434\u0438\u0441\u043a\u0443 ({_fr0/1048576.:.1f} \u041c\u0411, \u043f\u043e\u0442\u0440\u0456\u0431\u043d\u043e ~{_est_b/1048576.:.0f} \u041c\u0411).")
 		if _is_slow_or_cloud_path(b)and shutil.disk_usage(tempfile.gettempdir()).free<_est_b:raise RuntimeError('Недостатньо місця у тимчасовій папці для перевірки мережевого бекапу (перевірено до запуску архівації на сервері).')
