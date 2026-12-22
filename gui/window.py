@@ -352,7 +352,7 @@ class HomeGridApp(DialogsMixin):
 		A.btn_chart_tgl.configure(text='\u25b4'if exp else '\u25be')
 		A._last_spark_sig=_B
 		try:
-			A.card_conn.grid_configure(pady=((12 if exp else 50),max(4,A.metrics.get('k',1.)*6//1)))
+			A.card_conn.grid_configure(pady=((12 if exp else 50),max(4,int(6*A.metrics.get('k',1.)))))
 			A.card_stat.grid_configure(pady=((12 if exp else 50),12))
 			A.txt_log.master.pack_forget() if exp else A.txt_log.master.pack(fill='both',expand=True)
 			A.card_log.grid_configure(pady=((4 if exp else 10),0))
